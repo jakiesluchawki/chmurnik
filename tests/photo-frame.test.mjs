@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isNearBlackCrop, movePhotoRegion, resizePhotoCorner, photoFrame, squarePhotoRegion, squareRegionForProposal, prepareRecognitionRegion, validatePhotoRegion } from "../src/lib/photo-frame.js";
+import { widerPhotoRegion, isNearBlackCrop, movePhotoRegion, resizePhotoCorner, photoFrame, squarePhotoRegion, squareRegionForProposal, prepareRecognitionRegion, validatePhotoRegion } from "../src/lib/photo-frame.js";
 
 test("unzoomed framing preserves all original evidence", () => {
   assert.deepEqual(photoFrame(4032, 3024), {
@@ -176,4 +176,18 @@ test("a near-black selected crop is rejected before JPEG encoding or inference",
     toDataURL: () => assert.fail("A rejected crop should not be encoded"),
   }) };
   assert.deepEqual(await prepareRecognitionRegion("dark", { x: .2, y: 0, width: .8, height: 1 }), { quality: "near-black" });
+});
+test("a context crop contains the chosen square, stays on the photo and skips duplicate analysis", () => {
+  for (const [width, height] of [[1200, 900], [900, 1200], [600, 600]]) {
+    for (const x of [0, .45, 1]) for (const y of [0, .5, 1]) for (const side of [.2, .55, .85, .96]) {
+      const frame = squarePhotoRegion(width, height, { x, y }, side);
+      const wide = validatePhotoRegion(widerPhotoRegion(frame));
+      assert.ok(wide.width > frame.width);
+      assert.ok(wide.x <= frame.x + 1e-8 && wide.y <= frame.y + 1e-8);
+      assert.ok(wide.x + wide.width >= frame.x + frame.width - 1e-8);
+      assert.ok(wide.y + wide.height >= frame.y + frame.height - 1e-8);
+      assert.ok(Math.abs(wide.width * width - wide.height * height) < 1e-6);
+    }
+    assert.equal(widerPhotoRegion(squarePhotoRegion(width, height, { x: .5, y: .5 }, 1)), null);
+  }
 });

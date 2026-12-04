@@ -58,7 +58,7 @@ final class ObservationVaultStore {
     }
 
     private func metadata(_ entry: [String: Any]) throws -> [String: Any] {
-        let keys = ["id", "date", "createdAt", "cloud", "confidence", "location", "evidence", "hypothesis", "confirmedCloudId", "favorite"]
+        let keys = ["id", "date", "createdAt", "cloud", "confidence", "location", "evidence", "frame", "hypothesis", "confirmedCloudId", "favorite"]
         let value = entry.filter { keys.contains($0.key) }
         try validate(value)
         return value

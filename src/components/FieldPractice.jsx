@@ -28,7 +28,7 @@ const TRACKS = {
   metar: [
     "Depesze lotnicze",
     "Rozczytaj METAR i TAF",
-    "METAR opisuje obserwację, a TAF jest prognozą. Wklej depeszę, żeby zobaczyć znaczenie jej skrótów i grup, albo wybierz przykład do ćwiczeń.",
+    "METAR to obserwacja. TAF to prognoza.",
   ],
   wind: [
     "Żeglarstwo i lotnictwo",
@@ -652,6 +652,8 @@ function AviationReader({ onSources, onTraining }) {
         <label htmlFor="raw-metar">Wklej jeden METAR, SPECI lub TAF</label>
         <textarea
           id="raw-metar"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "report-error" : undefined}
           value={text}
           rows={4}
           maxLength={6000}
@@ -668,6 +670,11 @@ function AviationReader({ onSources, onTraining }) {
           Wyjaśnij depeszę <ArrowRight size={18} />
         </button>
       </form>
+      {error && (
+        <p className="field-caution" id="report-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="field-example-picker">
         <span>Przykłady do ćwiczeń · nie aktualna pogoda:</span>
         {[...metarExamples, ...tafExamples].map((value) => (
@@ -684,11 +691,6 @@ function AviationReader({ onSources, onTraining }) {
           </button>
         ))}
       </div>
-      {error && (
-        <p className="field-caution" role="alert">
-          {error}
-        </p>
-      )}
       {result && (
         <div className="field-metar-result">
           <div className="field-section-label">

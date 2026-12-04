@@ -84,6 +84,21 @@ export function squarePhotoRegion(width, height, point, fraction = .55) {
     y: Math.max(0, Math.min(1 - h, point.y - h / 2)), width: w, height: h };
 }
 
+// A square crop is a fraction of the short image side on its larger normalized axis.
+export function widerPhotoRegion(frame) {
+  validatePhotoRegion(frame);
+  const fraction = Math.max(frame.width, frame.height);
+  if (fraction >= .98) return null;
+  const scale = Math.max(.85, Math.min(1, fraction * 1.35)) / fraction;
+  const width = Math.min(1, frame.width * scale);
+  const height = Math.min(1, frame.height * scale);
+  return {
+    x: Math.max(0, Math.min(1 - width, frame.x + (frame.width - width) / 2)),
+    y: Math.max(0, Math.min(1 - height, frame.y + (frame.height - height) / 2)),
+    width, height,
+  };
+}
+
 export function squareRegionForProposal(width, height, bounds, anchor) {
   validatePhotoRegion(bounds);
   if (![width, height].every(Number.isFinite) || width <= 0 || height <= 0) {

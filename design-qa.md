@@ -462,3 +462,27 @@ photography, typography and navigation are retained. Full browser checks pass
 without horizontal overflow or candidate runtime/CSP errors. Physical-device
 accessibility limits remain unchanged. Details: active Lore0042,
 `offline-upgrade-preservation.md`.
+## CHMURNIK 1.3 | Web and iOS, 2026-12-04/05
+
+- Compared the primary mobile reference (chmurnik-mobile-density-v1.png) with
+  the new mobile home, observer, storm search, two-up comparison, crop and
+  saved detail captures. Kept the wordmark, Roobert, Romie, pink and olive
+  palette, violet accents and genuine atlas photography. At 390 x 844 the
+  daily photograph is visible before the tool links; two example photographs
+  fit side by side. Shapes are illustrative examples, not predicted labels.
+- 944 Node tests; lesson quality audit (9), links (61), production build,
+  field UI preview (including 320, 390 and 1440 widths), atlas UI (177),
+  learning UI (156), dialog focus (28 Chromium and 28 WebKit) passed.
+- Offline upgrade from the previous local bundle preserved synthetic storage
+  and all 30 photos during an isolated server disconnect. 17 SHA-256 matches
+  avoid 5,464,793 duplicate atlas bytes in the optional cache fill.
+- Photo UI fixture tests covered selection, motion preferences, wider context,
+  atlas round trip, cancel discard, save and date edit, reload, overlay,
+  clear stale result and delete. The iPhone 17 iOS 27.2 Release simulator
+  passed test03 with two licensed library fixtures, a denied camera, Core ML,
+  resize, context comparison, save, relaunch and frame toggle.
+- Verified all 132 files against dist in both the simulator and signed iOS
+  archive 1.3 (202612040101); codesign verification passed. Camera and library
+  permission descriptions remain; no voice entry point, audio capture or
+  classifier changes. Physical camera, VoiceOver, Duo fold transitions and
+  model accuracy were not verified in this run. No claim of store availability.

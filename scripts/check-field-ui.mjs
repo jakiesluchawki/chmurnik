@@ -230,7 +230,7 @@ try {
       for (const axis of Object.keys(preview)) assert.ok(Math.abs(preview[axis]-shown[axis]) < .25,
         "Live preview must show the selected photo coordinates on axis "+axis);
       await picker.getByRole("button", { name: "Sprawdź zaznaczony fragment", exact: true }).click();
-      await page.getByText("Wynik dotyczy zaznaczonego fragmentu. Całe zdjęcie pozostaje w obserwacji.", { exact: true }).waitFor();
+      await page.getByText("Wynik dotyczy zaznaczonego fragmentu.", { exact: true }).waitFor();
       await page.getByRole("region", { name: "Porównanie własnego zdjęcia z atlasem" }).waitFor();
       const pixelError = await page.evaluate(async () => {
         const full = document.querySelector(".photo-region-image img");
@@ -310,6 +310,18 @@ try {
         }
         await page.setViewportSize({ width: 390, height: 844 });
       }
+      const selectedFrame = await bounds();
+      await page.getByRole("button", { name: "Sprawdź szerszy kadr" }).click();
+      await page.locator(".photo-context img").waitFor();
+      assert.deepEqual(await bounds(), selectedFrame);
+      await page.getByRole("button", { name: "Otwórz opisy w atlasie" }).click();
+      await page.locator(".atlas-page").waitFor();
+      await page.getByRole("button", { name: "Wróć do zdjęcia" }).click();
+      await picker.waitFor();
+      assert.deepEqual(await bounds(), selectedFrame);
+      await page.getByRole("button", { name: "Zamknij rozpoznawanie" }).click();
+      await page.getByRole("button", { name: "Wróć do zdjęcia" }).click();
+      assert.deepEqual(await bounds(), selectedFrame);
       await screenshot(`capture-${attempt + 1}-frame`);
       await page.getByText("Porównaj z inną chmurą", { exact: true }).click();
       await page.getByLabel("Rodzaj z atlasu").selectOption("stratocumulus");
@@ -328,10 +340,16 @@ try {
         /qa-fixture/,
       );
       observationRoutes.add(new URL(page.url()).hash);
+      const editDate = page.locator('form input[type="date"]').first();
+      await editDate.fill("2026-09-10");
+      await page.getByRole("button", { name: "Zapisz zmiany" }).click();
+      await page.getByText(/Zmiany zapisane/).waitFor();
       assert.doesNotMatch(await page.locator(".sky-hypothesis").textContent(), /Stratocumulus/i,
         "A manual atlas comparison is not a model suggestion");
       await page.reload();
       await page.getByRole("button", { name: "Zamknij rozpoznawanie" }).click();
+      const discard = page.getByRole("button", { name: "Porzuć bez zapisu" });
+      if (await discard.isVisible()) await discard.click();
       await page.waitForFunction(
         () => document.querySelector("img.sky-detail-photo")?.naturalWidth > 0,
       );
@@ -348,6 +366,13 @@ try {
           .inputValue(),
         "",
       );
+      assert.equal(await editDate.inputValue(), "2026-09-10");
+      const savedFrame = await page.locator(".sky-original .photo-region-selection").evaluate(el =>
+        ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) }));
+      assert.deepEqual(savedFrame, selectedFrame);
+      await page.getByRole("button", { name: "Ukryj zaznaczenie" }).click();
+      assert.equal(await page.locator(".sky-original .photo-region-selection").count(), 0);
+      await page.getByRole("button", { name: "Pokaż zaznaczenie" }).click();
       await screenshot(`capture-${attempt + 1}-saved`);
       await page
         .getByRole("button", { name: "Usuń obserwację…", exact: true })
@@ -362,7 +387,11 @@ try {
     assert.equal(observationRoutes.size, 2);
     await navigate("home");
     const autoOpened = page.getByRole("button", { name: "Zamknij rozpoznawanie" });
-    if (await autoOpened.isVisible()) await autoOpened.click();
+    if (await autoOpened.isVisible()) {
+      await autoOpened.click();
+      const discard = page.getByRole("button", { name: "Porzuć bez zapisu" });
+      if (await discard.isVisible()) await discard.click();
+    }
     await page.getByRole("button", { name: "Zdjęcie z biblioteki", exact: true }).click();
     await page.getByRole("button", { name: "Zaznacz proponowany fragment 1", exact: true }).click();
     await page.getByRole("button", { name: "Sprawdź zaznaczony fragment", exact: true }).click();
@@ -769,6 +798,32 @@ try {
     }
   }
   if (!values.capture) {
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await navigate("atlas");
+      await page.getByRole("searchbox", { name: "Szukaj w atlasie chmur" }).fill("chmura burzowa");
+      await page.locator(".atlas-results .cloud-card").first().waitFor();
+      assert.match(await page.locator(".atlas-results .cloud-card").first().innerText(), /Cumulonimbus/i);
+      await screenshot(`storm-${width}`);
+      await page.getByRole("tab", { name: "Porównaj" }).click();
+      const names = page.locator(".comparison-replace");
+      await names.first().waitFor();
+      const fixed = await names.nth(1).inputValue();
+      const replacement = fixed === "cumulus" ? "stratocumulus" : "cumulus";
+      await names.first().selectOption(replacement);
+      assert.equal(await names.nth(1).inputValue(), fixed);
+      assert.equal(await names.first().inputValue(), replacement);
+      assert.equal(await names.first().locator(`option[value="${fixed}"]`).count(), 0);
+      assert.ok(await page.locator(".comparison-cloud-strip img").evaluateAll(images =>
+        images.length === 2 && images.every(image => image.getBoundingClientRect().right <= innerWidth)));
+      await screenshot(`pair-${width}`);
+      await navigate("layers");
+      await page.getByRole("button", { name: "Sondaż i Skew-T", exact: true }).click();
+      await page.waitForURL(/#\/layers\/sounding$/);
+      await page.reload();
+      await page.locator(".layers-tabs button.active").waitFor();
+      assert.equal(await page.locator(".layers-tabs button.active").innerText(), "Sondaż i Skew-T");
+    }
     for (const route of ["support", "privacy"]) {
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 844 });

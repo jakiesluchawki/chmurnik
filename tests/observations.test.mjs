@@ -154,3 +154,13 @@ test("saved messages distinguish clear sky, suggestions, abstention and empty ma
   assert.equal(observationTitle({ cloud: "Nierozpoznana", hypothesis: null }), "Moja obserwacja");
   assert.equal(observationTitle({ hypothesis: { state: "clear", family: "stara etykieta" } }), "Bez wyraźnych chmur");
 });
+test("saved selection survives backup, editing and unknown fields without changing the note", () => {
+  const frame = { x: .25, y: .1, width: .3, height: .4 };
+  const entry = normalizeObservation({ ...legacy, frame: { ...frame, extra: "untrusted" } });
+  const [restored] = parseObservationBackup(serializeObservationBackup([entry]));
+  assert.deepEqual(restored.frame, frame);
+  assert.deepEqual(normalizeObservation({ ...restored, date: "2026-01-01" }).frame, frame);
+  assert.equal(restored.evidence, legacy.evidence);
+  assert.throws(() => normalizeObservation({ ...legacy, frame: { ...frame, y: .9 } }), RangeError);
+  assert.equal(normalizeObservation(legacy).frame, undefined);
+});

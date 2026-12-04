@@ -117,6 +117,7 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
   const candidates = entry.hypothesis?.state === "clear" ? [] : entry.hypothesis?.candidates || [];
   const [form, setForm] = useState(entry);
   const [photoUrl, setPhotoUrl] = useState(null);
+  const [showFrame, setShowFrame] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -186,11 +187,16 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
         </span>
         <h1>{observationTitle(entry)}</h1>
       </header>
-      <ObservationPhoto
-        entry={entry}
-        className="sky-detail-photo"
-        onReady={setPhotoUrl}
-      />
+      <div className={entry.frame ? "sky-original" : undefined}>
+        <ObservationPhoto entry={entry} className="sky-detail-photo" onReady={setPhotoUrl} />
+        {photoUrl && entry.frame && showFrame && <span className="photo-region-selection" aria-hidden="true" style={{
+          left: `${entry.frame.x * 100}%`, top: `${entry.frame.y * 100}%`,
+          width: `${entry.frame.width * 100}%`, height: `${entry.frame.height * 100}%`,
+        }} />}
+      </div>
+      {photoUrl && entry.frame && <button className="field-source" type="button" aria-pressed={showFrame} onClick={() => setShowFrame(value => !value)}>
+        {showFrame ? "Ukryj zaznaczenie" : "Pokaż zaznaczenie"}
+      </button>}
       {entry.hypothesis && (
         <section className="sky-hypothesis">
           <span className="eyebrow">
@@ -232,8 +238,14 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
         <h2>Twoje rozpoznanie i notatki</h2>
         <p>
           Wybierz nazwę, jeśli potrafisz rozpoznać chmurę. Możesz też zostawić
-          obserwację bez rozpoznania. Twoje zmiany nie zastąpią zapisanego wyniku modelu.
+          obserwację bez rozpoznania.{entry.hypothesis && " Twoje zmiany nie zastąpią zapisanego wyniku modelu."}
         </p>
+        <label>Data obserwacji
+          <input type="date" required value={form.date} onChange={(event) => {
+            const date = event.target.value;
+            setForm(current => ({ ...current, date }));
+          }} />
+        </label>
         <label>
           Moje rozpoznanie
           <select
@@ -576,7 +588,7 @@ export function SkyCollection({
     (value) =>
       (!favorite || value.favorite) &&
       (!date || value.date === date) &&
-      (!filter || value.confirmedCloudId === filter),
+      (filter === "unresolved" ? !value.confirmedCloudId : !filter || value.confirmedCloudId === filter),
   );
   const restoreBackup = async (read) => {
     setBusy(true);
@@ -665,8 +677,8 @@ export function SkyCollection({
         <span className="eyebrow">Twoje zdjęcia i notatki</span>
         <h1>Moje niebo</h1>
         <p>
-          Zapisuj zdjęcia nieba i to, co udało Ci się zauważyć. Możesz wracać
-          do obserwacji, porównywać je i uzupełniać nazwy chmur, kiedy je rozpoznasz.
+          {captureAvailable ? "Zapisuj zdjęcia i porównuj obserwacje. Nazwę możesz dodać później." :
+            "Wpisy zostają w tej przeglądarce. Zdjęcie to załącznik, bez automatycznej analizy. Przed usunięciem danych strony wyeksportuj kopię."}
         </p>
       </header>
       <div className="sky-top-actions">
@@ -708,7 +720,7 @@ export function SkyCollection({
       )}
       {!loading && !error && (
         <>
-          <section className="sky-genera">
+          {entries.length > 0 && <section className="sky-genera">
             <div>
               <strong>Rodzaje w Twoich obserwacjach</strong>
               <span>{genera.length}/10 · według Twoich rozpoznań</span>
@@ -729,12 +741,16 @@ export function SkyCollection({
               ))}
             </div>
             <small>
-              Liczymy tylko rodzaje wybrane przez Ciebie, nie podpowiedzi modelu.
+              Liczymy tylko rodzaje wybrane przez Ciebie.
             </small>
-          </section>
+          </section>}
           {entries.length > 0 ? (
             <>
               <div className="sky-filters">
+                <button className="button button--secondary" aria-pressed={filter === "unresolved"}
+                  onClick={() => setFilter(filter === "unresolved" ? "" : "unresolved")}>
+                  Do rozpoznania · {entries.filter(value => !value.confirmedCloudId).length}
+                </button>
                 <button
                   className="button button--secondary"
                   aria-pressed={favorite}
@@ -890,7 +906,7 @@ export function SkyCollection({
             </summary>
             <p>
               Zdjęcia i notatki zapisują się na tym urządzeniu. CHMURNIK nie wysyła
-              ich na serwer ani nie używa do trenowania modelu. Usunięcie aplikacji
+              ich na serwer. Usunięcie aplikacji
               lub danych witryny może usunąć kolekcję, dlatego warto eksportować
               kopię. Systemowe kopie urządzenia zależą od Twoich ustawień.
             </p>

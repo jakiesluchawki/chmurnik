@@ -19,12 +19,26 @@ function includesSearchTokens(text, query) {
   return tokens.every((token) => text.includes(token));
 }
 
+const commonNames = {
+  cumulonimbus: ["burzowa", "chmura burzowa", "burzowe", "chmury burzowe", "burza", "grzyb burzowy"],
+  cumulus: ["kleby", "klebuszki", "kalafiory", "chmura klebiasta", "wata cukrowa"],
+  cirrus: ["piorka", "smugi", "wlosy", "wlokna", "piorka na niebie"],
+  altocumulus: ["baranki", "baranki na niebie", "soczewki"],
+  cirrocumulus: ["baranki", "drobne baranki", "baranki na niebie"],
+  stratocumulus: ["baranki", "duze baranki", "baranki na niebie"],
+  cirrostratus: ["welon", "cienka zaslona", "halo wokol slonca"],
+  stratus: ["niska warstwa", "szara warstwa"],
+  nimbostratus: ["deszczowa", "chmura deszczowa", "deszczowe", "szara warstwa"],
+  altostratus: ["szara warstwa"],
+};
+
 function cloudSearchScore(cloud, profile, taxonomyTerms, query) {
   if (!query) return 1;
 
   const exactFields = [cloud.name, cloud.polish, cloud.code, cloud.id]
     .map(normalizeCloudSearch);
   if (exactFields.includes(query)) return 100;
+  if (commonNames[cloud.id]?.includes(query.replace(/\s+/g, " "))) return 95;
   if (query.length >= 3 && exactFields.some((field) => field.includes(query))) return 80;
 
   const relatedTerms = taxonomyTerms.filter((term) => term.genera.includes(cloud.id));

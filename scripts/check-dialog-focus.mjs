@@ -98,18 +98,25 @@ try {
             await page.keyboard.press("Shift+Tab");
             assert(await focused(last), "Lost focus must also recover in reverse order");
           });
+          const closeCurrent = async () => {
+            if (variant === "photo") await page.getByRole("button", { name: "Zapisz w Moim niebie" }).waitFor();
+            await page.keyboard.press("Escape");
+            if (variant === "photo") {
+              assert(await dialog.isVisible(), "Escape must protect a pending capture");
+              await page.getByRole("button", { name: "Porzuć bez zapisu" }).click();
+            }
+            await dialog.waitFor({ state: "detached" });
+          };
           await check("escape-and-return", async () => {
             await dialog.focus();
-            await page.keyboard.press("Escape");
-            await dialog.waitFor({ state: "detached" });
+            await closeCurrent();
             const trigger = variant === "onboarding" ? page.locator(".home-tour-card")
               : page.getByRole("button", { name: "Zrób zdjęcie", exact: true });
             await trigger.focus();
             await page.keyboard.press("Enter");
             await dialog.waitFor();
             await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), selector);
-            await page.keyboard.press("Escape");
-            await dialog.waitFor({ state: "detached" });
+            await closeCurrent();
             assert(await focused(trigger), "Closing the dialog must restore its trigger");
           });
           await check("nested-sources", async () => {

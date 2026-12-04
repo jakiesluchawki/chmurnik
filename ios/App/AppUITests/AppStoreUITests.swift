@@ -400,6 +400,13 @@ final class AppStoreUITests: XCTestCase {
             tap("Szczegóły analizy i jej ograniczenia")
             XCTAssertTrue(visibleText("3.0-ensemble-selected-region-experimental"), app.debugDescription)
             tap("Szczegóły analizy i jej ograniczenia")
+            if attempt == 1 {
+                tap("Sprawdź szerszy kadr")
+                XCTAssertTrue(visibleText("Szerszy kadr:"))
+                tap("Zamknij rozpoznawanie")
+                tap("Wróć do zdjęcia")
+                XCTAssertTrue(visibleText("Szerszy kadr:"))
+            }
             capture("qa-local-model-\(attempt)")
             tap("Zapisz w Moim niebie")
             XCTAssertTrue(visibleText("Twoje rozpoznanie i notatki"), app.debugDescription)
@@ -415,6 +422,8 @@ final class AppStoreUITests: XCTestCase {
             XCTAssertTrue(visibleText("Twoje rozpoznanie i notatki"))
             tap("Szczegóły zapisanego wyniku")
             XCTAssertTrue(visibleText("3.0-ensemble-selected-region-experimental"))
+            tap("Ukryj zaznaczenie")
+            tap("Pokaż zaznaczenie")
             capture("05-moje-niebo-\(attempt)")
         }
         tap("Moje niebo")
@@ -605,6 +614,9 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(button("Swobodnie").waitForExistence(timeout: 30), app.debugDescription)
         tap("Swobodnie")
         XCTAssertTrue(visibleText("Początkowo 24,0°C"))
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.075, dy: 0.74))
+        edge.press(forDuration: 0.09, thenDragTo: edge.withOffset(CGVector(dx: 0, dy: -300)),
+                   withVelocity: .slow, thenHoldForDuration: 0.22)
         tap("Zwiększ: Uniesienie powietrza")
         XCTAssertTrue(visibleText("100 m"))
         capture("native-bundled-workshop-cloud-action")

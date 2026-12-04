@@ -7,7 +7,7 @@ import { SkyCollection } from "./components/SkyCollection.jsx";
 import { PhotoFrame } from "./components/PhotoFrame.jsx";
 import { PressureHeightLab } from "./components/PressureHeightLab.jsx";
 import { layersHeadings, windyReadingSteps, windCaveats, hazardCards, soundingReadingSteps } from "./data/layers-copy.js";
-import { prepareRecognitionRegion } from "./lib/photo-frame.js";
+import { prepareRecognitionRegion, widerPhotoRegion } from "./lib/photo-frame.js";
 import { createPhotoOperationScope } from "./lib/photo-operation.js";
 import { PhotoRecognitionResult } from "./components/PhotoRecognitionResult.jsx";
 import { ApplicationInfo } from "./components/ApplicationInfo.jsx";
@@ -205,12 +205,13 @@ const dialogFocusableSelector = [
 ].join(",");
 const dialogStack = [];
 
-function useDialogFocus(onClose, focusFirstControl = true) {
+function useDialogFocus(onClose, focusFirstControl = true, active = true) {
   const dialogRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
+    if (!active) return;
     const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
@@ -266,7 +267,7 @@ function useDialogFocus(onClose, focusFirstControl = true) {
       document.body.style.overflow = previousOverflow;
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
-  }, []);
+  }, [active, focusFirstControl]);
 
   return dialogRef;
 }
@@ -488,8 +489,7 @@ function HomePage({
           <span className="hero-kicker">Dzisiaj · {todayLabel}</span>
           <h1>Poznaj chmury nad sobą</h1>
           <p>
-            CHMURNIK pomaga rozpoznawać cechy chmur, rozumieć pogodę i czytać
-            mapy atmosfery. Zacznij od tego, co widzisz nad głową.
+            Spójrz w niebo. Wybierz kształt i porównaj go ze zdjęciami w atlasie.
           </p>
           <div className="hero-actions">
             <button
@@ -529,7 +529,6 @@ function HomePage({
         </figure>
       </section>
 
-      <section className="web-field-shortcuts"><span className="eyebrow">Pogoda w praktyce</span><PracticeLinks navigate={navigate} /><FullLearningLinks navigate={navigate} /></section>
       {daily && (
         <section className="daily-sky" aria-labelledby="daily-sky-title">
           <figure>
@@ -576,6 +575,8 @@ function HomePage({
           </div>
         </section>
       )}
+
+      <section className="web-field-shortcuts"><span className="eyebrow">Pogoda w praktyce</span><PracticeLinks navigate={navigate} /><FullLearningLinks navigate={navigate} /></section>
 
       <section className="home-quick-links" aria-label="Skróty Chmurnika">
         <nav className="home-primary-actions" aria-label="Najważniejsze miejsca">
@@ -1448,6 +1449,7 @@ function QuizModal({ onClose }) {
 }
 
 function AtlasPage({
+  navigate,
   onSources,
   onSaveObservation,
   initialTab = "atlas",
@@ -1516,16 +1518,14 @@ function AtlasPage({
   const openObserver = () => {
     setSelected(null);
     setSelectedTerm(null);
-    setTab("observer");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate("atlas/observer");
   };
 
   const openComparison = (cloudIds) => {
     setSelected(null);
     setSelectedTerm(null);
     setComparisonIds(cloudIds);
-    setTab("compare");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate(`atlas/compare/${cloudIds.join(",")}`);
   };
 
   return (
@@ -1552,7 +1552,7 @@ function AtlasPage({
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? "active" : ""}
-            onClick={() => setTab(id)}
+            onClick={() => navigate(id === "atlas" ? "atlas" : id === "compare" ? `atlas/compare/${comparisonIds.join(",")}` : `atlas/${id}`)}
           >
             {label}
           </button>
@@ -1564,11 +1564,8 @@ function AtlasPage({
           <section className="atlas-search" role="search" aria-labelledby="atlas-search-title">
             <div className="atlas-search__intro">
               <span className="eyebrow">Wyszukiwarka chmur</span>
-              <h2 id="atlas-search-title">Szukaj po nazwie albo po tym, co widzisz</h2>
-              <p>
-                Możesz wpisać rodzaj, kod WMO, gatunek, cechę lub obserwację,
-                na przykład „kowadło”, „bez halo” albo „drobne fale”.
-              </p>
+              <h2 id="atlas-search-title">Co widzisz na niebie?</h2>
+              <p>Spróbuj: „burzowa”, „baranki”, „Cu” lub „kowadło”.</p>
             </div>
             <label className="atlas-search__field">
               <MagnifyingGlass size={23} />
@@ -1749,18 +1746,17 @@ function AtlasSearchResults({
         <div>
           <span className="eyebrow">Wyniki w całej klasyfikacji</span>
           <h2 id="atlas-results-title">„{query}”</h2>
-          <p>
-            Rodzaj jest podstawową nazwą chmury. Gatunki, odmiany i cechy
-            doprecyzowują jej wygląd, budowę albo pochodzenie.
-          </p>
         </div>
-        <button className="text-button" onClick={onClear}>Wyczyść wyszukiwanie</button>
       </header>
+
+      {cloudResults.length > 0 && (
+        <section aria-label="Rodzaje chmur"><CloudCardGrid items={cloudResults} onSelect={onSelectCloud} /></section>
+      )}
 
       {termResults.length > 0 && (
         <section className="atlas-result-group" aria-labelledby="term-results-title">
           <header>
-            <span>01</span>
+            <span>{cloudResults.length ? "02" : "01"}</span>
             <div>
               <h3 id="term-results-title">Hasła WMO</h3>
               <p>
@@ -1796,22 +1792,6 @@ function AtlasSearchResults({
         </section>
       )}
 
-      {cloudResults.length > 0 && (
-        <section className="atlas-result-group" aria-labelledby="cloud-results-title">
-          <header>
-            <span>{termResults.length ? "02" : "01"}</span>
-            <div>
-              <h3 id="cloud-results-title">Rodzaje chmur</h3>
-              <p>
-                Opisy rodzajów, których nazwa, kod, wygląd albo
-                powiązane hasła odpowiadają zapytaniu.
-              </p>
-            </div>
-          </header>
-          <CloudCardGrid items={cloudResults} onSelect={onSelectCloud} />
-        </section>
-      )}
-
       {!hasResults && (
         <div className="empty-state atlas-results__empty">
           <BookOpen size={32} />
@@ -1823,6 +1803,11 @@ function AtlasSearchResults({
     </section>
   );
 }
+
+const shapeExamples = {
+  fibres: "cirrus", veil: "cirrostratus", layer: "altostratus",
+  cells: "altocumulus", heaps: "cumulus", tower: "cumulonimbus",
+};
 
 function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSources }) {
   const [step, setStep] = useState(0);
@@ -2030,18 +2015,14 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
       <aside className="field-method">
         <span className="eyebrow">Pięć pytań o chmurę</span>
         <h2>Przyjrzyj się jej cechom</h2>
-        <p>
-          Wybierz odpowiedzi na podstawie tego, co widzisz. Możesz je zmienić
-          albo zaznaczyć, że nie umiesz ocenić danej cechy. Propozycje rodzajów
-          pojawią się po ostatnim pytaniu.
-        </p>
+        <p>Możesz zmienić odpowiedź lub wybrać „Nie wiem”.</p>
         <div className="field-coverage">
           <span style={{ width: `${(coverage / fieldQuestions.length) * 100}%` }} />
         </div>
         <strong>Udzielone odpowiedzi: {coverage} z {fieldQuestions.length}</strong>
-        <ul>
+        <details><summary>Jak obserwować?</summary><ul>
           {fieldPrinciples.map((item) => <li key={item}><Eye size={17} />{item}</li>)}
-        </ul>
+        </ul></details>
         <SourceButton ids={["wmoObservation", "wmoAtlas"]} onOpen={onSources} />
       </aside>
 
@@ -2069,7 +2050,7 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
         </h3>
         <p className="field-question-help" id="field-question-help">{question.help}</p>
         <div
-          className="field-options"
+          className={question.id === "shape" ? "field-options shape-examples" : "field-options"}
           role="group"
           aria-labelledby="field-question-title"
           aria-describedby="field-question-help"
@@ -2081,6 +2062,8 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
               onClick={() => choose(option.id)}
               aria-pressed={selectedId === option.id}
             >
+              {question.id === "shape" && shapeExamples[option.id] &&
+                <img alt="" src={publicAsset(getCloudImage(shapeExamples[option.id]).src)} />}
               <span>
                 {selectedId === option.id
                   ? <Check size={18} weight="bold" />
@@ -2090,6 +2073,13 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
             </button>
           ))}
         </div>
+        {question.id === "shape" && <details className="shape-credits">
+          <summary>Fotografie przykładów i licencje</summary>
+          {question.options.filter(option => shapeExamples[option.id]).map(option => {
+            const image = getCloudImage(shapeExamples[option.id]);
+            return <p key={option.id}>{option.label}: <a href={image.page} target="_blank" rel="noreferrer">{image.author} · {image.license}</a></p>;
+          })}
+        </details>}
         <footer className="field-question-actions">
           <button
             className="text-button"
@@ -2139,23 +2129,47 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
   };
 
   return (
-    <section className="cloud-comparison">
-      <header className="comparison-intro">
-        <div>
-          <span className="eyebrow">Porównanie rodzajów</span>
-          <h2>Sprawdź, czym się różnią</h2>
-          <p>
-            Zdjęcia i opisy wybranych rodzajów są ułożone obok siebie.
-            Możesz porównać ich wygląd, sposób powstawania i związek z pogodą.
-          </p>
-        </div>
-        <aside>
-          <strong>{selectedIds.length} / 3</strong>
-          <span>wybrane rodzaje</span>
-          <SourceButton ids={["wmoAtlas", "wmoObservation", "faaWeather"]} onOpen={onSources} />
-        </aside>
-      </header>
+    <section className="cloud-comparison" aria-label="Porównanie rodzajów">
+      <div
+        className="comparison-cloud-strip"
+        style={{ "--comparison-count": selectedClouds.length }}
+        aria-live="polite"
+      >
+        {selectedClouds.map(({ cloud }, index) => (
+          <article key={index}>
+            <select className="comparison-replace" value={cloud.id} aria-label={`Zmień rodzaj ${index + 1}: ${cloud.name}`}
+              onChange={event => setSelectedIds(selectedIds.map((id, i) => i === index ? event.target.value : id))}>
+              {clouds.filter(item => item.id === cloud.id || !selectedIds.includes(item.id))
+                .map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+            </select>
+            <div>
+              <img
+                src={publicAsset(getCloudImage(cloud).src)}
+                alt={`${cloud.name}, ${cloud.polish}`}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="cloud-code">{cloud.code}</span>
+            </div>
+            <span className="eyebrow">{cloud.level}</span>
+            <h3><CloudName>{cloud.name}</CloudName></h3>
+            <p>{cloud.polish}</p>
+            <small>{cloud.altitude}</small>
+            <button className="card-link" onClick={() => onOpenCloud(cloud.id)}>
+              Zdjęcia i opis <ArrowRight size={16} />
+            </button>
+            <a className="comparison-credit" href={getCloudImage(cloud).page} target="_blank" rel="noreferrer">{getCloudImage(cloud).author} · {getCloudImage(cloud).license}</a>
+          </article>
+        ))}
+      </div>
 
+      <section className="comparison-next-evidence">
+        <span className="eyebrow">Co jeszcze zaobserwować</span>
+        <p>{nextEvidence}</p>
+      </section>
+
+      <details className="comparison-more">
+        <summary>Popularne pary i trzeci rodzaj · {selectedIds.length}/3</summary>
       <div className="comparison-presets" aria-label="Najczęściej mylone pary">
         {comparisonPresets.map((preset) => (
           <button
@@ -2172,7 +2186,7 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
       <div className="comparison-picker">
         <div>
           <span className="eyebrow">Własny zestaw</span>
-          <p>Wybierz dwa lub trzy rodzaje. Aby wymienić jeden z pary, najpierw dodaj trzeci, a potem odznacz niepotrzebny.</p>
+          <p>Wybierz dwa lub trzy rodzaje. Nazwę nad zdjęciem możesz zmienić od razu.</p>
         </div>
         <div>
           {clouds.map((cloud) => {
@@ -2195,39 +2209,8 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
           })}
         </div>
       </div>
-
-      <div
-        className="comparison-cloud-strip"
-        style={{ "--comparison-count": selectedClouds.length }}
-        aria-live="polite"
-      >
-        {selectedClouds.map(({ cloud }) => (
-          <article key={cloud.id}>
-            <div>
-              <img
-                src={publicAsset(getCloudImage(cloud).src)}
-                alt={`${cloud.name}, ${cloud.polish}`}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="cloud-code">{cloud.code}</span>
-            </div>
-            <span className="eyebrow">{cloud.level}</span>
-            <h3><CloudName>{cloud.name}</CloudName></h3>
-            <p>{cloud.polish}</p>
-            <small>{cloud.altitude}</small>
-            <button className="card-link" onClick={() => onOpenCloud(cloud.id)}>
-              Zdjęcia i opis <ArrowRight size={16} />
-            </button>
-          </article>
-        ))}
-      </div>
-
-      <section className="comparison-next-evidence">
-        <span className="eyebrow">Co jeszcze zaobserwować</span>
-        <p>{nextEvidence}</p>
-      </section>
-
+      </details>
+      <SourceButton ids={["wmoAtlas", "wmoObservation", "faaWeather"]} onOpen={onSources} />
       <div className="comparison-dimensions">
         {comparisonDimensions.map((dimension) => (
           <section className={`comparison-dimension ${dimension.tone ? `is-${dimension.tone}` : ""}`} key={dimension.id}>
@@ -3320,7 +3303,7 @@ function WindyDecoderPanel({
 }
 
 function LayersPage({ onSources, initialTab = "decoder", navigate }) {
-  const [tab, setTab] = useState(["decoder", "lab", "wind", "metar", "hazards", "sounding"].includes(initialTab) ? initialTab : "decoder");
+  const tab = ["decoder", "lab", "wind", "metar", "hazards", "sounding"].includes(initialTab) ? initialTab : "decoder";
   const [terrain, setTerrain] = useState(300);
   const [pressure, setPressure] = useState(850);
   const heading = layersHeadings[tab];
@@ -3350,14 +3333,14 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
 
       <div className="segmented-control layers-tabs">
         {[["decoder", "Czytnik Windy"], ["lab", "Wysokość"], ["wind", "Wiatr z nieba"], ["metar", "METAR / TAF"], ["hazards", "Zagrożenia"], ["sounding", "Sondaż i Skew-T"]].map(([id, label]) => (
-          <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>
+          <button key={id} className={tab === id ? "active" : ""} onClick={() => navigate(`layers/${id}`)}>{label}</button>
         ))}
       </div>
 
-      {weatherWorkshopCatalog(import.meta.env.BASE_URL) && <section className="weather-tool-guide" aria-label="Ćwiczenia z przewodnikiem">
-        <div><span className="eyebrow">Zacznij od doświadczenia</span><h2>{tab === "sounding" ? "Sondaż od początku, bez skrótów" : "Zobacz mechanizm, potem odczytaj dane"}</h2><p>Przewodnik pokaże, co zmienić i gdzie szukać efektu. Pełne narzędzia zostają poniżej.</p></div>
+      {weatherWorkshopCatalog(import.meta.env.BASE_URL) && <details className="layer-guide">
+        <summary>Ćwiczenia z przewodnikiem</summary>
         <div>{previewActivities.map(item => <a key={item.href} href={item.href}>{item.title}<ArrowRight /></a>)}<a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wszystkie 14 doświadczeń i ćwiczeń<ArrowRight /></a></div>
-      </section>}
+      </details>}
 
       {nativeLayout && <section className="native-layer-shortcuts" aria-label="Pogoda w praktyce">
         <PracticeLinks navigate={navigate} />
@@ -4921,7 +4904,7 @@ function SourcesPage({ onSources }) {
   );
 }
 
-function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initialSource }) {
+function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved, initialSource }) {
   const [phase, setPhase] = useState("idle");
   const [previewUrl, setPreviewUrl] = useState(null);
   const [analyzedPhotoUrl, setAnalyzedPhotoUrl] = useState(null);
@@ -4930,31 +4913,52 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
   const [feedback, setFeedback] = useState(null);
   const [captured, setCaptured] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [frameNote, setFrameNote] = useState("");
+  const [frame, setFrame] = useState(null);
+  const [wide, setWide] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [discard, setDiscard] = useState(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const origin = useRef(null);
   const [regions, setRegions] = useState([]);
   const [proposalStatus, setProposalStatus] = useState("ready");
-  const working = ["capturing", "detecting", "analyzing"].includes(phase);
+  const working = checking || ["capturing", "detecting", "analyzing"].includes(phase);
   const resultRef = useRef(null);
   const started = useRef(false);
   const [operations] = useState(createPhotoOperationScope);
   useEffect(() => operations.mount(), [operations]);
   const [feedbackCount, setFeedbackCount] = useState(() => loadPhotoFeedback().length);
-  const dialogRef = useDialogFocus(() => { if (!saving) onClose(); }, false);
+  const requestClose = () => {
+    if (saving) return;
+    if (discard) setDiscard(null);
+    else if (captured) setDiscard("exit");
+    else onClose();
+  };
+  const dialogRef = useDialogFocus(requestClose, false, !paused);
 
-  const selectionChanged = () => {
-    setResult(null); setAnalyzedPhotoUrl(null); setFrameNote(""); setFeedback(null); setError(null);
+  const selectionChanged = (bounds) => {
+    setFrame(bounds); setWide(null); setConfirmClear(false);
+    setResult(null); setAnalyzedPhotoUrl(null); setFeedback(null); setError(null);
     setPhase("selecting");
   };
 
   useEffect(() => {
-    if (phase !== "result") return;
+    if (paused || phase !== "result") return;
     resultRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [phase]);
+    const target = resultRef.current?.querySelector(".photo-evidence-images img");
+    const start = origin.current;
+    origin.current = null;
+    if (!target?.animate || !start?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const end = target.getBoundingClientRect();
+    if (end.width) target.animate([
+      { transformOrigin: "0 0", transform: `translate(${start.left-end.left}px, ${start.top-end.top}px) scale(${start.width/end.width})`, borderRadius: "50%" },
+      { transformOrigin: "0 0", transform: "none", borderRadius: "12px" }
+    ], { duration: 360, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }, [phase, paused]);
 
   const selectPhoto = async (photo, operation) => {
     if (!operation.isCurrent()) return;
     setCaptured({ ...photo, capturedAt: Date.now(), observationId: crypto.randomUUID() });
-    setFrameNote(""); setResult(null); setFeedback(null); setRegions([]);
+    setFrame(null); setWide(null); setConfirmClear(false); setResult(null); setFeedback(null); setRegions([]);
     setPreviewUrl(photo.previewUrl); setAnalyzedPhotoUrl(null);
     setProposalStatus("searching"); setPhase("detecting");
     try {
@@ -5009,7 +5013,7 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
     setSaving(true); setError(null);
     try {
       const entry = observationFromRecognition(result, new Date(captured.capturedAt), captured.observationId);
-      entry.evidence = frameNote;
+      if (frame) entry.frame = frame;
       await saveObservation(entry, captured);
       if (!operation.isCurrent()) return;
       onSaved(entry.id);
@@ -5027,7 +5031,9 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
     if (!captured || saving || working) return;
     const operation = operations.begin();
     if (!operation) return;
-    setPhase("analyzing"); setError(null); setResult(null); setFeedback(null); setFrameNote("");
+    origin.current = dialogRef.current?.querySelector(".photo-crop-loupe")?.getBoundingClientRect();
+    setPhase("analyzing"); setError(null); setResult(null); setFeedback(null);
+    setFrame(bounds); setWide(null); setConfirmClear(false);
     try {
       const photo = await prepareRecognitionRegion(captured.previewUrl, bounds);
       if (!operation.isCurrent()) return;
@@ -5040,14 +5046,34 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
       if (!operation.isCurrent()) return;
       setResult(value);
       setAnalyzedPhotoUrl(photo.previewUrl);
-      const b = bounds;
-      setFrameNote(`Hipoteza dotyczy fragmentu kadru: lewy górny róg ${Math.round(b.x * 100)}% / ${Math.round(b.y * 100)}%, rozmiar ${Math.round(b.width * 100)}% × ${Math.round(b.height * 100)}%. Zachowano całe zdjęcie.`);
       setPhase("result");
     } catch (error) {
       if (!operation.isCurrent()) return;
       setPhase("selecting"); setError("Nie udało się przeanalizować fragmentu. Spróbuj ponownie lub zapisz samo zdjęcie.");
       throw error;
     } finally { operation.finish(); }
+  };
+
+  const wider = frame && widerPhotoRegion(frame);
+  const checkWider = async () => {
+    if (!wider || !result || saving || working) return;
+    const operation = operations.begin();
+    if (!operation) return;
+    setChecking(true);
+    try {
+      const photo = await prepareRecognitionRegion(captured.previewUrl, wider);
+      if (!operation.isCurrent()) return;
+      const context = photo.quality === "near-black" ? null : await recognizeCloudPhoto(photo);
+      if (!operation.isCurrent()) return;
+      const names = context && context.quality?.status !== "low_light" && context.ranked[0]?.id !== "clear_sky"
+        ? cloudComparisonCandidates(context).slice(0, 2).map(item => getCloud(item.id)?.name).filter(Boolean) : [];
+      setWide({ src: photo.previewUrl, label: names.length ? names.join(" lub ") : "Brak wskazówek do porównania." });
+    } catch {
+      if (operation.isCurrent()) setWide({ label: "Nie udało się sprawdzić szerszego kadru." });
+    } finally {
+      if (operation.isCurrent()) setChecking(false);
+      operation.finish();
+    }
   };
 
   const rememberFeedback = (helpful) => {
@@ -5067,6 +5093,7 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
   };
 
   const forgetFeedback = () => {
+    setConfirmClear(false);
     if (clearPhotoFeedback()) {
       setFeedbackCount(0);
       setFeedback("Wszystkie lokalne oceny zostały usunięte.");
@@ -5110,7 +5137,7 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
     .filter((item) => item.cloud);
 
   return (
-    <div className="modal-backdrop modal-backdrop--center" onMouseDown={() => { if (!saving && !captured) onClose(); }}>
+    <div className="modal-backdrop modal-backdrop--center" hidden={paused} style={paused ? { display: "none" } : undefined} onMouseDown={() => { if (!saving && !captured) onClose(); }}>
       <section
         ref={dialogRef}
         className="photo-recognition-modal"
@@ -5125,9 +5152,21 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
             <span className="eyebrow">Wersja eksperymentalna</span>
             <h2>Rozpoznawanie ze zdjęcia</h2>
           </div>
-          <button className="icon-button" onClick={onClose} disabled={saving} aria-label="Zamknij rozpoznawanie"><X size={22} /></button>
+          <button className="icon-button" onClick={requestClose} disabled={saving} aria-label="Zamknij rozpoznawanie"><X size={22} /></button>
         </header>
 
+        {discard && <section className="discard-photo" role="alert">
+          <strong>Porzucić niezapisane zdjęcie i zaznaczenie?</strong>
+          <button autoFocus className="button button--primary" onClick={() => setDiscard(null)}>Wróć do zdjęcia</button>
+          <button className="button button--secondary" disabled={saving || working} onClick={saveCaptured}>Zapisz w Moim niebie</button>
+          <button className="button button--ghost" disabled={saving} onClick={() => {
+            setDiscard(null);
+            if (discard === "exit") onClose();
+            else analyze(discard);
+          }}>Porzuć bez zapisu</button>
+          {error && <p>{error}</p>}
+        </section>}
+        <div hidden={Boolean(discard)}>
         <div className="photo-privacy-note">
           <ShieldCheck size={21} weight="bold" />
           <span><strong>Zdjęcie zostaje na urządzeniu.</strong> Analiza działa lokalnie i nie wysyła fotografii na serwer.</span>
@@ -5155,21 +5194,32 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
           </div>
         )}
 
-        {frameNote && <p className="photo-frame-note">Wynik dotyczy zaznaczonego fragmentu. Całe zdjęcie pozostaje w obserwacji.</p>}
+        {result && <p className="photo-frame-note">Wynik dotyczy zaznaczonego fragmentu.</p>}
 
         {result && phase === "result" && (
           <div className="photo-recognition-result" ref={resultRef}>
             <PhotoRecognitionResult result={result} candidates={rankedClouds}
-              ownPhoto={analyzedPhotoUrl || previewUrl} isRegion={Boolean(frameNote)}
+              ownPhoto={analyzedPhotoUrl || previewUrl} isRegion={Boolean(frame)}
               assetUrl={publicAsset} onExplore={onCompare} onObserve={onObserve} />
+
+            {wider && <section className="photo-context" aria-live="polite">
+              {wide?.src && <img src={wide.src} alt="Ten sam obszar z szerszym otoczeniem" />}
+              <div>{wide && <p><strong>Szerszy kadr:</strong> {wide.label}</p>}
+              {!wide?.src && <button className="button button--secondary" type="button" disabled={working || saving} onClick={checkWider}>
+                {checking ? "Sprawdzam otoczenie…" : "Sprawdź szerszy kadr"}
+              </button>}
+              <small>To dodatkowe porównanie. W obserwacji zostanie wynik zaznaczonego fragmentu.</small></div>
+            </section>}
 
             <div className="photo-feedback" aria-label="Ocena wskazówki modelu">
               <span>Czy wskazówka była pomocna?</span>
               <button type="button" onClick={() => rememberFeedback(true)}><ThumbsUp size={19} /> Tak</button>
               <button type="button" onClick={() => rememberFeedback(false)}><ThumbsDown size={19} /> Nie</button>
               {feedbackCount > 0 && (
-                <button type="button" onClick={forgetFeedback} aria-label="Usuń zapisane lokalnie oceny">
-                  <Trash size={18} /> Usuń
+                confirmClear ? <><button type="button" onClick={forgetFeedback}>Potwierdź usunięcie ocen ({feedbackCount})</button>
+                  <button type="button" onClick={() => setConfirmClear(false)}>Anuluj</button></> :
+                <button type="button" onClick={() => setConfirmClear(true)}>
+                  <Trash size={18} /> Usuń wszystkie oceny
                 </button>
               )}
               <small>Oceny zostają na tym urządzeniu i nie trenują modelu.</small>
@@ -5179,18 +5229,19 @@ function PhotoRecognitionModal({ onClose, onCompare, onObserve, onSaved, initial
           </div>
         )}
 
-        {captured && phase !== "capturing" && <div className="photo-save-observation"><button className="button button--primary" onClick={saveCaptured} disabled={saving || working}>{saving ? "Zapisuję zdjęcie…" : "Zapisz w Moim niebie"}<Check size={19} /></button><small>Zapiszesz całe zdjęcie wraz z dostępnym wynikiem analizy.</small></div>}
+        {captured && phase !== "capturing" && <div className="photo-save-observation"><button className="button button--primary" onClick={saveCaptured} disabled={saving || working}>{saving ? "Zapisuję zdjęcie…" : "Zapisz w Moim niebie"}<Check size={19} /></button><small>{frame ? "Zapiszesz całe zdjęcie i zaznaczenie. Nazwę możesz dodać później." : "Możesz zapisać zdjęcie bez rozpoznania."}</small></div>}
 
         {error && <p className="photo-recognition-error" role="alert"><Warning size={18} />{error}</p>}
 
         <footer className="photo-capture-actions">
-          {!macWorkspace && <button onClick={() => analyze("camera")} disabled={saving || working}>
+          {!macWorkspace && <button onClick={() => captured ? setDiscard("camera") : analyze("camera")} disabled={saving || working}>
             <CameraIcon size={20} /><span>{previewUrl ? "Zrób nowe" : "Zrób zdjęcie"}</span>
           </button>}
-          <button onClick={() => analyze("photos")} disabled={saving || working}>
+          <button onClick={() => captured ? setDiscard("photos") : analyze("photos")} disabled={saving || working}>
             <ImageSquare size={20} /><span>{macWorkspace ? "Wybierz plik zdjęcia" : "Wybierz z biblioteki"}</span>
           </button>
         </footer>
+        </div>
       </section>
     </div>
   );
@@ -5265,7 +5316,7 @@ function RecognitionTest({
         </div>
         <div className="recognition-photo">
           <img src={publicAsset(image.src)} alt="Chmura do rozpoznania" />
-          <span>{cloud.level}</span>
+          {answer && <span>{cloud.level}</span>}
         </div>
         <div className="recognition-options">
           {question.choices.map((id) => {
@@ -5332,10 +5383,8 @@ function RecognitionTest({
             <span>odpowiedzi lokalnie</span>
           </div>
           <p>
-            Dystraktory pochodzą z grup rzeczywiście mylonych wizualnie.
-            Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach.
-            Algorytm częściej wraca do rodzajów, przy których popełniasz błędy.
-            Wynik zostaje wyłącznie w tej przeglądarce.
+            Porównujesz podobne chmury. Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach.
+            Częściej wracają te, które zdarza Ci się pomylić. Wynik zostaje na tym urządzeniu.
           </p>
         </footer>
       </section>
@@ -5374,6 +5423,7 @@ export function App() {
   const [recognitionTarget, setRecognitionTarget] = useState(null);
   const [recognitionStats, setRecognitionStats] = useState(loadRecognitionStats);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [photoPaused, setPhotoPaused] = useState(false);
   const [photoRecognitionOpen, setPhotoRecognitionOpen] = useState(
     ["result", "native"].includes(import.meta.env.VITE_QA_PHOTO_RECOGNITION),
   );
@@ -5457,6 +5507,7 @@ export function App() {
   };
 
   const openPhoto = (source = null) => {
+    setPhotoPaused(false);
     setPhotoInitialSource(source);
     setPhotoRecognitionOpen(true);
   };
@@ -5542,7 +5593,7 @@ export function App() {
         )}
         {validRoute === "atlas" && (
           <>
-          <AtlasPage
+          <AtlasPage navigate={navigate}
             onSources={setSourceIds}
             onSaveObservation={saveFieldObservation}
             initialComparisonIds={atlasTarget.comparisonIds}
@@ -5570,8 +5621,9 @@ export function App() {
       )}
       {placementOpen && <PlacementModal onClose={() => setPlacementOpen(false)} onFinish={chooseProfile} />}
       {onboardingOpen && <OnboardingModal onClose={() => setOnboardingOpen(false)} onFinish={finishOnboarding} />}
+      {photoPaused && <button className="button button--primary photo-resume" onClick={() => setPhotoPaused(false)}><ImageSquare size={20} /> Wróć do zdjęcia</button>}
       {photoRecognitionOpen && (
-        <PhotoRecognitionModal
+        <PhotoRecognitionModal paused={photoPaused}
           initialSource={photoInitialSource}
           onSaved={(id) => {
             setPhotoRecognitionOpen(false);
@@ -5579,11 +5631,11 @@ export function App() {
           }}
           onClose={() => setPhotoRecognitionOpen(false)}
           onCompare={(ids) => {
-            setPhotoRecognitionOpen(false);
+            setPhotoPaused(true);
             navigate(`atlas/compare/${ids.join(",")}`);
           }}
           onObserve={() => {
-            setPhotoRecognitionOpen(false);
+            setPhotoPaused(true);
             navigate("atlas/observer");
           }}
         />

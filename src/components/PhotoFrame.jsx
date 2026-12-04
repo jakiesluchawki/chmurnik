@@ -40,11 +40,11 @@ export function PhotoFrame({ source, onAnalyze, onSelectionChange, regions = [],
   const shortSide = size ? Math.min(size.width, size.height) : 0;
   const selectProposal = (region) => {
     if (disabled || busy || !size || region.id === selectedId) return;
-    onSelectionChange();
+    onSelectionChange(squareRegionForProposal(size.width, size.height, region.bounds, region.anchor));
     setSelectedId(region.id); setManualFrame(null); setError("");
   };
   const manual = (bounds) => {
-    onSelectionChange();
+    onSelectionChange(bounds);
     setSelectedId(null); setManualFrame(bounds); setError("");
   };
   const apply = async (bounds, region) => {
@@ -150,7 +150,7 @@ export function PhotoFrame({ source, onAnalyze, onSelectionChange, regions = [],
     <section className="photo-region-picker" data-dragging={dragging} data-analyzing={analyzing}
       aria-label="Wybór obszaru nieba" aria-busy={busy || analyzing || proposalStatus === "searching"}>
       <p className="photo-region-guide"><strong>Wskaż chmurę</strong> Dotknij miejsca na zdjęciu albo wybierz propozycję.</p>
-      <div ref={imageBox} className="photo-region-image" style={size ? { maxWidth: `calc(40svh * ${size.width / size.height})` } : undefined}
+      <div ref={imageBox} className="photo-region-image" style={size ? { maxWidth: `calc(54svh * ${size.width / size.height})` } : undefined}
         onPointerDownCapture={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
         onPointerCancel={endDrag} onLostPointerCapture={endDrag}
         onMouseDownCapture={event => {
@@ -224,9 +224,9 @@ export function PhotoFrame({ source, onAnalyze, onSelectionChange, regions = [],
             ? "Automatyczny wybór obszarów jest niedostępny. Dotknij miejsca na zdjęciu, które chcesz sprawdzić."
             : "Nie znaleziono wyraźnego obszaru. Jeśli widzisz chmurę, wskaż ją na zdjęciu."}</p>
       </div>
-      {proposals.length > 0 && <div className="photo-region-size" aria-label="Proponowane fragmenty">
+      {proposals.length > 0 && <div className="photo-region-size photo-suggestions" aria-label="Proponowane fragmenty">
         {proposals.map((region, index) => <button type="button" key={region.id} disabled={disabled || busy || !size}
-          aria-pressed={selectedId === region.id} onClick={() => selectProposal(region)}>Fragment {index + 1}</button>)}
+          aria-pressed={selectedId === region.id} onClick={() => selectProposal(region)} aria-label={`Fragment ${index + 1}`}>{index + 1}</button>)}
       </div>}
       {frame && <div className="photo-region-controls">
         <div className="photo-region-size photo-frame-zoom" role="group" aria-label="Rozmiar analizowanego fragmentu">

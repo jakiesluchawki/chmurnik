@@ -179,6 +179,12 @@ Writing production code without an active Lore task is forbidden.
   `design/approved/chmurnik-mobile-density-v1.png`; use the earlier
   `design/reference/atlas-swiatla-mobile.png` only as historical context.
 
+- On 2026-12-04 the owner approved the 1.3 web and iOS audit changes for
+  production. Lead with real photos and direct comparisons. Retain the
+  draft during atlas exploration. Keep the chosen crop, the optional broader
+  comparison, and the observer's own label distinct. Do not loosen confidence
+  thresholds or infer accuracy gains from visual QA.
+
 ## Verification
 
 For the 2026-09-09 workshop rebuild, a target slider value is not evidence of
