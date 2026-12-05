@@ -327,7 +327,8 @@ test("the recognition test is globally available and explains its methodology", 
   assert.match(app, /className="quick-test-button"/);
   assert.match(app, /function RecognitionTest/);
   assert.match(app, /cztery prawdopodobne odpowiedzi/i);
-  assert.match(app, /Dystraktory pochodzą z grup rzeczywiście mylonych wizualnie/);
+  assert.match(app, /Porównujesz podobne chmury/);
+  assert.match(app, /answer && <span>\{cloud\.level\}<\/span>/);
   assert.match(app, /Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach/);
   assert.match(app, /Dowód w tym kadrze/);
   assert.match(app, /formatResultCount/);
@@ -483,7 +484,7 @@ test("the cloud atlas exposes a prominent evidence-aware search", async () => {
   const styles = await read("src/styles.css");
 
   assert.match(app, /Wyszukiwarka chmur/);
-  assert.match(app, /Szukaj po nazwie albo po tym, co widzisz/);
+  assert.match(app, /Co widzisz na niebie\?/);
   assert.match(app, /type="search"/);
   assert.match(app, /Wyczyść wyszukiwanie/);
   assert.match(app, /Wyniki w całej klasyfikacji/);
@@ -518,7 +519,7 @@ test("the atlas includes a full differential comparison laboratory", async () =>
 
   assert.match(app, /function CloudComparison/);
   assert.match(app, /Porównanie rodzajów/);
-  assert.match(app, /Sprawdź, czym się różnią/);
+  assert.match(app, /Zmień rodzaj/);
   assert.match(app, /Sprawdź też, jak powstają, zmieniają się i wiążą z pogodą/);
   assert.match(app, /atlasDestination\(routeDetail, routePayload/);
   assert.match(app, /initialComparisonIds=\{atlasTarget.comparisonIds\}/);
@@ -568,7 +569,10 @@ test("the iOS package embeds the complete production app", async () => {
   assert.ok(packageJson.dependencies["@capacitor/ios"]);
   assert.match(capacitor, /appId: "cloud\.chmurnik\.app"/);
   assert.match(capacitor, /webDir: "dist"/);
-  assert.match(capacitor, /launchAutoHide: false/);
+  assert.match(capacitor, /launchAutoHide: true/);
+  const splashTimeout = Number(capacitor.match(/launchShowDuration:\s*(\d+)/)?.[1]);
+  assert.ok(splashTimeout > 0 && splashTimeout <= 3000, "Native startup must release touch input even if the web load event stalls");
+  assert.match(entry, /SplashScreen\.hide\(/);
   assert.match(entry, /Capacitor\.isNativePlatform\(\)/);
   assert.match(entry, /document\.documentElement\.classList\.add\("native-ios"\)/);
   assert.match(entry, /else if \("serviceWorker" in navigator/);

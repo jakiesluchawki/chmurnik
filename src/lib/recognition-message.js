@@ -33,9 +33,9 @@ export function recognitionMessage(result, candidate) {
   }
   return {
     kind: "ambiguous",
-    title: "Nie udało się rozpoznać rodzaju chmury",
+    title: candidate ? "Porównaj możliwe rodzaje chmur" : "Nie udało się rozpoznać rodzaju chmury",
     text: candidate
-      ? "Model nie potrafi wybrać jednej nazwy. Poniżej możesz porównać swoje zdjęcie z propozycjami z atlasu. Żadna z nich nie jest potwierdzonym rozpoznaniem."
+      ? "Model nie potrafi wybrać jednej nazwy. To podpowiedzi, nie potwierdzone rozpoznanie."
       : "Model nie podał propozycji do porównania. Możesz zaznaczyć inny fragment zdjęcia, rozpoznać chmurę po jej cechach albo zapisać obserwację bez nazwy.",
     showComparison: Boolean(candidate),
   };

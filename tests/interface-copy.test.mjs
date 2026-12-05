@@ -24,7 +24,7 @@ test("entry screens explain actions without the rejected slogans or time promise
   }
   assert.match(home, /sprawdź podpowiedź modelu i porównaj ją z atlasem/);
   assert.match(app, /Model może się pomylić/);
-  assert.match(app, /Zapiszesz całe zdjęcie wraz z dostępnym wynikiem analizy/);
+  assert.match(app, /Zapiszesz całe zdjęcie i zaznaczenie/);
   const css = await read("src/zgrywa.css");
   const headings = [...css.matchAll(/\.compact-home h1\s*\{([^}]+)\}/g)];
   assert.ok(headings.length > 0);
@@ -33,7 +33,7 @@ test("entry screens explain actions without the rejected slogans or time promise
 
 test("practice introductions distinguish observation, forecast and simulation", async () => {
   const practice = await read("src/components/FieldPractice.jsx");
-  assert.match(practice, /METAR opisuje obserwację, a TAF jest prognozą/);
+  assert.match(practice, /METAR to obserwacja\. TAF to prognoza/);
   assert.match(practice, /ruch jachtu zmienia wiatr odczuwany na pokładzie/);
   assert.match(practice, /Na przykładzie szkoleniowym sprawdzisz/);
   assert.match(practice, /Telefon nie mierzy tu wiatru/);

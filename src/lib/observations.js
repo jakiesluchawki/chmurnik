@@ -1,3 +1,4 @@
+import { validatePhotoRegion } from "./photo-frame.js";
 import { clouds } from "../data/clouds.js";
 import { normalizeJournalEntry, parseJournalBackup } from "./journal.js";
 import { localDateKey } from "./daily-cloud.js";
@@ -26,6 +27,11 @@ export function normalizeObservation(entry) {
   const confirmedCloudId = entry.confirmedCloudId || null;
   if (confirmedCloudId && !ids.has(confirmedCloudId))
     throw new TypeError("Invalid confirmed cloud");
+  let frame;
+  if (entry.frame != null) {
+    const { x, y, width, height } = validatePhotoRegion(entry.frame);
+    frame = { x, y, width, height };
+  }
   let hypothesis = null;
   if (entry.hypothesis != null) {
     const value = entry.hypothesis;
@@ -49,6 +55,7 @@ export function normalizeObservation(entry) {
   }
   return {
     ...normalized,
+    ...(frame && { frame }),
     location: limitedText(entry.location, 160),
     evidence: limitedText(entry.evidence, 4000),
     confirmedCloudId,

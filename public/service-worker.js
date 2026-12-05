@@ -4,6 +4,7 @@ const VERSION = `${CACHE_PREFIX}${BUILD_VERSION.includes("__CHMURNIK") ? "develo
 const BASE = new URL("./", self.location.href).pathname;
 const RUNTIME_ASSETS = /* __CHMURNIK_RUNTIME_ASSETS__ */ [];
 const ATLAS_HASHES = /* __CHMURNIK_ATLAS_HASHES__ */ {};
+const ATLAS_ALIASES = /* __CHMURNIK_ATLAS_ALIASES__ */ {};
 const CLOUD_PHOTOS = [
   "altocumulus-lenticularis-nyons.jpg",
   "altocumulus-mackerel.jpg",
@@ -66,7 +67,7 @@ async function activateVersion() {
   // Retain downloaded atlas photos only when their bytes match this release.
   // Complete every copy before deleting old caches, including on quota failure.
   for (const file of CLOUD_PHOTOS) {
-    if (!ATLAS_HASHES[file]) continue;
+    if (!ATLAS_HASHES[file] || ATLAS_ALIASES[file]) continue;
     const url = `${BASE}assets/clouds/${file}`;
     for (const { cache } of previous) {
       const response = await cache.match(url);
@@ -95,7 +96,7 @@ self.addEventListener("message", (event) => {
 
   event.waitUntil(
     caches.open(VERSION)
-      .then((cache) => cache.addAll(CLOUD_PHOTOS.map((file) => `${BASE}assets/clouds/${file}`)))
+      .then((cache) => cache.addAll(CLOUD_PHOTOS.filter(file => !ATLAS_ALIASES[file]).map((file) => `${BASE}assets/clouds/${file}`)))
       .then(() => event.source?.postMessage({ type: "CHMURNIK_ATLAS_CACHED" }))
       .catch(() => event.source?.postMessage({ type: "CHMURNIK_ATLAS_CACHE_FAILED" })),
   );
@@ -111,7 +112,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(caches.match(event.request).then((cached) => {
+  const path = new URL(event.request.url).pathname;
+  const prefix = `${BASE}assets/clouds/`;
+  const alias = path.startsWith(prefix) && Object.hasOwn(ATLAS_ALIASES, path.slice(prefix.length))
+    ? ATLAS_ALIASES[path.slice(prefix.length)] : null;
+  const match = alias ? caches.open(VERSION).then(cache => cache.match(`${BASE}${alias}`)) : caches.match(event.request);
+  event.respondWith(match.then((cached) => {
     if (cached) return cached;
     return fetch(event.request)
       .then((response) => {

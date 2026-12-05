@@ -1,6 +1,6 @@
 export function atlasDestination(detail, payload, knownIds) {
   if (detail !== "compare") {
-    return { tab: detail === "observer" ? "observer" : "atlas", cloudId: null, comparisonIds: [] };
+    return { tab: ["observer", "encyclopedia", "cases"].includes(detail) ? detail : "atlas", cloudId: null, comparisonIds: [] };
   }
   const ids = [...new Set((payload || "").split(","))]
     .filter((id) => knownIds.includes(id))

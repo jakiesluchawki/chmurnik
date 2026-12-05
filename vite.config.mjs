@@ -106,6 +106,12 @@ export function completeOfflineManifest() {
       }
       const workshopHashes = {};
       for (const file of workshopAssets) workshopHashes[file] = sha256(await readFile(resolve(directory, file)));
+      // Map only byte-identical photos already installed with the workshops.
+      const aliases = {};
+      for (const [file, hash] of Object.entries(atlasHashes)) {
+        const match = workshopAssets.find(path => path.startsWith("pogoda-preview/photos/") && workshopHashes[path] === hash);
+        if (match) aliases[file] = match;
+      }
       const version = createHash("sha256")
         .update(runtimeAssets.join("\n"))
         .update(source)
@@ -116,6 +122,7 @@ export function completeOfflineManifest() {
       const prepared = source
         .replace('"__CHMURNIK_BUILD_VERSION__"', JSON.stringify(version))
         .replace("/* __CHMURNIK_RUNTIME_ASSETS__ */ []", JSON.stringify(runtimeAssets))
+        .replace("/* __CHMURNIK_ATLAS_ALIASES__ */ {}", JSON.stringify(aliases))
         .replace("/* __CHMURNIK_ATLAS_HASHES__ */ {}", JSON.stringify(atlasHashes));
       if (prepared === source || /__CHMURNIK_(?:BUILD_VERSION|RUNTIME_ASSETS|ATLAS_HASHES)__/.test(prepared)) {
         throw new Error("The service worker runtime manifest could not be generated.");

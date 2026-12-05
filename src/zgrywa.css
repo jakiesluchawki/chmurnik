@@ -3180,3 +3180,47 @@ html.native-ios .quiz-modal {
     margin-top: 10px;
   }
 }
+.atlas-search__field input::-webkit-search-cancel-button { display: none; }
+.atlas-results .atlas-results__heading { margin-block: 12px; padding-block: 4px; }
+.atlas-results .atlas-results__heading h2 { font-size: 1.65rem; overflow-wrap: anywhere; }
+.field-options.shape-examples > button:has(img) {
+  grid-template-columns: 90px minmax(0,1fr); align-items: center; position: relative;
+  padding: 8px; border-radius: 16px;
+}
+.shape-examples img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 11px; }
+.field-options.shape-examples > button:has(img) > span { position: absolute; inset: 12px auto auto 12px; background: var(--paper); }
+.field-options.shape-examples > button.selected > span { background: var(--coral); color: white; }
+.shape-credits, .comparison-credit { font-size: .79rem; }
+.shape-credits, .layer-guide, .comparison-more { margin-block: 12px; border-block: 1px solid var(--line); }
+:is(.shape-credits, .layer-guide, .comparison-more, .field-method) summary {
+  cursor: pointer; min-height: 44px; padding-block: 13px; font-weight: bold;
+}
+.layer-guide a { display: inline-flex; gap: 12px; align-items: center; padding: 12px; color: inherit; }
+.comparison-replace {
+  display: block; width: 100%; min-width: 0; min-height: 44px; font: inherit;
+  color: var(--ink); background: transparent; border: 0; font-weight: bold;
+}
+.comparison-credit { display: block; margin-top: 6px; color: inherit; overflow-wrap: anywhere; }
+.cloud-comparison .comparison-cloud-strip > article { min-width: 0; padding-top: 0; border-radius: 15px; }
+.cloud-comparison .comparison-cloud-strip > article > div { border-radius: 10px; }
+@media (max-width: 720px) {
+  .hero.compact-home { min-height: 0; padding-block: 14px; gap: 10px; }
+  .compact-home .hero-image { height: 85px; }
+  .atlas-page .workbench-heading, .layers-page .workbench-heading { padding-block: 12px; margin-block: 0; }
+  .atlas-page .workbench-heading p, .layers-page .workbench-heading p { display: none; }
+  .atlas-page .workbench-heading h1, .layers-page .workbench-heading h1 { font-size: clamp(2rem, 8vw, 3rem); }
+  .atlas-page .atlas-search { padding-block: 12px; gap: 8px; margin-block: 12px; }
+  .atlas-page .field-observer:not(.field-observer--results) { display: flex; flex-direction: column; gap: 14px; }
+  .field-observer .field-question-panel { order: -1; padding: 12px; }
+  .field-observer .field-question-panel h3 { font-size: 1.8rem; }
+  .field-observer .field-options { gap: 6px; }
+  .cloud-comparison .comparison-cloud-strip:has(> article:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin: 0; padding: 0; overflow: visible;
+  }
+  .cloud-comparison .comparison-cloud-strip > article { padding: 0 5px 10px; overflow-wrap: anywhere; }
+  .cloud-comparison .comparison-cloud-strip > article > div { aspect-ratio: 1; margin-bottom: 6px; }
+  .cloud-comparison .comparison-cloud-strip h3 { font-size: clamp(1.05rem, 4.3vw, 1.6rem); white-space: normal; }
+  .cloud-comparison .comparison-cloud-strip .card-link { white-space: normal; min-height: 44px; }
+  .comparison-replace { font-size: .85rem; }
+  .field-page:has(.field-segments) .field-page-heading { padding-block: 8px; margin-block: 4px; }
+}

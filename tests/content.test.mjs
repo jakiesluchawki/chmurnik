@@ -941,3 +941,9 @@ test("training answers and scenario rotation are deterministic at their boundari
   assert.notEqual(chooseDifferentScenario(2, 6, () => 0), 2);
   assert.notEqual(chooseDifferentScenario(2, 6, () => 0.999), 2);
 });
+test("everyday atlas queries remain suggestions and preserve exact codes", () => {
+  const ids = query => searchCloudAtlas(clouds, { query, taxonomyTerms }).map(item => item.id);
+  for (const q of ["burzowa", "Chmura  burzowa", "chmury burzowe"]) assert.equal(ids(q)[0], "cumulonimbus");
+  assert.deepEqual(ids("Cu"), ["cumulus"]);
+  assert.deepEqual(ids("baranki").sort(), ["altocumulus", "cirrocumulus", "stratocumulus"]);
+});
