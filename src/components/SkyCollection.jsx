@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
+  CaretDown,
   Check,
   DownloadSimple,
   Heart,
   ImageSquare,
+  Notebook,
   Plus,
   ShieldCheck,
   SquaresFour,
@@ -59,7 +61,7 @@ const statusLabel = (entry) =>
       ? "Wynik modelu do sprawdzenia"
       : "Wpis z obserwacji";
 
-export function ObservationPhoto({ entry, className = "", onReady }) {
+export function ObservationPhoto({ entry, className = "", onReady, showNote }) {
   const [photo, setPhoto] = useState(null);
   const [failed, setFailed] = useState(false);
   const callback = useRef(onReady);
@@ -99,6 +101,12 @@ export function ObservationPhoto({ entry, className = "", onReady }) {
         }}
       />
     );
+  if (!entry.hasPhoto && showNote && entry.evidence?.trim())
+    return (
+      <span className="sky-photo-placeholder sky-note-card">
+        <Notebook size={22} /> <span>{entry.evidence}</span>
+      </span>
+    );
   return (
     <div className={`sky-photo-placeholder ${className}`}>
       <ImageSquare size={30} weight="light" />
@@ -113,7 +121,27 @@ export function ObservationPhoto({ entry, className = "", onReady }) {
   );
 }
 
-function ObservationDetail({ entry, onBack, onChange, navigate }) {
+function CloudChoice({ label, value, onChange, disabled, notebook }) {
+  const selected = clouds.find(cloud => cloud.id === value);
+  const title = cloud => cloud ? cloud.name + " · " + cloud.polish : "Nie wiem, jaki to rodzaj";
+  return (
+    <label>
+      {label}
+      <span className={notebook ? "sky-choice" : undefined}>
+        {notebook && <span aria-hidden="true">{title(selected)} <CaretDown size={16} /></span>}
+        <select aria-label={label} value={value || ""} disabled={disabled}
+          onChange={event => onChange(event.target.value || null)}>
+          <option value="">{title(null)}</option>
+          {clouds.map(cloud => (
+            <option key={cloud.id} value={cloud.id}>{title(cloud)}</option>
+          ))}
+        </select>
+      </span>
+    </label>
+  );
+}
+
+function ObservationDetail({ entry, onBack, onChange, navigate, notebook }) {
   const candidates = entry.hypothesis?.state === "clear" ? [] : entry.hypothesis?.candidates || [];
   const [form, setForm] = useState(entry);
   const [photoUrl, setPhotoUrl] = useState(null);
@@ -177,7 +205,7 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
     }
   };
   return (
-    <main className="page field-page sky-detail">
+    <main className="page field-page sky-detail" data-notebook={notebook ? "" : undefined}>
       <button className="field-back" onClick={onBack}>
         <ArrowLeft size={18} /> Moje niebo
       </button>
@@ -187,13 +215,13 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
         </span>
         <h1>{observationTitle(entry)}</h1>
       </header>
-      <div className={entry.frame ? "sky-original" : undefined}>
+      {(entry.hasPhoto || !notebook) && <div className={entry.frame ? "sky-original" : undefined}>
         <ObservationPhoto entry={entry} className="sky-detail-photo" onReady={setPhotoUrl} />
         {photoUrl && entry.frame && showFrame && <span className="photo-region-selection" aria-hidden="true" style={{
           left: `${entry.frame.x * 100}%`, top: `${entry.frame.y * 100}%`,
           width: `${entry.frame.width * 100}%`, height: `${entry.frame.height * 100}%`,
         }} />}
-      </div>
+      </div>}
       {photoUrl && entry.frame && <button className="field-source" type="button" aria-pressed={showFrame} onClick={() => setShowFrame(value => !value)}>
         {showFrame ? "Ukryj zaznaczenie" : "Pokaż zaznaczenie"}
       </button>}
@@ -246,26 +274,9 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
             setForm(current => ({ ...current, date }));
           }} />
         </label>
-        <label>
-          Moje rozpoznanie
-          <select
-            value={form.confirmedCloudId || ""}
-            onChange={(event) => {
-              const value = event.target.value;
-              setForm((current) => ({
-                ...current,
-                confirmedCloudId: value || null,
-              }));
-            }}
-          >
-            <option value="">Nie wiem, jaki to rodzaj</option>
-            {clouds.map((cloud) => (
-              <option key={cloud.id} value={cloud.id}>
-                {cloud.name} · {cloud.polish}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CloudChoice label="Moje rozpoznanie" value={form.confirmedCloudId}
+          notebook={notebook} disabled={busy}
+          onChange={confirmedCloudId => setForm(current => ({ ...current, confirmedCloudId }))} />
         <label>
           Miejsce (opcjonalnie)
           <input
@@ -388,26 +399,40 @@ function ObservationDetail({ entry, onBack, onChange, navigate }) {
   );
 }
 
-function ObservationForm({ onSaved, onCancel }) {
+function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
   const [form, setForm] = useState(() => ({
     ...observationFromRecognition(null),
     ...(loadObservationDraft() || {}),
   }));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const draftTimer = useRef(null);
-  useEffect(() => {
-    draftTimer.current = setTimeout(() => {
-      const { photo, id, createdAt, ...draft } = form;
-      saveObservationDraft(draft);
-    }, 350);
-    return () => clearTimeout(draftTimer.current);
-  }, [form]);
+  const [draftOk, setDraftOk] = useState(true);
+  const [discard, setDiscard] = useState(false);
+  if (collapsed) return null;
+  const hasText = Boolean(form.evidence.trim() || form.location.trim() ||
+    form.confirmedCloudId || (form.cloud && form.cloud !== "Nierozpoznana"));
+  const hasContent = Boolean(form.photo || hasText);
+  const edit = (changes) => {
+    const next = { ...form, ...changes };
+    setForm(next);
+    setDiscard(false);
+    // The small text draft is saved on input so even an immediate close is safe.
+    setDraftOk(saveObservationDraft(next));
+  };
+  const removeDraft = () => {
+    if (!discard) return setDiscard(true);
+    if (!clearObservationDraft()) {
+      setNotice("Nie udało się usunąć szkicu z tej przeglądarki.");
+      return;
+    }
+    onCancel(false);
+  };
   const attach = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setBusy(true);
+    setDiscard(false);
     setNotice("");
     try {
       const photo = await compactObservationPhoto(file);
@@ -422,12 +447,13 @@ function ObservationForm({ onSaved, onCancel }) {
   };
   const save = async (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !hasContent) return;
     setBusy(true);
     setNotice("");
     try {
-      await saveObservation(normalizeObservation(form));
-      clearTimeout(draftTimer.current);
+      await saveObservation(normalizeObservation({
+        ...form, evidence: form.evidence.trim(), location: form.location.trim(),
+      }));
       clearObservationDraft();
       await onSaved(form.id);
     } catch {
@@ -444,23 +470,29 @@ function ObservationForm({ onSaved, onCancel }) {
         <button
           type="button"
           className="icon-button"
-          onClick={onCancel}
+          disabled={busy}
+          onClick={() => { setDiscard(false); onCancel(hasContent); }}
           aria-label="Zamknij formularz"
         >
           <X size={20} />
         </button>
       </div>
-      <p>Dodaj zdjęcie, notatkę lub oba naraz. Nazwa chmury nie jest wymagana. Zdjęcie dodane w tym formularzu nie jest automatycznie analizowane.</p>
-      <label>
-        Zdjęcie nieba (opcjonalnie)
-        <input type="file" accept="image/*" onChange={attach} disabled={busy} />
+      <p>Dodaj zdjęcie lub notatkę. Nazwa chmury nie jest wymagana. Zdjęcie nie jest automatycznie analizowane.</p>
+      <label className={notebook ? "sky-attachment" : undefined}>
+        {notebook ? <span aria-hidden="true">
+          <ImageSquare size={24} /> {form.photo ? "Zmień zdjęcie" : "Dołącz zdjęcie nieba"}
+        </span> : "Zdjęcie nieba (opcjonalnie)"}
+        <input type="file" accept="image/*" aria-label="Zdjęcie nieba (opcjonalnie)"
+          onChange={attach} disabled={busy} />
       </label>
       {form.photo && (
-        <img
-          className="sky-form-photo"
-          src={form.photo}
-          alt="Zdjęcie do zapisania"
-        />
+        <div className="sky-attachment-preview">
+          <img className="sky-form-photo" src={form.photo} alt="Zdjęcie do zapisania" />
+          <button type="button" className="field-source" disabled={busy}
+            onClick={() => { setForm(current => ({ ...current, photo: null })); setDiscard(false); }}>
+            <X size={16} /> Odłącz zdjęcie
+          </button>
+        </div>
       )}
       <div className="sky-form-pair">
         <label>
@@ -468,56 +500,32 @@ function ObservationForm({ onSaved, onCancel }) {
           <input
             type="date"
             required
+            disabled={busy}
             value={form.date}
-            onChange={(event) => {
-              const value = event.target.value;
-              setForm((current) => ({ ...current, date: value }));
-            }}
+            onChange={(event) => edit({ date: event.target.value })}
           />
         </label>
         <label>
           Miejsce (opcjonalnie)
           <input
             maxLength={160}
+            disabled={busy}
             value={form.location}
-            onChange={(event) => {
-              const value = event.target.value;
-              setForm((current) => ({ ...current, location: value }));
-            }}
+            onChange={(event) => edit({ location: event.target.value })}
             placeholder="np. Gdynia"
           />
         </label>
       </div>
-      <label>
-        Własne rozpoznanie
-        <select
-          value={form.confirmedCloudId || ""}
-          onChange={(event) => {
-            const value = event.target.value;
-            setForm((current) => ({
-              ...current,
-              confirmedCloudId: value || null,
-            }));
-          }}
-        >
-          <option value="">Nie wiem, jaki to rodzaj</option>
-          {clouds.map((cloud) => (
-            <option key={cloud.id} value={cloud.id}>
-              {cloud.name} · {cloud.polish}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CloudChoice label="Własne rozpoznanie" value={form.confirmedCloudId}
+        notebook={notebook} disabled={busy} onChange={confirmedCloudId => edit({ confirmedCloudId })} />
       <label>
         Notatka
         <textarea
           maxLength={4000}
+          disabled={busy}
           value={form.evidence}
           rows={3}
-          onChange={(event) => {
-            const value = event.target.value;
-            setForm((current) => ({ ...current, evidence: value }));
-          }}
+          onChange={(event) => edit({ evidence: event.target.value })}
           placeholder="Opisz kształt chmur, światło albo zmianę, którą udało Ci się zauważyć."
         />
       </label>
@@ -527,14 +535,20 @@ function ObservationForm({ onSaved, onCancel }) {
           sprawdzeniu cech.
         </p>
       )}
-      <p className="field-safety">
-        Tekst formularza zachowuje się jako lokalny szkic. Żeby zapisać także
-        zdjęcie i dodać wpis do kolekcji, wybierz „Zapisz obserwację”.
-      </p>
-      <button className="button button--primary" type="submit" disabled={busy}>
+      {draftOk ? <p className="field-safety">
+        {hasText ? "Tekst zapisany w lokalnym szkicu." : "Szkic zachowuje tylko tekst."}{" "}
+        {form.photo && "Aby zachować zdjęcie, zapisz obserwację przed wyjściem z Dziennika."}
+      </p> : <p role="alert">Nie udało się zachować szkicu. Zapisz obserwację przed wyjściem z Dziennika.</p>}
+      <button className="button button--primary" type="submit" disabled={busy || !hasContent}>
         {busy ? "Przygotowuję…" : "Zapisz obserwację"}
         <Check size={18} />
       </button>
+      {hasContent && <div className="sky-draft-actions">
+        <button type="button" className="field-source" disabled={busy} onClick={removeDraft}>
+          <Trash size={16} /> {discard ? "Potwierdź usunięcie szkicu" : "Usuń szkic"}
+        </button>
+        {discard && <button type="button" className="field-source" onClick={() => setDiscard(false)}>Anuluj</button>}
+      </div>}
       {notice && <p role="alert">{notice}</p>}
     </form>
   );
@@ -545,13 +559,13 @@ export function SkyCollection({
   selectedId,
   onCapture,
   captureAvailable,
+  notebook,
 }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [formOpen, setFormOpen] = useState(() =>
-    Boolean(loadObservationDraft()),
-  );
+  const [formMode, setFormMode] = useState(() => loadObservationDraft() ? "open" : "closed");
+  const formOpen = formMode === "open";
   const [favorite, setFavorite] = useState(false);
   const [date, setDate] = useState("");
   const [filter, setFilter] = useState("");
@@ -562,9 +576,17 @@ export function SkyCollection({
   const [notice, setNotice] = useState("");
   const [backupParts, setBackupParts] = useState([]);
   const importRef = useRef(null);
+  const pairRef = useRef(null);
+  useEffect(() => {
+    if (pair.length !== 2 || !notebook) return;
+    pairRef.current?.focus({ preventScroll: true });
+    pairRef.current?.scrollIntoView({ block: "nearest" });
+  }, [pair.length, notebook]);
   const refresh = async () => {
     const values = await listObservations();
     setEntries(values);
+    setPair(current => current.filter(id => values.some(value => value.id === id)));
+    setBackupParts([]);
     setError("");
   };
   const load = async () => {
@@ -583,6 +605,7 @@ export function SkyCollection({
     load();
   }, [selectedId]);
   const entry = entries.find((value) => value.id === selectedId);
+  const chosen = pair.map(id => entries.find(value => value.id === id)).filter(Boolean);
   const genera = confirmedGenera(entries);
   const filtered = entries.filter(
     (value) =>
@@ -665,35 +688,37 @@ export function SkyCollection({
     return (
       <ObservationDetail
         key={entry.id}
+        notebook={notebook}
         entry={entry}
         navigate={navigate}
         onBack={() => navigate("journal")}
         onChange={refresh}
       />
     );
+  const startEntry = (
+    <button className={notebook ? "button button--primary" : "button button--secondary"}
+      onClick={() => setFormMode("open")}>
+      <Plus size={19} /> {formMode === "parked" ? "Wróć do szkicu" : "Dodaj wpis"}
+    </button>
+  );
   return (
-    <main className="page field-page sky-collection">
+    <main className="page field-page sky-collection" data-notebook={notebook ? "" : undefined}>
       <header className="field-page-heading">
         <span className="eyebrow">Twoje zdjęcia i notatki</span>
         <h1>Moje niebo</h1>
-        <p>
+        {(!notebook || !formOpen) && <p>
           {captureAvailable ? "Zapisuj zdjęcia i porównuj obserwacje. Nazwę możesz dodać później." :
-            "Wpisy zostają w tej przeglądarce. Zdjęcie to załącznik, bez automatycznej analizy. Przed usunięciem danych strony wyeksportuj kopię."}
-        </p>
+            "Wpisy zostają w tej przeglądarce. Pobierz kopię przed usunięciem danych strony lub zamknięciem okna prywatnego."}
+        </p>}
       </header>
-      <div className="sky-top-actions">
+      {!formOpen && !loading && !error && (!notebook || entries.length > 0) && <div className="sky-top-actions">
         {captureAvailable && (
           <button className="button button--primary" onClick={onCapture}>
             <Camera size={20} /> Rozpoznaj ze zdjęcia
           </button>
         )}
-        <button
-          className="button button--secondary"
-          onClick={() => setFormOpen(!formOpen)}
-        >
-          <Plus size={19} /> Dodaj wpis
-        </button>
-      </div>
+        {startEntry}
+      </div>}
       {loading && <p role="status">Otwieram Twoją kolekcję…</p>}
       {error && (
         <div className="sky-notice" role="alert">
@@ -708,11 +733,13 @@ export function SkyCollection({
           Nie znaleziono tej obserwacji. Poniżej jest Twoja kolekcja.
         </p>
       )}
-      {formOpen && !loading && !error && (
+      {formMode !== "closed" && !loading && !error && (
         <ObservationForm
-          onCancel={() => setFormOpen(false)}
+          collapsed={!formOpen}
+          notebook={notebook}
+          onCancel={(keep) => setFormMode(keep ? "parked" : "closed")}
           onSaved={async (id) => {
-            setFormOpen(false);
+            setFormMode("closed");
             await refresh();
             navigate(`journal/${encodeURIComponent(id)}`);
           }}
@@ -790,32 +817,39 @@ export function SkyCollection({
                 >
                   Wyczyść filtry
                   {filter
-                    ? ` · ${clouds.find((cloud) => cloud.id === filter)?.name}`
+                    ? ` · ${filter === "unresolved" ? "Do rozpoznania" : clouds.find(cloud => cloud.id === filter).name}`
                     : ""}
                   <X size={16} />
                 </button>
               )}
               {compare && (
-                <section className="sky-pair">
-                  <p>
-                    {pair.length < 2
-                      ? pair.length === 1 ? "Wybierz drugą obserwację z kolekcji." : "Wybierz dwie obserwacje z kolekcji."
-                      : "Porównaj kształty chmur i oświetlenie na obu zdjęciach. Obserwacje mogą przedstawiać różne rodzaje chmur."}
+                <section className="sky-pair" ref={pairRef} tabIndex={-1} aria-label="Porównanie obserwacji">
+                  <p role="status">
+                    {chosen.length < 2
+                      ? chosen.length === 1 ? "Wybierz drugą obserwację z kolekcji." : "Wybierz dwie obserwacje z kolekcji."
+                      : chosen.every(value => value.hasPhoto)
+                        ? "Porównaj kształty chmur i oświetlenie na obu zdjęciach. Obserwacje mogą przedstawiać różne rodzaje chmur."
+                        : "Porównaj opisy obu obserwacji. Co się zmieniło w kształcie chmur lub w oświetleniu?"}
                   </p>
                   <div>
-                    {pair.map((id) => {
-                      const value = entries.find((item) => item.id === id);
-                      return (
-                        <figure key={id}>
-                          <ObservationPhoto entry={value} />
+                    {chosen.map((value, index) => (
+                        <figure key={value.id}>
+                          <ObservationPhoto entry={value} showNote={notebook} />
                           <figcaption>
                             {dateLabel(value.date)}
                             <strong>{observationTitle(value)}</strong>
-                            <small>{statusLabel(value)}</small>
+                            <small>{value.location || statusLabel(value)}</small>
+                            {notebook && value.evidence && <details>
+                              <summary>Cała notatka</summary>
+                              <p>{value.evidence}</p>
+                            </details>}
+                            <button className="field-source" type="button" onClick={() => select(value)}
+                              aria-label={`Wyłącz z porównania: ${index + 1}. ${observationTitle(value)}`}>
+                              <X size={15} /> Wyłącz z pary
+                            </button>
                           </figcaption>
                         </figure>
-                      );
-                    })}
+                    ))}
                   </div>
                 </section>
               )}
@@ -831,12 +865,13 @@ export function SkyCollection({
                   >
                     <button
                       className="sky-card-main"
+                      disabled={compare && chosen.length === 2 && !pair.includes(value.id)}
                       aria-pressed={
                         compare ? pair.includes(value.id) : undefined
                       }
                       onClick={() => select(value)}
                     >
-                      <ObservationPhoto entry={value} />
+                      <ObservationPhoto entry={value} showNote={notebook} />
                       <span className="sky-card-caption">
                         <small>{dateLabel(value.date)}</small>
                         <strong>{observationTitle(value)}</strong>
@@ -878,26 +913,28 @@ export function SkyCollection({
                 </button>
               )}
             </>
-          ) : (
+          ) : !formOpen && (
             <section className="sky-empty">
               <img
-                src={asset("assets/observer-guide-still-life-720.webp")}
+                src={notebook || asset("assets/observer-guide-still-life-720.webp")}
                 alt=""
               />
-              <h2>Tu pojawią się Twoje obserwacje</h2>
-              <p>
-                Dodaj pierwsze zdjęcie lub notatkę. Nie musisz znać nazwy chmury,
-                żeby zachować to, co widzisz. Wpis nie zostanie opublikowany.
+              <div>
+              <h2>{formMode === "parked" ? "Czeka na Ciebie szkic" : "Tu pojawią się Twoje obserwacje"}</h2>
+              <p>{formMode === "parked"
+                ? "Zapisz obserwację, żeby dołączyć ją do kolekcji. Zdjęcie nie jest częścią kopii tekstu."
+                : "Zacznij od jednego szczegółu. Jak wygląda spód chmury? Co zmieniło się po kilku minutach?"}
               </p>
-              <button
+              {notebook ? startEntry : formMode === "closed" && <button
                 className="button button--primary"
-                onClick={captureAvailable ? onCapture : () => setFormOpen(true)}
+                onClick={captureAvailable ? onCapture : () => setFormMode("open")}
               >
                 {captureAvailable
                   ? "Rozpoznaj ze zdjęcia"
                   : "Dodaj pierwszą obserwację"}
                 <ArrowRight size={18} />
-              </button>
+              </button>}
+              </div>
             </section>
           )}
           <details className="sky-backups">

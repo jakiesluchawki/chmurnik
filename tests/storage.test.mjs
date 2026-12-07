@@ -6,6 +6,7 @@ import {
   clearPhotoFeedback,
   loadAviationReview,
   loadJournal,
+  loadObservationDraft,
   loadOnboarding,
   loadPhotoFeedback,
   loadProfile,
@@ -70,6 +71,35 @@ test("journal persistence reports success only when the browser accepts the writ
       throw new Error("SecurityError");
     };
     assert.equal(clearObservationDraft(), false);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("journal drafts cannot overwrite a saved observation or restore an untrusted photo", () => {
+  const previousWindow = globalThis.window;
+  let raw = null;
+  globalThis.window = { localStorage: {
+    getItem: () => raw, setItem: (_, value) => { raw = value; }, removeItem: () => { raw = null; },
+  } };
+  try {
+    const unsafe = { id: "original", photo: "data:image/jpeg;base64,aGVsbG8=", createdAt: 1,
+      evidence: "Tu jest notatka", date: "2026-02-29", favorite: true, location: [],
+      cloud: "constructor", confirmedCloudId: "constructor", hypothesis: {} };
+    raw = JSON.stringify(unsafe);
+    assert.deepEqual(loadObservationDraft(), { evidence: unsafe.evidence });
+    const valid = { date: "2026-12-07", evidence: "Notatka ", cloud: "Cumulus",
+      confirmedCloudId: "stratus", location: "Gdynia", confidence: "średnia" };
+    assert.equal(saveObservationDraft({ ...unsafe, ...valid }), true);
+    assert.deepEqual(JSON.parse(raw), valid);
+    assert.deepEqual(loadObservationDraft(), valid);
+    assert.equal(saveObservationDraft({ cloud: "Nierozpoznana", date: valid.date, location: " " }), true);
+    assert.equal(raw, null);
+    for (const bad of [{ date: valid.date }, { evidence: 2 }, [], 43, { location: "x".repeat(161) }]) {
+      raw = JSON.stringify(bad);
+      assert.equal(loadObservationDraft(), null);
+    }
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;

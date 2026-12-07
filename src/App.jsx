@@ -6,7 +6,7 @@ import { FieldPractice, PracticeLinks, FullLearningLinks } from "./components/Fi
 import { SkyCollection } from "./components/SkyCollection.jsx";
 import { PhotoFrame } from "./components/PhotoFrame.jsx";
 import { PressureHeightLab } from "./components/PressureHeightLab.jsx";
-import { layersHeadings, windyReadingSteps, windCaveats, hazardCards, soundingReadingSteps } from "./data/layers-copy.js";
+import { layersHeadings, layerSources, windyReadingSteps, windCaveats, hazardCards, soundingReadingSteps } from "./data/layers-copy.js";
 import { prepareRecognitionRegion, widerPhotoRegion } from "./lib/photo-frame.js";
 import { createPhotoOperationScope } from "./lib/photo-operation.js";
 import { PhotoRecognitionResult } from "./components/PhotoRecognitionResult.jsx";
@@ -125,6 +125,7 @@ import {
   clearPhotoFeedback,
   loadAviationReview,
   loadLessonPosition,
+  loadObservationDraft,
   loadOnboarding,
   loadPhotoFeedback,
   loadProfile,
@@ -2171,13 +2172,19 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
 
         {saveNotice && (
           <p className="journal-notice journal-notice--error" role="alert">
-            <Warning size={18} /> {saveNotice}
+            <Warning size={18} /> {saveNotice === "confirmDraft" ? (
+              <span>Masz niezapisany szkic. <a href="#/journal">Wróć do niego</a> albo potwierdź zastąpienie go tym wynikiem.</span>
+            ) : saveNotice}
           </p>
         )}
         <div className="field-results-actions">
           {topResults.length > 0 && <button
             className="button button--coral"
             onClick={() => {
+              if (loadObservationDraft() && saveNotice !== "confirmDraft") {
+                setSaveNotice("confirmDraft");
+                return;
+              }
               const saved = onSaveObservation(createObservationDraft(
                 answers,
                 topResults,
@@ -2188,10 +2195,11 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
               }
             }}
           >
-            <Notebook size={18} /> Zapisz obserwację w dzienniku
+            <Notebook size={18} /> {saveNotice === "confirmDraft" ? "Zastąp szkic wynikiem" : "Zapisz obserwację w dzienniku"}
           </button>}
           <button className="button button--primary" onClick={() => {
             hasNavigatedRef.current = true;
+            setSaveNotice(null);
             setStep(0);
             setResultsOpen(false);
           }}>
@@ -3643,16 +3651,7 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
           <h1>{heading[1]}</h1>
           <p>{heading[2]}</p>
         </div>
-        <SourceButton
-          ids={[
-            "faaWeather",
-            "windyOverlays",
-            "windyAcademy",
-            "windyLevels",
-            "ecmwfModelLevels",
-          ]}
-          onOpen={onSources}
-        />
+        <SourceButton ids={pagesPreview ? layerSources[tab] : layerSources.decoder} onOpen={onSources} />
       </header>
 
       <div className="segmented-control layers-tabs" ref={tabStrip} role="group" aria-label="Narzędzia atmosferyczne">
@@ -3674,8 +3673,8 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         <button className="field-source" onClick={() => navigate("learn")}><BookOpen size={17} /> Pełne lekcje</button>
       </section>}
 
-      {Laboratory && (tab === "decoder" || tab === "lab") && (
-        <Suspense fallback={<p role="status">Otwieram przekrój atmosfery…</p>}>
+      {Laboratory && ["decoder", "lab", "wind"].includes(tab) && (
+        <Suspense fallback={<p role="status">Otwieram ćwiczenie…</p>}>
           <Laboratory workspace={tab} Decoder={WindyDecoderPanel} onSources={onSources} />
         </Suspense>
       )}
@@ -3693,9 +3692,9 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         <PressureHeightLab terrain={terrain} setTerrain={setTerrain} pressure={pressure} setPressure={setPressure} />
       )}
 
-      {tab === "wind" && <WindPanel onSources={onSources} />}
+      {!Laboratory && tab === "wind" && <WindPanel onSources={onSources} />}
       {tab === "metar" && <MetarPanel onSources={onSources} />}
-      {tab === "hazards" && <HazardsPanel onSources={onSources} />}
+      {tab === "hazards" && <HazardsPanel onSources={onSources} workshops={previewActivities} />}
       {tab === "sounding" && <SoundingPanel onSources={onSources} />}
     </main>
   );
@@ -4747,25 +4746,33 @@ function MetarPanel({ onSources }) {
           Nie są aktualnymi raportami ani materiałem do podejmowania decyzji operacyjnych.
         </p>
       </div>
-      <SourceButton ids={["awcCodes", "easaAircrew"]} onOpen={onSources} />
+      <SourceButton ids={pagesPreview ? layerSources.metar : ["awcCodes", "easaAircrew"]} onOpen={onSources} />
     </section>
   );
 }
 
-function HazardsPanel({ onSources }) {
+function HazardsPanel({ onSources, workshops = [] }) {
   const icons = { icing: CloudRain, turbulence: Wind, storms: Lightning };
+  const examples = { icing: "oblodzenie", turbulence: "turbulencja", storms: "burza" };
   return (
-    <section className="knowledge-panel">
+    <section className={pagesPreview ? "knowledge-panel hazard-examples" : "knowledge-panel"}>
       <div className="panel-heading"><span className="panel-icon"><Warning size={27} /></span><div><span className="eyebrow">Zagrożenia pogodowe</span><h2>Co sprawdzić oprócz samych chmur?</h2></div></div>
       <p className="panel-lead">Wygląd nieba nie wystarcza do oceny oblodzenia, turbulencji ani burz. Poniżej znajdziesz wskazówki, jakie dane porównywać. To materiał do nauki, nie ocena bezpieczeństwa Twojej trasy.</p>
       <div className="hazard-grid">
         {hazardCards.map((card) => {
           const Icon = icons[card.id];
-          return <article key={card.id}><Icon size={28} /><h3>{card.title}</h3><p>{card.text}</p></article>;
+          const activity = pagesPreview && workshops.find(item => item.href.endsWith("#" + examples[card.id]));
+          return <article key={card.id}>
+            {activity ? <img alt="" src={import.meta.env.BASE_URL + "pogoda-preview/covers/" +
+              (card.id === "storms" ? "storm" : card.id) + "-v1.webp"} /> : <Icon size={28} />}
+            <h3>{card.title}</h3>
+            <p>{card.text}</p>
+            {activity && <a href={activity.href}>{activity.title}<ArrowRight aria-hidden="true" size={18} /></a>}
+          </article>;
         })}
       </div>
       <p>Przed lotem korzystaj z aktualnej informacji meteorologicznej i obowiązujących procedur. Ten ekran nie pobiera ostrzeżeń ani bieżących danych.</p>
-      <SourceButton ids={["faaWeather", "nwsSkewT", "easaAircrew"]} onOpen={onSources} />
+      <SourceButton ids={pagesPreview ? layerSources.hazards : ["faaWeather", "nwsSkewT", "easaAircrew"]} onOpen={onSources} />
     </section>
   );
 }
@@ -4839,7 +4846,7 @@ function SoundingPanel({ onSources }) {
             żeby przyjrzeć się każdej z osobna, a potem odpowiedzieć na pytanie.
           </p>
         </div>
-        <SourceButton ids={["nwsSkewT", "nwsRadiosonde", "nwsSkewTAviation", "faaWeather"]} onOpen={onSources} />
+        <SourceButton ids={layerSources.sounding} onOpen={onSources} />
       </header>
 
       <section className="sounding-provenance" aria-label="Rodzaje profili atmosferycznych">
@@ -6185,7 +6192,7 @@ export function App() {
         {validRoute === "practice" && <FieldPractice key={routeDetail} track={routeDetail}
           metarInvite={pagesPreview && <MetarInvite from="teren" />} {...pageProps} />}
         {validRoute === "layers" && <LayersPage key={routeDetail} initialTab={routeDetail} {...pageProps} />}
-        {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} />}
+        {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} notebook={pagesPreview && labArt("notes")} />}
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}
       </div>

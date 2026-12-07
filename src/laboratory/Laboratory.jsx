@@ -12,6 +12,7 @@ import { levels } from "./height.js";
 import { isTemporary } from "./progress.js";
 import { usePractice } from "./metar/usePractice.js";
 import { Board, FreeBench, Setting } from "./Bench.jsx";
+import CloudDrift from "./CloudDrift.jsx";
 import "./style.css";
 import MetarStation from "./metar/MetarStation.jsx";
 import { getBook } from "./metar/duty.js";
@@ -327,5 +328,6 @@ function LaboratoryPage({ station, from }) {
 }
 
 export default function Laboratory(props) {
+  if (props.workspace === "wind") return <CloudDrift />;
   return props.workspace ? <HeightWorkspace {...props} /> : <LaboratoryPage {...props} />;
 }

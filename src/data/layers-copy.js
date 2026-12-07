@@ -7,6 +7,15 @@ export const layersHeadings = {
   sounding: ["Przekrój atmosfery", "Sondaż i Skew-T", "Przejrzyj szkoleniowe profile temperatury, wilgoci i wiatru. Porównaj przykłady i przećwicz czytanie wykresu."],
 };
 
+export const layerSources = {
+  decoder: ["faaWeather", "windyOverlays", "windyAcademy", "windyLevels", "ecmwfModelLevels"],
+  lab: ["windyLevels", "ecmwfModelLevels", "faaWeather"],
+  wind: ["wmoCloudMotion", "wmoAtlas", "faaWeather"],
+  metar: ["awcCodes", "faaTaf", "easaAircrew"],
+  hazards: ["faaWeather", "nwsSkewT", "nwsSkewTAviation", "easaAircrew"],
+  sounding: ["nwsSkewT", "nwsRadiosonde", "nwsSkewTAviation", "faaWeather"],
+};
+
 export const windyReadingSteps = [
   ["01", "Miejsce i czas", "Sprawdź punkt na mapie, termin prognozy i wybrany model."],
   ["02", "Wielkość i jednostka", "Przeczytaj nazwę warstwy oraz legendę, zanim zinterpretujesz kolor."],

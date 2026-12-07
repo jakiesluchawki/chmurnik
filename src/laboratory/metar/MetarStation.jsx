@@ -163,6 +163,9 @@ function Feedback({ row, report, last, dispatch }) {
     <button className="lab-primary" onClick={() => dispatch("next")}>
       {last ? "Zakończ dyżur" : "Następny przyrząd"} <ArrowRight weight="bold" />
     </button>
+    {!reading && skill === "direction" && <a className="lab-text" href="#/layers/wind">
+      <Compass /> Porównaj „skąd” i „dokąd” na innym przykładzie
+    </a>}
   </div>;
 }
 

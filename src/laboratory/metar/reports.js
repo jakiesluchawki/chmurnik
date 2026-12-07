@@ -84,7 +84,7 @@ export function reportFor(number) {
         + ", to " + decoded.time + ". Litera Z oznacza czas UTC. Nie przeliczamy go na czas lokalny.",
     },
     speed: {
-      prompt: peak ? "Ile wyniósł poryw?" : "A średnia prędkość?", cue: "Ustaw prędkość wiatru w węzłach.",
+      prompt: peak ? "Ile wyniósł poryw?" : "Jaka była średnia prędkość wiatru?", cue: "Ustaw prędkość wiatru w węzłach.",
       token: wind, value: peak ? decoded.wind.gust : decoded.wind.speed,
       hint: "W 13010G21KT średnia prędkość wiatru to 10 węzłów, a poryw to 21 węzłów. G oddziela te dwie liczby.",
       why: "Przed G, po kierunku, jest średnia prędkość (" + decoded.wind.speed + " kt). Po G odczytasz poryw ("

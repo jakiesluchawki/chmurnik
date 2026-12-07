@@ -1,3 +1,5 @@
+import { observationDraftFields } from "./observations.js";
+
 const KEYS = {
   profile: "cloud-recognition:profile",
   progress: "cloud-recognition:progress",
@@ -87,11 +89,12 @@ export function saveRecognitionStats(stats) {
 }
 
 export function loadObservationDraft() {
-  return read(KEYS.observationDraft, null);
+  return observationDraftFields(read(KEYS.observationDraft, null));
 }
 
 export function saveObservationDraft(draft) {
-  return write(KEYS.observationDraft, draft);
+  const fields = observationDraftFields(draft);
+  return fields ? write(KEYS.observationDraft, fields) : clearObservationDraft();
 }
 
 export function clearObservationDraft() {

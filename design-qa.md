@@ -12,10 +12,10 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   METAR exercises. The catalog now shows the first three illustrated
   starting points at 390 px instead of spending the screen on its preamble.
   Detail views put the active scene or instrument above the explanation.
-- 23 original WebP illustrations (1,665,200 bytes) provide covers, scenery,
-  lesson miniatures and game artwork. Model output, anchors, dials and
+- 24 original WebP illustrations (1,706,608 bytes) provide covers, scenery,
+  lesson miniatures, journal and game artwork. Model output, anchors, dials and
   changes between A and B are drawn separately. The new lab chunk and its
-  20 illustrations are absent from the root build. All photographs for
+  21 Pages-only illustrations are absent from the root build. All photographs for
   identification remain credited real images. The 30 atlas points are
   manually chosen examples, not masks, ground truth or scored answers.
 - Exercise both engines after `npm run build:pages` with
@@ -77,7 +77,25 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   browser profile without a missing image. A live Pages update from
   `c7f1d96` to `1899ecb` retained a METAR setting and a virga prediction
   after a reload without a network connection.
-- Local preflight: 1,011 node tests passed, one packaged-app-only check
+- Wind: checked all eight directions, touch, drag, cancellation, keyboard,
+  reversal, and independent settings for three cloud levels. After confusing
+  the two directions on duty, practised in Warstwy and returned to the
+  same marked reading. Checked the six source lists and three hazard links.
+- Journal: an ephemeral WebKit profile rejected IndexedDB photo Blobs.
+  Verified byte-for-byte export, deletion and reimport with both the original
+  and fallback storage paths, including the note and favourite. Unit tests
+  cover mixed formats, migration, quota failure and transaction rollback.
+  A private window is still temporary. A text draft excludes photos and IDs.
+  Checked immediate close and reopen, automatic text recovery, an old draft
+  versus the field guide, a rejected draft write and comparing two notes.
+  Rechecked four journal states at nine widths and three text sizes in each
+  engine. No automated accessibility violations reported in those states.
+- After downloading the atlas, tested 47 routes offline in a separate
+  Chromium profile. The simulated upgrade from `6e38d4c` preserved a
+  favourite, its note, its photograph and all 30 atlas images in Chromium
+  and persistent WebKit. Used a disconnected loopback test server for
+  WebKit; no system network change.
+- Local preflight: 1,020 node tests passed, one packaged-app-only check
   skipped; nine lessons, 88 source URLs, root and Pages builds passed.
   No voice feature or web photo classification added. Native-only inference,
   camera behaviour, real-life identification accuracy and operational

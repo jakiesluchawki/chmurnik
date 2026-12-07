@@ -47,7 +47,7 @@ test("laboratory links cover the nine lessons, ignore unknown suffixes and have 
 test("original, distinct WebP artwork stays inside the lightweight illustration budget", async () => {
   const dir = new URL("../src/laboratory/art/", import.meta.url);
   const names = (await readdir(dir)).filter(name => name.endsWith(".webp"));
-  const expected = ["hero", "naszywka", "stacja", "lotnisko", "lekcje", "tropiciel", "pulap", "stempel",
+  const expected = ["hero", "naszywka", "stacja", "lotnisko", "lekcje", "tropiciel", "pulap", "stempel", "notes",
     ...stations.flatMap(({ id }) => id === "wysokosc" ? [id, "balon", "klif", "morze"] : [id, id + "-scene"])];
   assert.deepEqual(new Set(names), new Set(expected.map(name => "lab-" + name + ".webp")));
   const art = new Set();
@@ -59,7 +59,8 @@ test("original, distinct WebP artwork stays inside the lightweight illustration 
     assert.equal(file.toString("ascii", 8, 12), "WEBP");
     assert.ok(file.length < 280000, name + " " + file.length);
     art.add(file.toString("base64"));
-    total += file.length;
+    if (label === "notes") assert.ok(file.length < 45000, "Journal illustration");
+    else total += file.length;
   }
   assert.equal(art.size, expected.length);
   assert.ok(total < 1470000, String(total));

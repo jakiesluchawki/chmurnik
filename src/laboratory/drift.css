@@ -1,0 +1,149 @@
+.lab.drift {
+  container: drift / inline-size;
+  width: 100%; padding: 0; margin-top: 20px; overflow-wrap: anywhere;
+}
+.drift-console {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 16px; align-items: center;
+}
+.drift-instrument {
+  display: grid; justify-items: center;
+  background: linear-gradient(140deg, #f8d7c6, #ebc7de 53%, #cbbcec);
+  border-radius: var(--radius); padding: clamp(14px, 2.3vw, 36px) 12px 12px;
+}
+.drift-instrument p {
+  display: flex; align-items: center; gap: .35em;
+  font-size: .9rem; color: #44295d; margin-top: 14px;
+}
+.drift-dial {
+  position: relative; width: min(100%, 64svh, 506px); aspect-ratio: 1;
+  background: #fff6ea; border-radius: 50%; cursor: grab; touch-action: pinch-zoom;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  box-shadow: inset 1px 2px 2px white, inset -1px -3px 4px #a0745b50, 0 4px #b1816e, 3px 9px 16px #63334557;
+  container-type: inline-size;
+}
+.drift-dial:active { cursor: grabbing; }
+.drift-dial > * { pointer-events: none; }
+.drift-dial::before, .drift-sky::before {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+}
+.drift-dial::before {
+  inset: 1%; border: 1px dashed #9f755e91;
+}
+.drift-sky {
+  position: absolute; inset: 15%; border-radius: 50%;
+  background: linear-gradient(#38206011, #1b174438), var(--backdrop) center top / 194% auto no-repeat, #6e6fbb;
+  box-shadow: 0 0 0 2px #c28c6f, inset 0 3px 9px #241244a6;
+}
+.drift-sky::before {
+  inset: 3%; background: repeating-conic-gradient(#fff9 0 .7deg, transparent .7deg 5deg);
+  mask: radial-gradient(circle closest-side, transparent 93%, black 94%);
+}
+.drift-dial > span {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; place-items: center; font-size: 4.7cqi; font-weight: 600;
+  color: #49365c; border-radius: 50%; width: 11.6%; aspect-ratio: 1;
+}
+.drift-dial .drift-to, .drift-pair > :first-child { color: #fff; background: #593299; }
+.drift-dial .drift-from, .drift-pair > :last-child { color: #fff; background: #8a4224; }
+.drift-flow { position: absolute; inset: 0; transform: rotate(var(--flow)); }
+.drift-flow::before {
+  content: ""; position: absolute; top: 10%; bottom: 11%; left: 50%;
+  width: 1cqi; border-radius: 5px; background: #fff9eb;
+  transform: translateX(-50%); box-shadow: 0 0 3px #4e275e;
+}
+.drift-origin, .drift-tip {
+  position: absolute; left: 50%; filter: drop-shadow(0 1px 2px #55275794);
+}
+.drift-origin {
+  width: 9%; aspect-ratio: 1; bottom: 7%; border-radius: 50%; background: #ee9757;
+  border: .94cqi solid #fffaef; transform: translateX(-50%);
+}
+.drift-tip {
+  width: 10%; aspect-ratio: 1; top: 8%;
+  transform: translateX(-50%) rotate(45deg);
+  border-top: 1.12cqi solid #fff9eb; border-left: 1.12cqi solid #fff9eb;
+}
+.drift-travel {
+  position: absolute; width: 55%; top: 50%; left: 50%; transform: translate(-50%, -50%);
+}
+.drift-travel img {
+  display: block; width: 100%; height: auto; transform: rotate(calc(-1 * var(--flow)));
+  filter: drop-shadow(0 4px 4px #25174475);
+}
+.drift-controls {
+  display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  container: knobs / inline-size;
+}
+.drift-pair, .drift-levels { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+.drift-pair > div {
+  display: flex; flex: 1 1 7em; align-items: center; justify-content: center;
+  padding: 10px; border-radius: 16px; gap: 6px 12px; flex-wrap: wrap; min-width: 0;
+}
+.drift-pair > div strong { font: 400 1.85em/1.1 var(--serif); min-width: 1.7em; text-align: center; }
+.drift-controls > label { margin-top: 4px; font-size: .94em; }
+.drift-controls input {
+  width: 100%; margin: -9px 0; height: 44px; cursor: pointer; appearance: none;
+  background: transparent; padding: 0;
+}
+.drift-controls input::-webkit-slider-runnable-track {
+  height: 7px; border-radius: 6px;
+  background: repeating-linear-gradient(to right,#6133a4 0 2px,#bc97ce 2px calc(100% / 7));
+}
+.drift-controls input::-moz-range-track { height: 7px; border-radius: 6px; background: #9064ab; }
+.drift-controls input::-webkit-slider-thumb {
+  appearance: none; width: 38px; height: 38px; margin-top: -15px;
+  background: #4a3774 var(--drift-handle) center 38% / 92% auto no-repeat;
+  border-radius: 50%; box-shadow: 0 2px 5px #644c705e;
+}
+.drift-controls input::-moz-range-thumb {
+  width: 38px; height: 38px; background: #4a3774 var(--drift-handle) center 38% / 92% auto no-repeat;
+  border-radius: 50%; border: 0; box-shadow: 0 2px 5px #644c705e;
+}
+.lab .drift-levels button {
+  display: flex; align-items: center; justify-content: center;
+  flex: 1 1 5em; flex-wrap: wrap; gap: 2px 10px; min-height: 48px; min-width: 0;
+  background: var(--soft); border-radius: 15px; padding: 9px 10px; font-size: .92em;
+}
+.drift-levels button span { display: inline-flex; gap: 3px; align-items: center; font-weight: 600; }
+.lab .drift-levels [aria-pressed=true] { background: #5b2ab3; color: white; }
+.lab .drift-levels button:hover { box-shadow: inset 0 0 0 2px #6532c3; }
+@container knobs (max-width: 27em) {
+  .lab .drift-levels button { flex-direction: column; padding-inline: 5px; }
+}
+@container knobs (max-width: 20em) {
+  .drift-pair > div { flex-direction: column; }
+}
+@container knobs (max-width: 16em) {
+  .lab .drift-levels button, .drift-pair > div {
+    flex-basis: 100%; flex-direction: row; justify-content: space-between;
+    padding-inline: 12px;
+  }
+}
+.drift-controls .lab-inline { justify-content: space-between; font-size: .92em; }
+.drift-controls p { font-size: .94em; }
+.lab .drift-outcome {
+  padding: 14px 16px; background: var(--soft); border-radius: 16px;
+}
+.drift-reading, .drift-cases { display: grid; gap: 24px; }
+.drift-reading {
+  border-block: 1px solid var(--rule); padding: 28px 0; margin: 30px 0; align-items: center;
+}
+.drift-reading > div { display: grid; gap: 10px; min-width: 0; justify-items: start; }
+.drift-cases { margin-top: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%,14em),1fr)); }
+.drift-cases article { display: flex; flex-direction: column; align-items: start; gap: 8px; }
+.drift-cases h3 { font-size: 1.45em; }
+.drift-cases p, .drift-cases .lab-text { font-size: .94em; }
+.drift-cases a { margin-top: auto; }
+@container drift (min-width: 690px) {
+  .drift-console, .drift-reading { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4%; }
+  .drift-instrument { padding: clamp(24px, 3vw, 48px); }
+  .drift-reading > div:last-child { justify-items: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drift-dial:not(:active) .drift-travel { animation: driftArrival .72s cubic-bezier(.25,.55,.3,1) both; }
+  @keyframes driftArrival {
+    0% { transform: translate(-50%, 18%); }
+    100% { transform: translate(-50%, -50%); }
+  }
+}

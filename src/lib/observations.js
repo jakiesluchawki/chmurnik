@@ -1,6 +1,6 @@
 import { validatePhotoRegion } from "./photo-frame.js";
 import { clouds } from "../data/clouds.js";
-import { normalizeJournalEntry, parseJournalBackup } from "./journal.js";
+import { normalizeDate, normalizeJournalEntry, parseJournalBackup } from "./journal.js";
 import { localDateKey } from "./daily-cloud.js";
 import { cloudComparisonCandidates } from "./photo-recognition.js";
 
@@ -8,6 +8,27 @@ export const OBSERVATION_BACKUP_VERSION = 2;
 export const MAX_OBSERVATIONS = 500;
 export const MAX_BACKUP_BYTES = 50_000_000;
 const ids = new Set(clouds.map((cloud) => cloud.id));
+
+// A draft may come from the field guide or an older form. Never restore an
+// entry ID, an attachment, or model output into a new observation.
+export function observationDraftFields(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const fields = {};
+  if (typeof value.evidence === "string" && value.evidence.trim() && value.evidence.length <= 4000)
+    fields.evidence = value.evidence;
+  if (typeof value.location === "string" && value.location.trim() && value.location.length <= 160)
+    fields.location = value.location;
+  if (ids.has(value.confirmedCloudId)) fields.confirmedCloudId = value.confirmedCloudId;
+  if (clouds.some(cloud => cloud.name === value.cloud)) fields.cloud = value.cloud;
+  if (!Object.keys(fields).length) return null;
+  if (["niska", "średnia", "wysoka"].includes(value.confidence))
+    fields.confidence = value.confidence;
+  if (value.date) {
+    try { fields.date = normalizeDate(value.date); }
+    catch { /* Keep the editable notes and let the form supply today's date. */ }
+  }
+  return fields;
+}
 
 function limitedText(value, length) {
   if (value == null) return "";

@@ -14,7 +14,7 @@ function normalizeText(value, maximumLength, required = true) {
   return normalized;
 }
 
-function normalizeDate(value) {
+export function normalizeDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new TypeError("Journal entry contains an invalid local date");
   }
