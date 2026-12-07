@@ -34,6 +34,13 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   across a year change. Automated accessibility scans of 34 route profiles
   at phone and desktop widths and 40 additional states were clean after
   repairs. These are not a physical-device or screen-reader certification.
+- Follow-up: text-only zoom originally pushed the third lab tab off the
+  right edge and overlapped labels on the home screen and in the atlas.
+  At 320 and 390 px the lab script now measures the controls and atlas
+  labels at 150% and 200%, not just the width of the document. An additional
+  Chromium scan of 34 views at 320/200%, 390/200%, 768/150% and 1440/100%
+  found no further overflow among the tested labels outside scroll areas.
+  Checked ordinary phone layouts again, including horizontal layer tabs.
 - Simulated offline upgrade from Pages commit `9530d07` in Chromium and
   WebKit retained the journal entry, favourite and 30 downloaded photos.
   Tested missing photo, blocked storage, offline reload and recovery. No

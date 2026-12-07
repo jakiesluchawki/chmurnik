@@ -32,6 +32,40 @@ async function fit(p, label) {
   assert.ok(gap <= 1, label + ": overflow by " + gap + "px");
   assert.equal(await p.locator(".onboarding-modal").count(), 0, "Never block a deep link");
 }
+
+// The shell clips horizontal overflow. A page-width check alone misses a
+// third tab or the right of a pressure reading disappearing at larger sizes.
+async function textZoom(p, selector) {
+  if (p.viewportSize().width > 390) return;
+  await p.locator(selector).first().waitFor();
+  const clipped = await p.evaluate(async selector => {
+    await document.fonts.ready;
+    const root = document.documentElement;
+    const previous = root.style.fontSize;
+    const failures = [];
+    try {
+      for (const zoom of ["150%", "200%"]) {
+        root.style.fontSize = zoom;
+        for (const el of document.querySelectorAll(selector)) {
+          const box = el.getBoundingClientRect();
+          if (box.width && (box.left < -1 || box.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2)) {
+            failures.push(zoom + " " + el.innerText.slice(0, 40));
+          }
+        }
+      }
+    } finally { root.style.fontSize = previous; }
+    return failures;
+  }, selector);
+  assert.deepEqual(clipped, [], selector);
+}
+
+async function labels(p, base) {
+  await p.goto(base + "#/learn");
+  await textZoom(p, ".mastery-card");
+  await p.goto(base + "#/atlas");
+  await textZoom(p, ".cloud-card-body > span:first-child");
+}
+
 async function probe(p, base) {
   await p.goto(base + "#/layers/sounding");
   const diagram = p.locator(".profile-viewport > svg");
@@ -89,6 +123,7 @@ async function experiments(p, base) {
   for (const [id, sets] of Object.entries(trials)) {
     await p.locator('.lab-card[href$="/' + id + '"]').click();
     await p.locator(".lab-station").waitFor();
+    await textZoom(p, ".lab-modes button");
     const pause = button(p, "Wstrzymaj ruch");
     if (await pause.count()) {
       await pause.click();
@@ -215,6 +250,7 @@ async function guide(p) {
     // has just over one CSS pixel per tick, so target the nearest pixel.
     await p.mouse.click(Math.round(x), Math.round(y));
     assert.equal(Number(await p.locator(".met-face input").inputValue()), index, id);
+    await textZoom(p, ".met-precise, .met-reading button");
     await button(p, token).click();
     await finishPair(p, true);
     await fit(p, "guided " + id);
@@ -365,7 +401,9 @@ async function workshop(p, base) {
 }
 
 async function calendar(p, base) {
-  // Only the disposable Playwright page uses a test clock.
+  // Start a fresh document before installing the page-only clock: a hash
+  // navigation would keep the previous route's timer and skip onboarding.
+  await p.goto("about:blank");
   await p.clock.install({ time: new Date("2026-12-07T22:59:48Z") });
   await p.goto(base + "#/home");
   await button(p, "Pomiń").first().click();
@@ -418,6 +456,7 @@ try {
       if (response.status() >= 400) errors.push(response.status() + " " + new URL(response.url()).pathname);
     });
     const flows = [experiments, station, probe, workshop];
+    if (width <= 390) flows.push(labels);
     if (width === 390) flows.push(calendar);
     for (const flow of flows) {
       console.log(values.engine, width, flow.name);

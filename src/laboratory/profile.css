@@ -20,6 +20,7 @@
   padding: 14px; background: #433750;
 }
 [data-pages] .sounding-scenarios button {
+  min-width: 0;
   display: flex; padding: 12px; align-items: center; gap: 9px; border-radius: 14px;
   border: 1px solid #fcdfed75; min-height: 54px;
 }
@@ -110,11 +111,17 @@
 .profile-readout tr > :last-child { color: #fff4bb; }
 .profile-pin { width: 100%; margin-top: 9px; }
 .profile-readout p { font-size: .85rem; margin: 9px 0 0; }
+@media (min-width: 721px) and (max-width: 900px) {
+  [data-pages] .sounding-scenarios { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+}
 @media (max-width: 720px) {
   .profile-intro { grid-template-columns: 1fr; gap: 4px; padding: 14px 14px 0; }
   .profile-intro p { font-size: .89rem; }
   .profile-primer > summary { padding-inline: 14px; }
-  [data-pages] .sounding-scenarios { grid-template-columns: 1fr 1fr; padding: 10px 9px; gap: 5px; }
+  [data-pages] .sounding-scenarios {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 50% - 3px)), 1fr));
+    padding: 10px 9px; gap: 5px;
+  }
   [data-pages] .sounding-scenarios button { gap: 6px; padding: 5px 8px; min-height: 46px; }
   [data-pages] .sounding-scenarios button small { font-size: .88rem; }
   [data-pages] .sounding-scenarios button > span { font-size: 1.03rem; }

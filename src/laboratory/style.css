@@ -52,6 +52,7 @@
 .lab .lab-shortcut { color: var(--grape); text-decoration: underline; text-underline-offset: .22em; }
 .lab button.lab-primary:disabled { color: #5f5163; background: #e7d8e2; opacity: 1; }
 .lab-intro { display: flex; align-items: flex-end; justify-content: space-between; column-gap: 4%; row-gap: 16px; }
+.lab-intro h1 { max-width: 100%; overflow-wrap: anywhere; }
 .lab-intro > div { width: min(33%, 405px); }
 .lab-gallery {
   display: grid;
@@ -84,10 +85,10 @@
 .lab-top { padding: max(12px, env(safe-area-inset-top)) 0 12px; border-bottom: 1px solid var(--rule); }
 .lab-top > div { gap: 22px; }
 .lab-top :is(button,a) { gap: 6px; }
-.lab-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-block: 28px; }
+.lab-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-block: 28px; }
 .lab-heading h1 { font-size: clamp(3.2rem, 6.4vw, 5.2rem); }
-.lab-modes { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--rule); border-radius: 50px; }
-.lab-modes button { flex: 1 1 auto; padding: 6px clamp(12px, 1.65vw, 24px); text-align: center; min-height: 44px; border-radius: 44px; font-size: .98rem; }
+.lab-modes { display: flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 4px; border: 1px solid var(--rule); border-radius: 27px; }
+.lab-modes button { flex: 1 1 auto; max-width: 100%; overflow-wrap: anywhere; padding: 6px clamp(12px, 1.65vw, 24px); text-align: center; min-height: 44px; border-radius: 44px; font-size: .98rem; }
 .lab-modes [aria-pressed="true"], .lab-switch [aria-pressed="true"] { color: white; background: var(--grape); }
 .lab .lab-storage { margin: 0 0 16px; color: #902a36; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(350px, 1fr); align-items: start; gap: clamp(20px, 3.4vw, 52px); }
@@ -239,7 +240,7 @@
 @media (max-width: 850px) {
   .lab-station { width: min(92%, 640px); }
   .lab-grid, .lab-reference, .lab-comparison { grid-template-columns: 1fr; gap: 20px; }
-  .lab-heading { flex-wrap: wrap; gap: 14px; }
+  .lab-heading { gap: 14px; }
   .lab-heading h1 { font-size: 3.4rem; }
   .lab-reference > div:last-child { flex-direction: column; align-items: start; }
   .lab-cross { gap: 18px; }
@@ -248,7 +249,7 @@
 @media (max-width: 720px) {
   .lab { width: min(92%, 580px); }
   .lab-catalog { padding-top: 20px; }
-  .lab-intro h1 { font-size: clamp(2.35rem, 8.95vw, 3.8rem); }
+  .lab-intro h1 { font-size: min(15vw, clamp(2.35rem, 8.95vw, 3.8rem)); }
   .lab-intro p { font-size: .97rem; }
   .lab-gallery { grid-template-columns: 1fr; gap: 16px; margin-block: 22px; }
   .lab-card { grid-template-columns: 40% 1fr; }

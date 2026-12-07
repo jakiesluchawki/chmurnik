@@ -142,6 +142,14 @@
 }
 .met-reading button:active { transform: translateY(3px); box-shadow: none; }
 .met-reading button:focus-visible { outline-color: white; }
+@container (width < 17rem) {
+  .met-instrument .met-face { grid-column: 1 / -1; width: min(78%, 280px); margin-block: 4cqi 0; }
+  .met-reading {
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; padding: 3cqi 4cqi 5cqi;
+  }
+  .met-precise { width: auto; flex: 1 1 auto; }
+}
 .met-board { border-block: 1px solid var(--rule); padding: 20px 0; }
 .met-prompt { color: var(--violet-ink); font-size: .94rem; line-height: 1.15; }
 .met-station .met-prompt button { flex-shrink: 0; font-size: inherit; }
@@ -247,8 +255,7 @@
 @media (max-width: 555px) {
   .met-station .lab-top { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
   .met-station .lab-top :is(button,a) { gap: 4px; font-size: .91rem; }
-  .met-progress { margin: 8px 0 14px; font-size: .875rem; flex-wrap: nowrap; gap: 6px; }
-  .met-progress > span { max-width: 131px; }
+  .met-progress { margin: 8px 0 14px; font-size: .875rem; gap: 6px; }
   .met-stages li { width: clamp(23px, 7.3vw, 33px); }
   .met-stages li > svg:first-child { width: 70%; }
   .met-stages li > svg + svg { width: 12px; height: 12px; }
