@@ -107,8 +107,9 @@
 [data-pages] :is(.wind-levels, .field-slider > span) { flex-wrap: wrap; }
 [data-pages] .comparison-picker > div:last-child { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
 [data-pages] .comparison-cloud-strip > article { container: cloud / inline-size; }
+[data-pages] .comparison-cloud-strip h3 { font-size: min(2.2rem, 13cqi); }
 @container cloud (width < 14rem) {
-  [data-pages] .comparison-cloud-strip h3 { font-size: min(1.25rem, 13.5cqi); }
+  [data-pages] .comparison-cloud-strip h3 { font-size: min(1.25rem, 13cqi); }
 }
 [data-pages] .web-field-shortcuts { container: field-tools / inline-size; }
 [data-pages] .hero.compact-home { container: hero / inline-size; }
@@ -148,4 +149,64 @@
   }
   [data-pages] .nomenclature-workshop { margin-inline: -15px; }
   [data-pages] .app-information :is(h1,h2) { overflow-wrap: anywhere; hyphens: auto; }
+}
+
+/* Keep the sources control in the heading grid, even for long Polish titles. */
+[data-pages] .workbench-heading.page-heading--inline {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) auto;
+}
+[data-pages] .workbench-heading.page-heading--inline > div { display: contents; }
+[data-pages] .workbench-heading.page-heading--inline > .source-button {
+  position: static;
+  grid-area: 1 / -2;
+  margin: 0;
+  align-self: center;
+  justify-self: end;
+}
+[data-pages] .workbench-heading.page-heading--inline :is(h1, .eyebrow, p) {
+  min-width: 0; overflow-wrap: anywhere; hyphens: auto;
+}
+[data-pages] .workbench-heading.page-heading--inline h1 { grid-area: 1 / 1 / 2 / -2; }
+[data-pages] .workbench-heading.page-heading--inline .eyebrow { grid-area: 2 / 1; }
+[data-pages] .workbench-heading.page-heading--inline p { grid-area: 2 / 2 / 3 / -1; }
+@media (max-width: 720px) {
+  [data-pages] .workbench-heading.page-heading--inline {
+    grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px;
+  }
+  [data-pages] .workbench-heading.page-heading--inline .eyebrow { grid-area: 1 / 1; align-self: center; }
+  [data-pages] .workbench-heading.page-heading--inline h1 { grid-area: 2 / 1 / 3 / -1; }
+  [data-pages] .workbench-heading.page-heading--inline p { grid-area: 3 / 1 / 4 / -1; }
+}
+
+[data-pages] .lesson-chapters { container: chapters / inline-size; }
+[data-pages] .lesson-chapter > header { grid-template-columns: max-content minmax(0, 1fr); }
+[data-pages] :is(.lesson-chapter h2, .lesson-chapter > header small) { overflow-wrap: anywhere; hyphens: auto; }
+@container chapters (width < 50rem) {
+  [data-pages] .lesson-chapter { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+}
+[data-pages] :is(.field-method, .field-question-panel, .nomenclature-result dt, .source-kind,
+  .decoder-protocol, .decoder-workbench) { overflow-wrap: anywhere; hyphens: auto; }
+[data-pages] .field-method { container: field-how / inline-size; }
+[data-pages] .field-method h2 { font-size: min(clamp(2.8rem, 5vw, 4.6rem), 25cqi); }
+[data-pages] .windy-decoder { container: map-reader / inline-size; display: flex; flex-direction: column; }
+@container map-reader (width < 64rem) {
+  [data-pages] .decoder-protocol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-pages] .decoder-protocol__intro { grid-column: 1 / -1; }
+  [data-pages] .decoder-protocol > article { border-top: 1px solid var(--line); }
+  [data-pages] .decoder-protocol > article:nth-of-type(odd) { border-left: none; }
+  [data-pages] .decoder-workbench { order: -1; grid-template-columns: max(190px, 11rem) minmax(0, 1fr); }
+  [data-pages] .decoder-check { grid-column: 1 / -1; min-height: auto; }
+}
+@container map-reader (width < 38rem) {
+  [data-pages] .decoder-workbench { grid-template-columns: minmax(0, 1fr); }
+  [data-pages] .decoder-layer-picker {
+    position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: 6px; border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  [data-pages] .decoder-layer-picker > span { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  [data-pages] .decoder-workbench, [data-pages] .decoder-protocol { grid-template-columns: minmax(0, 1fr); }
+  [data-pages] .decoder-protocol > article { grid-template-columns: max-content minmax(0, 1fr); }
+  [data-pages] .decoder-workbench .decoder-layer-picker { position: static; display: flex; }
 }

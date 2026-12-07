@@ -1,3 +1,5 @@
+import { ground, heightReading, levels, metres } from "./height.js";
+
 const degrees = value => String(value).replace(".", ",") + "°";
 const choice = (label, options) => ({ label, options });
 const dial = (label, min, max, step, format, ends) => ({ label, min, max, step, format, ends });
@@ -23,6 +25,10 @@ export const controls = {
       "Najmniejsze", "Bardzo małe", "Małe", "Pośrednie", "Większe", "Duże", "Największe",
     ][n - 1], ["Drobniejsze", "Większe"]),
   },
+  wysokosc: {
+    terrain: dial("Wysokość terenu", ground.min, ground.max, ground.step, n => metres(n) + " n.p.m.", ["Morze", "2200 m"]),
+    level: choice("Poziom ciśnienia", levels.map(value => value + " hPa")),
+  },
 };
 
 export const defaults = {
@@ -30,6 +36,7 @@ export const defaults = {
   virga: { life: 75, wind: 2 },
   opad: { middle: 1, bottom: 1 },
   halo: { medium: 1, size: 3 },
+  wysokosc: { terrain: 300, level: levels.indexOf(850) },
 };
 
 export function validSetting(control, value) {
@@ -123,7 +130,7 @@ export function moonRing({ medium, size }) {
     detail: "Pierwsza czerwonawa obwódka ma tu średnicę " + degrees(2 * radius) + "." };
 }
 
-const models = { tecza: rainbow, virga: rainTrail, opad: winter, halo: moonRing };
+const models = { tecza: rainbow, virga: rainTrail, opad: winter, halo: moonRing, wysokosc: heightReading };
 export function observe(id, input) {
   if (!validInputs(id, input)) throw new TypeError("Nieprawidłowe warunki doświadczenia.");
   return models[id](input);

@@ -1,4 +1,5 @@
 import { defaults } from "./model.js";
+import { levels } from "./height.js";
 
 function experiment(id, initial, key, target, task) {
   const before = { ...defaults[id], ...initial };
@@ -6,6 +7,52 @@ function experiment(id, initial, key, target, task) {
 }
 
 export const trials = {
+  wysokosc: {
+    guide: [
+      experiment("wysokosc", {}, "terrain", 1800, {
+        name: "Wysoki brzeg",
+        setup: "Czujnik pod balonem jest nad morzem na poziomie 850 hPa, tu około 1460 m n.p.m. Podnieś w myślach brzeg z 300 do 1800 m.",
+        question: "Gdzie wypadnie ta linia nad lądem?",
+        answers: ["Nad klifem", "Na szczycie klifu", "Wewnątrz klifu"], correct: 2,
+        instruction: "Podnieś brzeg do 1800 m. Śledź linię od czujnika do klifu.",
+        action: "Ustaw 1800 m",
+        evidence: "Co wskazuje, że nie odczytasz tu wiatru nad gruntem na 850 hPa?",
+        reasons: ["Grunt leży 340 m wyżej od linii", "Balon zszedł o 340 m", "850 hPa to 850 m nad każdym gruntem"], reason: 0,
+        why: "Czujnik nad morzem nie zmienił wysokości. To klif wyrósł ponad linię: 1800 − 1460 = 340 m. W tym miejscu pod kolorem na mapie może kryć się wartość wyliczona pod powierzchnią terenu.",
+      }),
+      experiment("wysokosc", { terrain: 760, level: levels.indexOf(1000) }, "level", levels.indexOf(925), {
+        name: "Na krawędzi",
+        setup: "Klif ma 760 m n.p.m. Balon wznosi się z 1000 hPa do 925 hPa. W tym modelu 925 hPa odpowiada 760 m n.p.m.",
+        question: "Jaką odległość w pionie zobaczysz między linią a gruntem?",
+        answers: ["760 m", "0 m", "165 m"], correct: 1,
+        instruction: "Podnieś balon do 925 hPa i wypatrz miejsce, w którym linia spotka się z klifem.",
+        action: "Ustaw 925 hPa",
+        evidence: "Dlaczego linia dotyka gruntu?",
+        reasons: ["Czujnik wrócił na poziom morza", "Ciśnienie jest wysokością w metrach", "Obie wysokości liczone od morza są równe"], reason: 2,
+        why: "Obie wysokości mają to samo zero: poziom morza. Różnica to 760 − 760 = 0 m. Na prawdziwej mapie sprawdź wysokość tej powierzchni w danym miejscu i czasie, bo nie jest stała.",
+      }),
+    ],
+    test: [
+      {
+        name: "Nad przełęczą",
+        setup: "W tym przykładzie powierzchnia 700 hPa leży na 3010 m n.p.m. Przełęcz ma 1280 m n.p.m.",
+        question: "Jak wysoko nad przełęczą leży ten poziom?",
+        answers: ["700 m", "3010 m", "4290 m", "1730 m"], correct: 3,
+        evidence: "Jak przeliczyć taki odczyt na wysokość nad ziemią?",
+        reasons: ["Do wysokości warstwy dodaję wysokość przełęczy.", "Od wysokości warstwy odejmuję wysokość przełęczy.", "Wystarczy odczytać liczbę hektopaskali."], reason: 1,
+        why: "Obie wysokości podano nad poziomem morza. Przełęcz jest już na 1280 m, więc nad nią zostaje 3010 − 1280 = 1730 m.",
+      },
+      {
+        name: "Dwa pola na mapie",
+        setup: "Poziom 925 hPa jest na 800 m n.p.m. na obu polach mapy. Jedno pole przedstawia dolinę na 150 m, drugie grzbiet na 980 m n.p.m. Obydwa mają kolor wiatru.",
+        question: "Gdzie ten kolor może opisywać wiatr nad gruntem na 925 hPa?",
+        answers: ["Tylko w dolinie", "Tylko na grzbiecie", "W obu miejscach", "W żadnym z nich"], correct: 0,
+        evidence: "Które uzasadnienie pasuje do tych danych?",
+        reasons: ["Kolor zawsze oznacza wiatr na wysokości człowieka.", "Oba pola mają tę samą odległość od gruntu.", "Grzbiet sięga wyżej niż wskazana powierzchnia, a dolina leży niżej."], reason: 2,
+        why: "W dolinie powierzchnia jest 650 m nad gruntem. Grzbiet wystaje 180 m ponad nią. Do tego zadania potrzebna była wysokość z mapy, a nie umowna wysokość z wcześniejszego ćwiczenia.",
+      },
+    ],
+  },
   tecza: {
     guide: [
       experiment("tecza", {}, "sun", 32, {

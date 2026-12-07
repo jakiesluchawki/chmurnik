@@ -12,10 +12,10 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   METAR exercises. The catalog now shows the first three illustrated
   starting points at 390 px instead of spending the screen on its preamble.
   Detail views put the active scene or instrument above the explanation.
-- 18 original WebP illustrations (1,451,750 bytes) provide covers, scenery,
+- 23 original WebP illustrations (1,665,200 bytes) provide covers, scenery,
   lesson miniatures and game artwork. Model output, anchors, dials and
   changes between A and B are drawn separately. The new lab chunk and its
-  15 illustrations are absent from the root build. All photographs for
+  20 illustrations are absent from the root build. All photographs for
   identification remain credited real images. The 30 atlas points are
   manually chosen examples, not masks, ground truth or scored answers.
 - Exercise both engines after `npm run build:pages` with
@@ -27,7 +27,7 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   Checked keyboard, pointer cancellation and narrow-screen touch separately.
 - Verified 9,240 synthetic report indices against the existing decoder,
   including answer ranges and the replacement cases. Assistance, corrections,
-  first and best independent results and the two extra games are distinct.
+  first and best independent results, handover and side games are distinct.
   The reports are fictional; no live aviation data or competence rating.
 - Separate browser runs covered 42 route/size visits, 156 lesson chapter
   checks, 177 atlas checks, all 30 locator points and the daily rotation
@@ -55,8 +55,30 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   a deliberately mismatched document and kept the existing offline app.
   Accepting a release in one tab leaves the other tab's exercise alone;
   verified that its own refresh button still works in both engines.
-- Local preflight: 996 node tests passed, one packaged-app-only check
-  skipped; nine lessons, 84 source URLs, root and Pages builds passed.
+- Fifth station: Balon i klif shares the selected standard pressure level
+  and terrain with the Windy reader and Warstwy. Checked all six levels,
+  including the exact terrain crossing at 1,460 m for 850 hPa, by pointer
+  and keyboard. The illustration has a movable surface and balloon,
+  a fixed sea horizon and a common scale for A/B. It is not a forecast.
+- Atlas: the WMO index starts with search (at 330 px instead of 3,788 px
+  down the page on a 390 px phone). Verified all 49 terms, the separate
+  five-step name builder, selecting a photo, correcting a contradiction,
+  undoing the correction and keeping the search when changing views.
+- METAR: Co wiesz na pewno? checks both a verdict and evidence. Tested
+  30 statements against the decoder, all 32 first-pass error patterns
+  per five-card deal, a different statement for each retry, persistence,
+  reload and temporary storage failure. On a phone, the controls stay
+  in place when selecting the longer stamp. No bonus for guessing fast.
+- Rechecked 38 routes and additional interactions with automated
+  accessibility checks at 390 and 1440 px. No reported violations in
+  these scans. Rechecked heading, label and button overflow in Chromium
+  and WebKit, including text enlargement to 200% and tablet widths.
+  With the atlas downloaded, 19 routes opened offline in an isolated
+  browser profile without a missing image. A live Pages update from
+  `c7f1d96` to `1899ecb` retained a METAR setting and a virga prediction
+  after a reload without a network connection.
+- Local preflight: 1,011 node tests passed, one packaged-app-only check
+  skipped; nine lessons, 88 source URLs, root and Pages builds passed.
   No voice feature or web photo classification added. Native-only inference,
   camera behaviour, real-life identification accuracy and operational
   meteorology are outside these tests.

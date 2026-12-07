@@ -11,6 +11,7 @@ import { usePractice } from "./usePractice.js";
 import "./station.css";
 import Detective, { DetectiveLink } from "./Detective.jsx";
 import Handover, { HandoverLink } from "./Handover.jsx";
+import StampGame, { StampLink } from "./StampGame.jsx";
 
 const symbols = {
   direction: Compass, sky: Cloud, visibility: Eye, time: Clock, speed: Wind, temperature: Thermometer, pressure: Gauge,
@@ -21,11 +22,13 @@ const destinations = {
   lotnictwo: ["#/learn/lotnictwo", "Lekcja"],
 };
 
-function Methods() {
+function Methods({ fixed = false }) {
   return <details className="met-method">
     <summary>Jak powstają depesze? Źródła i ograniczenia</summary>
-    <p>To przykłady szkoleniowe, nie aktualna pogoda. Łączymy przygotowane układy chmur, widzialności i temperatury
-      z różnymi grupami wiatru, czasu i QNH. Używamy metrów, węzłów i wysokości w stopach nad lotniskiem.</p>
+    <p>To przykłady szkoleniowe, nie aktualna pogoda. {fixed
+      ? "Do dziesięciu przygotowanych depesz dobieramy różne notatki. Oceniaj je tylko na podstawie podanego zapisu."
+      : "Na dyżurze łączymy przygotowane układy chmur, widzialności i temperatury z różnymi grupami wiatru, czasu i QNH."}
+      {" "}Używamy metrów, węzłów i wysokości w stopach nad lotniskiem.</p>
     <p>Ćwiczysz wybrane zapisy, nie wszystkie odmiany METAR. Tarcze i widok lotniska to ilustracje,
       nie symulator widoczności ani przyrządy do lotu. Wynik nie ocenia gotowości do lotu.</p>
     <p>Postęp jest zapisany tylko w tej przeglądarce. Nie wysyłamy wyników ani nie pobieramy danych pogodowych.</p>
@@ -51,6 +54,13 @@ function ProgressCard({ book }) {
       <tfoot><tr><th scope="row">Bez pomocy</th><td>{score(book.first)}/7</td><td>{score(book.last)}/7</td></tr></tfoot>
     </table>
   </details>;
+}
+
+function SideGames({ onClick }) {
+  return <div className="met-games">
+    <DetectiveLink onClick={onClick} />
+    <StampLink onClick={onClick} />
+  </div>;
 }
 
 function Lobby({ book, dispatch }) {
@@ -91,7 +101,7 @@ function Lobby({ book, dispatch }) {
         <ProgressCard book={book} />
       </div>
     </div>
-    <DetectiveLink />
+    <SideGames />
     <div className="met-more">
       <div><h2>Chcesz poćwiczyć po swojemu?</h2>
         <p>Rozłóż na części własny meldunek albo porównaj raporty z trzech stacji.</p></div>
@@ -249,6 +259,7 @@ function Summary({ run, book, dispatch }) {
 
 export default function MetarStation({ from }) {
   if (from === "tropiciel") return <Detective><Methods /></Detective>;
+  if (from === "stemple") return <StampGame><Methods fixed /></StampGame>;
   return <Duty from={from} />;
 }
 
@@ -276,6 +287,6 @@ function Duty({ from }) {
       : comparing ? <Handover run={run} dispatch={dispatch}><Methods /></Handover>
       : playing ? <Round key={run.number + ":" + run.index} run={run} dispatch={dispatch} />
       : <><Summary run={run} book={book} dispatch={dispatch} />
-        <DetectiveLink onClick={() => dispatch("lobby")} /></>}
+        <SideGames onClick={() => dispatch("lobby")} /></>}
   </main>;
 }

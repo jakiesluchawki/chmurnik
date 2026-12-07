@@ -78,6 +78,7 @@ import { labArt } from "./laboratory/art.js";
 import { PhotoLoupe } from "./components/PhotoLoupe.jsx";
 import { useAtlasFocus } from "./laboratory/useAtlasFocus.jsx";
 import { ProfileCursor, ProfileReadout, ProfileViewport } from "./laboratory/ProfileProbe.jsx";
+import { editName, exampleStep, nameStart } from "./laboratory/names.js";
 import { photoSubjects } from "./laboratory/photo-clues.js";
 import { genusSource, photoContrast } from "./laboratory/photo-pairs.js";
 import {
@@ -204,10 +205,14 @@ const scrollBehavior = () => nativeLayout || window.matchMedia("(prefers-reduced
   ? "instant" : "smooth";
 const Laboratory = pagesPreview
   ? lazy(() => import("./laboratory/Laboratory.jsx").catch(() => ({
-    default: () => <main className="page"><h1>Nie udało się otworzyć laboratorium</h1>
+    default: ({ workspace }) => {
+      const Wrapper = workspace ? "section" : "main";
+      const Title = workspace ? "h2" : "h1";
+      return <Wrapper className="page"><Title>Nie udało się otworzyć laboratorium</Title>
       <p>Sprawdź połączenie lub odśwież stronę, aby pobrać aktualne doświadczenia.</p>
       <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
-      <a className="back-button" href="#/home">Wróć na start</a></main>,
+      <a className="back-button" href="#/home">Wróć na start</a></Wrapper>;
+    },
   })))
   : null;
 const macWorkspace = isMacWorkspace();
@@ -437,7 +442,7 @@ function SourceDrawer({ ids, onClose }) {
   );
 }
 
-function AppHeader({ route, navigate }) {
+function AppHeader({ route, navigate, children }) {
   const [open, setOpen] = useState(false);
   const items = nativeLayout ? nativeNavigation : navItems;
 
@@ -462,6 +467,7 @@ function AppHeader({ route, navigate }) {
       </nav>
       {Laboratory && <a className="lab-nav" href="#/laboratorium" aria-current={route === "laboratorium" ? "page" : undefined}
         onClick={() => setOpen(false)}><Flask size={20} aria-hidden="true" />Laboratorium</a>}
+      {children}
       <button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu">
         {open ? <X size={24} /> : <List size={24} />}
       </button>
@@ -594,7 +600,7 @@ function HomePage({
         </div>
         {Laboratory ? <a className="lab-invite" href="#/laboratorium">
           <img src={labArt("hero")} alt="" fetchPriority="high" width="1320" height="660" />
-          <span><strong>Laboratorium pogody</strong><small>4 doświadczenia ze światłem i opadem</small></span>
+          <span><strong>Laboratorium pogody</strong><small>{stations.length} doświadczeń i stacja METAR</small></span>
           <ArrowRight size={24} aria-hidden="true" />
         </a> : <figure className="hero-visual">
           <picture>
@@ -1612,6 +1618,7 @@ function AtlasPage({
   navigate,
   onSources,
   onSaveObservation,
+  initialTerm,
   initialTab = "atlas",
   initialCloudId = null,
   initialComparisonIds = null,
@@ -1833,6 +1840,8 @@ function AtlasPage({
       )}
       {tab === "encyclopedia" && (
         <EncyclopediaIndex
+          key={initialTerm?.id || "all"}
+          initialQuery={initialTerm?.name}
           onSelectTerm={setSelectedTerm}
           onSelectCloud={setSelected}
           onSources={onSources}
@@ -2471,6 +2480,7 @@ function taxonomyTermContext(term) {
 
 function NomenclatureChoiceGroup({
   number,
+  hidden,
   label,
   description,
   options,
@@ -2479,7 +2489,7 @@ function NomenclatureChoiceGroup({
   emptyText,
 }) {
   return (
-    <fieldset className="nomenclature-step">
+    <fieldset className="nomenclature-step" hidden={hidden}>
       <legend>
         <span>{number}</span>
         <div>
@@ -2513,8 +2523,29 @@ function NomenclatureChoiceGroup({
 }
 
 function NomenclatureWorkshop({ onSources }) {
-  const [selection, setSelection] = useState(emptyNomenclatureSelection);
+  const [draft, setDraft] = useState(nameStart);
+  const { selection, step, previous } = draft;
+  const [expanded, setExpanded] = useState(false);
+  const steps = useRef(null);
+  const examples = useRef(null);
+  const setSelection = (change, next) => setDraft(current => editName(current, change, next));
+  const returnToStep = () => {
+    if (!pagesPreview) return;
+    setExpanded(false);
+    if (examples.current) examples.current.open = false;
+    requestAnimationFrame(() => {
+      const active = steps.current?.querySelector('[aria-pressed="true"]');
+      active?.focus({ preventScroll: true });
+      steps.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    });
+  };
+  const openStep = (next, scroll = false) => {
+    setDraft(current => ({ ...current, step: next }));
+    setExpanded(false);
+    if (scroll) returnToStep();
+  };
   const options = nomenclatureOptions(selection.cloudId);
+  const originLabel = options.origins.find(option => option.id === selection.originId)?.label;
   const result = evaluateNomenclature(selection);
   const toggleMany = (field, id) => {
     setSelection((current) => ({
@@ -2525,46 +2556,56 @@ function NomenclatureWorkshop({ onSources }) {
     }));
   };
   const chooseCloud = (cloudId) => {
+    if (pagesPreview && cloudId === selection.cloudId) return;
     setSelection({
       ...emptyNomenclatureSelection,
       cloudId,
     });
   };
 
+  const presets = <div>
+    {nomenclaturePresets.map(preset => <button
+      type="button" key={preset.id}
+      onClick={() => {
+        setSelection(preset.selection, exampleStep(preset.selection));
+        returnToStep();
+      }}>
+      <strong>{preset.label}</strong>
+      <small>{preset.hint}</small>
+    </button>)}
+  </div>;
   return (
     <section className="nomenclature-workshop" aria-labelledby="nomenclature-title">
       <header className="nomenclature-workshop__header">
         <div>
           <span className="eyebrow">Pracownia nazewnictwa WMO</span>
           <h3 id="nomenclature-title">Sprawdź, jak połączyć nazwy chmur</h3>
-          <p>
+          {pagesPreview ? <p>Dodaj tylko to, co widzisz. Sprawdzisz zgodność określeń, nie rozpoznanie chmury.</p> : <p>
             Wybierz to, co rzeczywiście widzisz, a pochodzenie dodaj tylko
             wtedy, gdy znasz historię rozwoju. Ćwiczenie sprawdza, czy wybrane
             określenia można połączyć według WMO, ale nie potwierdza rozpoznania chmury.
-          </p>
+          </p>}
         </div>
         <SourceButton ids={result.sourceIds} onOpen={onSources} />
       </header>
 
-      <div className="nomenclature-presets" aria-label="Przykładowe przypadki">
-        <span>Wypróbuj przykład</span>
-        <div>
-          {nomenclaturePresets.map((preset) => (
-            <button
-              type="button"
-              key={preset.id}
-              onClick={() => setSelection(preset.selection)}
-            >
-              <strong>{preset.label}</strong>
-              <small>{preset.hint}</small>
-            </button>
-          ))}
+      {pagesPreview ? <>
+        <details ref={examples} className="nomenclature-presets">
+          <summary>Wypróbuj przykład · {nomenclaturePresets.length}</summary>
+          {presets}
+        </details>
+        <div className="name-steps" ref={steps} role="group" aria-label="Części nazwy" onKeyDown={moveTab}>
+          {result.layers.map(({ label }, i) => <button key={label} aria-pressed={i + 1 === step}
+            onClick={() => openStep(i + 1)}>{i + 1}. {label}</button>)}
         </div>
-      </div>
+      </> : <div className="nomenclature-presets" aria-label="Przykładowe przypadki">
+        <span>Wypróbuj przykład</span>
+        {presets}
+      </div>}
 
       <div className="nomenclature-desk">
         <div className="nomenclature-builder">
-          <fieldset className="nomenclature-step nomenclature-step--genus">
+          <fieldset className="nomenclature-step nomenclature-step--genus" hidden={pagesPreview && step !== 1}>
             <legend>
               <span>1</span>
               <div>
@@ -2581,15 +2622,28 @@ function NomenclatureWorkshop({ onSources }) {
                   onClick={() => chooseCloud(cloud.id)}
                   aria-pressed={selection.cloudId === cloud.id}
                 >
+                  {pagesPreview && <img alt="" loading="lazy" decoding="async"
+                    src={publicAsset(getCloudImage(cloud).src)} onError={event => { event.currentTarget.hidden = true; }} />}
                   <strong>{cloud.code}</strong>
                   <small>{cloud.name}</small>
                 </button>
               ))}
             </div>
+            {pagesPreview && <details className="name-credits">
+              <summary>Zdjęcia rodzajów i licencje</summary>
+              <p>To przykłady rodzajów, nie wszystkich cech, które możesz dopisać do nazwy.</p>
+              {clouds.map(cloud => {
+                const image = getCloudImage(cloud);
+                return <a key={cloud.id} href={image.page} target="_blank" rel="noreferrer">
+                  {cloud.name} · {image.author} · {image.license} <ArrowSquareOut size={14} />
+                </a>;
+              })}
+            </details>}
           </fieldset>
 
           <NomenclatureChoiceGroup
             number="2"
+            hidden={pagesPreview && step !== 2}
             label="Gatunek"
             description="Opisuje budowę. W pełnej nazwie wybierasz najwyżej jeden."
             options={options.species}
@@ -2603,6 +2657,7 @@ function NomenclatureWorkshop({ onSources }) {
 
           <NomenclatureChoiceGroup
             number="3"
+            hidden={pagesPreview && step !== 3}
             label="Odmiany"
             description="Możesz wybrać kilka. Sprzeczności pozostają widoczne, żeby dało się je przeanalizować."
             options={options.varieties}
@@ -2611,7 +2666,7 @@ function NomenclatureWorkshop({ onSources }) {
             emptyText="Ten rodzaj nie ma formalnie wyróżnianych odmian."
           />
 
-          <fieldset className="nomenclature-step">
+          <fieldset className="nomenclature-step" hidden={pagesPreview && step !== 4}>
             <legend>
               <span>4</span>
               <div>
@@ -2665,7 +2720,7 @@ function NomenclatureWorkshop({ onSources }) {
             )}
           </fieldset>
 
-          <fieldset className="nomenclature-step nomenclature-step--origin">
+          <fieldset className="nomenclature-step nomenclature-step--origin" hidden={pagesPreview && step !== 5}>
             <legend>
               <span>5</span>
               <div>
@@ -2699,6 +2754,7 @@ function NomenclatureWorkshop({ onSources }) {
                 </optgroup>
               </select>
             </label>
+            {pagesPreview && originLabel && <p className="name-origin">{originLabel}</p>}
             {result.requiresEvidence && (
               <label className="nomenclature-evidence">
                 <input
@@ -2716,6 +2772,21 @@ function NomenclatureWorkshop({ onSources }) {
               </label>
             )}
           </fieldset>
+          {pagesPreview && <div className="name-next">
+            {step > 1 && <button className="text-button" onClick={() => openStep(step - 1, true)}><ArrowLeft size={17} /> Wstecz</button>}
+            {step < result.layers.length
+              ? <button className="button button--primary" onClick={() => openStep(step + 1, true)}>
+                Dalej: {result.layers[step].label.toLowerCase()} <ArrowRight size={17} />
+              </button>
+              : <button className="button button--primary" onClick={() => {
+                setExpanded(true);
+                requestAnimationFrame(() => {
+                  const breakdown = document.getElementById("name-breakdown");
+                  breakdown?.focus({ preventScroll: true });
+                  breakdown?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+                });
+              }}>Przejrzyj nazwę <ArrowRight size={17} /></button>}
+          </div>}
         </div>
 
         <div className={`nomenclature-result is-${result.status}`} aria-live="polite">
@@ -2731,7 +2802,7 @@ function NomenclatureWorkshop({ onSources }) {
                 {result.status === "needs-evidence" && "Potwierdź, skąd znasz pochodzenie"}
                 {result.status === "conflict" && "Sprzeczność w nazwie"}
               </strong>
-              <p>{result.explanation}</p>
+              <p hidden={pagesPreview && !expanded}>{result.explanation}</p>
             </div>
           </div>
           {!!result.conflicts.length && (
@@ -2739,7 +2810,11 @@ function NomenclatureWorkshop({ onSources }) {
               {result.conflicts.map((conflict) => <li key={conflict}>{conflict}</li>)}
             </ul>
           )}
-          <dl>
+          {pagesPreview && <button className="name-expand" aria-expanded={expanded} aria-controls="name-breakdown"
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Zwiń wyjaśnienie" : "Rozłóż nazwę na części"} <CaretDown size={16} />
+          </button>}
+          <dl id="name-breakdown" tabIndex={pagesPreview ? -1 : undefined} hidden={pagesPreview && !expanded}>
             {result.layers.map((layer) => (
               <div key={layer.label}>
                 <dt>{layer.label}</dt>
@@ -2747,10 +2822,16 @@ function NomenclatureWorkshop({ onSources }) {
               </div>
             ))}
           </dl>
+          {pagesPreview && <button className="nomenclature-reset" disabled={!previous} onClick={() => {
+            if (previous) setDraft({ ...previous, previous: null });
+          }}>Cofnij wybór</button>}
           <button
             type="button"
             className="nomenclature-reset"
-            onClick={() => setSelection(emptyNomenclatureSelection)}
+            onClick={() => {
+              setSelection(emptyNomenclatureSelection, 1);
+              setExpanded(false);
+            }}
           >
             Zacznij od nowa
           </button>
@@ -2760,9 +2841,17 @@ function NomenclatureWorkshop({ onSources }) {
   );
 }
 
-function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
+function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuery = "" }) {
   const [category, setCategory] = useState("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [building, setBuilding] = useState(false);
+  const clearFilters = () => { setQuery(""); setCategory("all"); };
+  const showBuilder = event => {
+    if (building) return;
+    setBuilding(true);
+    const modes = event.currentTarget.parentElement;
+    requestAnimationFrame(() => modes.scrollIntoView({ block: "start", behavior: scrollBehavior() }));
+  };
   const filtered = searchTaxonomyTerms(taxonomyTerms, {
     query,
     category,
@@ -2773,6 +2862,16 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
 
   return (
     <section className="encyclopedia-index">
+      {pagesPreview ? <>
+        <h2 className="sr-only">Indeks pojęć WMO</h2>
+        <div className="index-modes" role="group" aria-label="Praca z indeksem" onKeyDown={moveTab}>
+          <button aria-pressed={!building} onClick={() => setBuilding(false)}><MagnifyingGlass size={18} /> Szukaj pojęcia</button>
+          <button aria-pressed={building} onClick={showBuilder}><Stack size={18} /> Zbuduj nazwę</button>
+        </div>
+        <div className="index-builder" hidden={!building}>
+          <NomenclatureWorkshop onSources={onSources} />
+        </div>
+      </> : <>
       <div className="encyclopedia-intro">
         <div>
           <span className="eyebrow">Pełny indeks pojęć</span>
@@ -2791,19 +2890,31 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
       </div>
 
       <NomenclatureWorkshop onSources={onSources} />
+      </>}
 
+      {!building && <>
       <div className="atlas-tools encyclopedia-tools">
         <label className="search-field">
           <MagnifyingGlass size={20} />
           <input
+            type="search"
+            aria-label="Szukaj w indeksie WMO"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Szukaj: soczewka, virga, turbulencja, Cb…"
+            placeholder={pagesPreview ? "Np. virga, soczewka, Cb…" : "Szukaj: soczewka, virga, turbulencja, Cb…"}
           />
         </label>
-        <SourceButton ids={["wmoSummary", "wmoPrinciples", "wmoUpperAtmosphere"]} onOpen={onSources} />
+        {pagesPreview ? <select aria-label="Kategoria pojęć" value={category} onChange={event => setCategory(event.target.value)}>
+          <option value="all">Wszystkie · {taxonomyTerms.length}</option>
+          {taxonomyCategories.map(({ id, label, count }) => <option key={id} value={id}>{label} · {count}</option>)}
+        </select> : <SourceButton ids={["wmoSummary", "wmoPrinciples", "wmoUpperAtmosphere"]} onOpen={onSources} />}
       </div>
 
+      {pagesPreview ? <div className="index-summary">
+        <strong role="status">{formatResultCount(filtered.length)}</strong>
+        {(category !== "all" || query) && <button className="text-button" onClick={clearFilters}>Wyczyść filtry</button>}
+        {activeCategory && <p>{activeCategory.description}</p>}
+      </div> : <>
       <div className="taxonomy-category-grid">
         <button className={category === "all" ? "active" : ""} onClick={() => setCategory("all")}>
           <strong>49</strong>
@@ -2828,6 +2939,7 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
         </div>
         <strong>{formatResultCount(filtered.length)}</strong>
       </div>
+      </>}
 
       <div className="term-grid">
         {filtered.map((term) => {
@@ -2846,7 +2958,8 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
                   {term.genera.map((id) => {
                     const cloud = getCloud(id);
                     return (
-                      <button key={id} onClick={() => onSelectCloud(id)} title={`Otwórz ${cloud.name}`}>
+                      <button key={id} onClick={() => onSelectCloud(id)} title={`Otwórz ${cloud.name}`}
+                        aria-label={`${cloud.code}: otwórz ${cloud.name}`}>
                         {cloud.code}
                       </button>
                     );
@@ -2862,9 +2975,10 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
         <div className="empty-state">
           <BookOpen size={32} />
           <h2>Brak hasła dla tego zapytania</h2>
-          <button onClick={() => { setQuery(""); setCategory("all"); }}>Pokaż cały indeks</button>
+          <button onClick={clearFilters}>Pokaż cały indeks</button>
         </div>
       )}
+      </>}
     </section>
   );
 }
@@ -3231,6 +3345,11 @@ function TermDetail({ term, onClose, onOpenCloud, onSources }) {
         <div className="term-detail-body">
           <span className="eyebrow">Definicja</span>
           <p className="term-definition">{term.definition}</p>
+          {pagesPreview && term.id === "virga" && (
+            <a className="term-experiment" href="#/laboratorium/virga">
+              <Flask size={22} /> Zbadaj, gdzie znika deszcz <ArrowRight size={18} />
+            </a>
+          )}
           <aside>
             <Eye size={24} />
             <div><strong>Jak rozpoznać tę cechę</strong><p>{term.diagnostic}</p></div>
@@ -3277,9 +3396,12 @@ function WindyDecoderPanel({
   pressure,
   setPressure,
   onSources,
+  reader,
+  onReader,
 }) {
-  const [layerId, setLayerId] = useState("wind");
-  const [cloudBand, setCloudBand] = useState("low");
+  const [localReader, setLocalReader] = useState({ layerId: "wind", cloudBand: "low" });
+  const { layerId, cloudBand } = reader ?? localReader;
+  const select = onReader ?? ((key, value) => setLocalReader(prev => ({ ...prev, [key]: value })));
   const [answerIndex, setAnswerIndex] = useState(null);
   const feedbackRef = useRef(null);
   const layer = getWeatherLayer(layerId);
@@ -3327,7 +3449,7 @@ function WindyDecoderPanel({
                 key={item.id}
                 className={item.id === layerId ? "active" : ""}
                 aria-pressed={item.id === layerId}
-                onClick={() => setLayerId(item.id)}
+                onClick={() => select("layerId", item.id)}
               >
                 <Icon size={21} />
                 <span>{item.shortLabel}</span>
@@ -3370,7 +3492,7 @@ function WindyDecoderPanel({
                   <span>Orientacyjnie nad terenem</span>
                   <strong>
                     {pressureContext.intersectsTerrain
-                      ? "poziom przecina teren"
+                      ? (pressureContext.agl === 0 ? "równo z gruntem" : "poziom pod terenem")
                       : `${pressureContext.agl.toLocaleString("pl-PL")} m AGL`}
                   </strong>
                 </div>
@@ -3396,11 +3518,14 @@ function WindyDecoderPanel({
                   type="range"
                   min="0"
                   max="2200"
-                  step="50"
+                  step={pagesPreview ? 10 : 50}
                   value={terrain}
                   onChange={(event) => setTerrain(Number(event.target.value))}
                 />
               </label>
+              {pagesPreview && <a className="height-link" href="#/layers/lab">
+                Zobacz ten poziom nad klifem <ArrowRight size={19} />
+              </a>}
             </section>
           )}
 
@@ -3413,7 +3538,7 @@ function WindyDecoderPanel({
                     key={band.id}
                     className={cloudBand === band.id ? "active" : ""}
                     aria-pressed={cloudBand === band.id}
-                    onClick={() => setCloudBand(band.id)}
+                    onClick={() => select("cloudBand", band.id)}
                   >
                     <strong>{band.label}</strong>
                     <small>{band.range}</small>
@@ -3503,7 +3628,9 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
   const tabStrip = useTabStrip(tab);
   const [terrain, setTerrain] = useState(300);
   const [pressure, setPressure] = useState(850);
-  const heading = layersHeadings[tab];
+  const heading = pagesPreview && tab === "lab"
+    ? ["Wysokość i ciśnienie", "Balon i klif", "Przesuń czujnik nad morzem lub podnieś brzeg. Jak wysoko nad gruntem wypadnie ten sam poziom ciśnienia?"]
+    : layersHeadings[tab];
   const previewLesson = { wind: "wiatr", metar: "lotnictwo", hazards: "zagrozenia", sounding: "warstwy", lab: "warstwy" }[tab];
   const previewActivities = weatherLessonLinks(previewLesson, import.meta.env.BASE_URL)
     .filter(item => tab !== "sounding" || item.href.endsWith("#sondaz"));
@@ -3538,7 +3665,7 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
       {weatherWorkshopCatalog(import.meta.env.BASE_URL) && <details className="layer-guide">
         <summary>Ćwiczenia z przewodnikiem</summary>
         <div>{previewActivities.map(item => <a key={item.href} href={item.href}>{item.title}<ArrowRight /></a>)}<a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wszystkie 14 doświadczeń i ćwiczeń<ArrowRight /></a>
-          {Laboratory && <a href="#/laboratorium">Laboratorium: światło i opad<ArrowRight /></a>}
+          {Laboratory && <a href="#/laboratorium">Laboratorium pogody<ArrowRight /></a>}
         </div>
       </details>}
 
@@ -3547,7 +3674,12 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         <button className="field-source" onClick={() => navigate("learn")}><BookOpen size={17} /> Pełne lekcje</button>
       </section>}
 
-      {tab === "decoder" && (
+      {Laboratory && (tab === "decoder" || tab === "lab") && (
+        <Suspense fallback={<p role="status">Otwieram przekrój atmosfery…</p>}>
+          <Laboratory workspace={tab} Decoder={WindyDecoderPanel} onSources={onSources} />
+        </Suspense>
+      )}
+      {!Laboratory && tab === "decoder" && (
         <WindyDecoderPanel
           terrain={terrain}
           setTerrain={setTerrain}
@@ -3557,7 +3689,7 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         />
       )}
 
-      {tab === "lab" && (
+      {!Laboratory && tab === "lab" && (
         <PressureHeightLab terrain={terrain} setTerrain={setTerrain} pressure={pressure} setPressure={setPressure} />
       )}
 
@@ -5963,6 +6095,12 @@ export function App() {
   };
 
   const pageProps = { navigate, onSources: setSourceIds };
+  const quickTest = !nativeLayout && !["home", "journal", "practice", "support", "privacy", "laboratorium"].includes(validRoute) && (
+    <button className="quick-test-button" onClick={() => openRecognition()}>
+      <Eye size={20} weight="bold" aria-hidden="true" />
+      <span>{pagesPreview ? "Quiz zdjęciowy" : "Sprawdź się"}</span>
+    </button>
+  );
 
   return (
     <div className={`app-shell${nativeLayout ? " native-field-layout" : ""}`} data-pages={pagesPreview || undefined}>
@@ -5976,7 +6114,7 @@ export function App() {
           <button type="button" onClick={installUpdate}>Odśwież <ArrowRight size={16} /></button>
         </aside>
       )}
-      {!labStation && <AppHeader route={validRoute} navigate={navigate} />}
+      {!labStation && <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>}
       {nativeLayout && <aside className="native-workspace-sidebar">
         <span className="eyebrow">Chmury i pogoda</span>
         <nav aria-label="Pracownia">
@@ -6038,6 +6176,7 @@ export function App() {
             onSources={setSourceIds}
             onSaveObservation={saveFieldObservation}
             initialComparisonIds={atlasTarget.comparisonIds}
+            initialTerm={pagesPreview && routeDetail === "encyclopedia" ? getTaxonomyTerm(routePayload) : null}
             initialCloudId={atlasTarget.cloudId}
             initialTab={atlasTarget.tab}
           />
@@ -6052,12 +6191,7 @@ export function App() {
       </div>
       {!labStation && <Footer navigate={navigate} />}
       {!labStation && <BottomNav route={validRoute} navigate={navigate} />}
-      {!nativeLayout && !["home", "journal", "practice", "support", "privacy", "laboratorium"].includes(validRoute) && (
-        <button className="quick-test-button" onClick={() => openRecognition()}>
-          <Eye size={20} weight="bold" />
-          <span>Sprawdź się</span>
-        </button>
-      )}
+      {!pagesPreview && quickTest}
       {placementOpen && <PlacementModal onClose={() => setPlacementOpen(false)} onFinish={chooseProfile} />}
       {onboardingOpen && <OnboardingModal onClose={() => setOnboardingOpen(false)} onFinish={finishOnboarding} />}
       {photoPaused && <button className="button button--primary photo-resume" onClick={() => setPhotoPaused(false)}><ImageSquare size={20} /> Wróć do zdjęcia</button>}

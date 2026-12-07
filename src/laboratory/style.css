@@ -69,6 +69,26 @@
 .lab-caption p { font-size: 1rem; }
 .lab-mark { gap: 4px; }
 .lab-start { margin-top: auto; }
+.lab-gallery .met-invite { margin: 0; }
+.lab-caption .lab-row { flex-wrap: wrap; gap: 4px; }
+@media (min-width: 1041px) {
+  .lab-card[data-station="wysokosc"], .lab-gallery .met-invite {
+    grid-column: span 2;
+    gap: clamp(14px, 1.6vw, 26px);
+    border-radius: 22px;
+    min-width: 0;
+  }
+  .lab-card[data-station="wysokosc"] {
+    grid-template-columns: 31% minmax(0, 1fr); grid-template-rows: 1fr;
+    align-items: center; background: #eadaf8;
+  }
+  .lab-card[data-station="wysokosc"] .lab-cover, .lab-card[data-station="wysokosc"] img {
+    height: 100%; min-height: 0; border-radius: 22px 0 0 22px; aspect-ratio: auto;
+  }
+  .lab-card[data-station="wysokosc"] .lab-caption { padding: 14px 18px 14px 0; gap: 6px; }
+  .lab-card[data-station="wysokosc"] .lab-start { min-height: 24px; }
+  .lab-card[data-station="wysokosc"]:hover { background: #e2cff5; }
+}
 .lab-cross {
   border-top: 1px solid var(--rule);
   padding-block: 36px;
@@ -113,7 +133,17 @@
 .lab-round, .lab .step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
 .lab .lab-round { color: white; background: var(--grape); }
 
-.lab-inquiry, .lab-feedback, .lab-settings, .lab-case { display: grid; gap: 16px; }
+.lab-inquiry, .lab-feedback, .lab-settings, .lab-case {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+  overflow-wrap: anywhere; hyphens: auto;
+}
+.lab-settings > .lab-row { flex-wrap: wrap; }
+.lab-grid, .lab-comparison, .lab-notes { overflow-wrap: anywhere; hyphens: auto; }
+.lab-station, .lab.height-workspace { container: bench / inline-size; }
+@container bench (width < 43rem) {
+  .lab :is(.lab-grid, .lab-test, .lab-comparison, .lab-reference) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .lab .lab-reference > div:last-child { flex-direction: column; align-items: start; }
+}
 .lab-case { border-radius: var(--radius); padding: clamp(20px, 3vw, 40px); background: var(--soft); }
 .lab-test { grid-template-columns: 1fr 1.05fr; }
 .lab-inquiry > .lab-choice { color: var(--violet-ink); }

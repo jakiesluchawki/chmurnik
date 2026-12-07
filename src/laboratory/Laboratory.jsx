@@ -7,7 +7,10 @@ import { weatherWorkshopCatalog } from "../lib/weather-lesson-links.js";
 import { labArt } from "./art.js";
 import { stationHref, stations } from "./catalog.js";
 import { notebook } from "./notebook.js";
-import { activeTrial, loadSession, saveSession, sessionKey, update } from "./session.js";
+import { activeTrial, loadSession, saveSession, sessionKey, update, updateWorkspace } from "./session.js";
+import { levels } from "./height.js";
+import { isTemporary } from "./progress.js";
+import { usePractice } from "./metar/usePractice.js";
 import { Board, FreeBench, Setting } from "./Bench.jsx";
 import "./style.css";
 import MetarStation from "./metar/MetarStation.jsx";
@@ -45,7 +48,7 @@ function Catalogue() {
         const steps = [...guide.steps, ...test.steps];
         const done = steps.filter(step => step.first?.reason != null).length;
         const repeating = steps.some(step => step.repeated && step.current.reason === null);
-        return <a key={id} href={stationHref(station)} className="lab-card">
+        return <a key={id} href={stationHref(station)} className="lab-card" data-station={id}>
           <div className="lab-cover">
             <img src={labArt(id)} width="840" height="560" alt="" />
           </div>
@@ -60,15 +63,15 @@ function Catalogue() {
           </div>
         </a>;
       })}
+      <a className="met-invite" href="#/laboratorium/metar">
+        <img src={labArt("stacja")} width="1160" height="652" alt="" />
+        <span><span className="lab-kicker">Stacja METAR</span>
+          <strong>Dyżur na lotnisku</strong>
+          <span>{invitation}</span>
+        </span>
+        <ArrowRight weight="bold" />
+      </a>
     </div>
-    <a className="met-invite" href="#/laboratorium/metar">
-      <img src={labArt("stacja")} width="1160" height="652" alt="" />
-      <span><span className="lab-kicker">Stacja METAR</span>
-        <strong>Dyżur na lotnisku</strong>
-        <span>{invitation}</span>
-      </span>
-      <ArrowRight weight="bold" />
-    </a>
     <aside className="lab-cross">
       <div><h2>Jeszcze więcej pogody</h2>
         <p>W Pracowni możesz m.in. zbudować chmurę, wywołać bryzę i sprawdzić, skąd bierze się mgła.</p></div>
@@ -186,10 +189,41 @@ function Exercise({ state, dispatch, reduced, next }) {
   </div>;
 }
 
+const loadHeight = () => loadSession("wysokosc");
+
+function HeightWorkspace({ workspace, Decoder, onSources }) {
+  const [book, dispatch, durable] = usePractice(sessionKey("wysokosc"), loadHeight, saveSession, updateWorkspace);
+  const apply = event => dispatch("free", event);
+  const warning = !durable && <p role="status">Ustawienia zostaną tylko do przeładowania strony. Przeglądarka zablokowała zapis.</p>;
+  if (workspace === "decoder") return <>
+    {warning}
+    <Decoder reader={book.reader} onReader={dispatch} onSources={onSources}
+      terrain={book.free.terrain} pressure={levels[book.free.level]}
+      setPressure={pressure => apply({ type: "set", key: "level", value: levels.indexOf(pressure) })}
+      setTerrain={value => apply({ type: "set", key: "terrain", value })} />
+  </>;
+  return <section className="lab height-workspace" data-paused={book.paused} aria-label="Balon i klif">
+    {warning}
+    <FreeBench state={book} dispatch={apply} />
+    <div className="height-further">
+      <p>Wysokość nad morzem (MSL) i nad gruntem (AGL) w atmosferze standardowej. Na prawdziwej mapie sprawdź wysokość warstwy dla wybranego miejsca i czasu.</p>
+      <div className="lab-inline">
+        <a className="lab-pill" href="#/laboratorium/wysokosc" onClick={() => dispatch("guide")}>Z przewodnikiem <ArrowRight /></a>
+        <a className="lab-text" href="#/layers/decoder">Czytnik Windy <ArrowRight /></a>
+        <a className="lab-text" href="#/learn/warstwy">Lekcja o warstwach <BookOpen /></a>
+      </div>
+    </div>
+    <details className="lab-notes">
+      <summary>Jak to działa? Model i źródła</summary>
+      <Reference id="wysokosc" />
+    </details>
+  </section>;
+}
+
 function Station({ station, from }) {
   const { id, title, lessons } = station;
   const [state, setState] = useState(() => loadSession(id));
-  const [durable, setDurable] = useState(true);
+  const [durable, setDurable] = useState(() => !isTemporary(sessionKey(id)));
   const [reading, setReading] = useState(false);
   const [reduced, setReduced] = useState(() => typeof window !== "undefined" && window.matchMedia(reducedQuery).matches);
   const live = useRef(state);
@@ -271,10 +305,16 @@ function Station({ station, from }) {
       {reading && <Reference id={id} />}
     </div>}
     {concealed && <p className="lab-note">Model i źródła zobaczysz po odpowiedzi i uzasadnieniu.</p>}
+    {id === "wysokosc" && !concealed && <a className="lab-text" href="#/layers/decoder" onClick={help}>
+      Czytnik Windy <ArrowRight />
+    </a>}
+    {id === "virga" && !concealed && <a className="lab-text" href="#/atlas/encyclopedia/virga" onClick={help}>
+      Virga w indeksie WMO <ArrowRight />
+    </a>}
   </main>;
 }
 
-export default function Laboratory({ station, from }) {
+function LaboratoryPage({ station, from }) {
   useLayoutEffect(() => {
     const initial = document.title;
     document.title = (station ? station.title + " · " : "") + "Laboratorium pogody · Chmurnik";
@@ -284,4 +324,8 @@ export default function Laboratory({ station, from }) {
   }, [station, from]);
   if (station?.id === "metar") return <MetarStation from={from} />;
   return station ? <Station key={station.id} station={station} from={from} /> : <Catalogue />;
+}
+
+export default function Laboratory(props) {
+  return props.workspace ? <HeightWorkspace {...props} /> : <LaboratoryPage {...props} />;
 }

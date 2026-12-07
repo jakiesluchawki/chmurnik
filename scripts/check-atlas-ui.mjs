@@ -75,19 +75,57 @@ try {
     }
     await page.goto(`${base}#/atlas`);
     await page.getByRole("tab", { name: "Indeks · 49", exact: true }).click();
+    await page.locator(".encyclopedia-tools").waitFor();
+    const pages = await page.locator(".index-modes").count() > 0;
+    const search = page.locator(".encyclopedia-tools input");
+    const examples = page.locator(".nomenclature-presets summary");
+    if (pages) {
+      assert.ok(await search.evaluate(el => el.getBoundingClientRect().top + scrollY < 580), "Index starts on the first screen");
+      await search.fill("virga");
+      await page.getByRole("combobox", { name: "Kategoria pojęć" }).selectOption(taxonomyTerms.find(item => item.id === "virga").category);
+      assert.equal(await page.locator(".term-card-main").count(), 1);
+      await page.getByRole("button", { name: "Zbuduj nazwę" }).click();
+    }
     await page.getByRole("heading", { name: "Sprawdź, jak połączyć nazwy chmur", exact: true }).waitFor();
     for (const cloud of clouds) {
       await page.locator(".nomenclature-step--genus button").filter({ has: page.getByText(cloud.name, { exact: true }) }).click();
       const origins = await page.locator('.nomenclature-step--origin optgroup[label="Chmura macierzysta"] option').evaluateAll((items) => items.map((item) => item.value));
       assert.deepEqual(origins, getNomenclatureOrigins(cloud.id).filter((item) => item.type === "mother").map((item) => item.id));
     }
+    if (pages) await examples.click();
     await page.getByRole("button", { name: /Historia przemiany/ }).click();
     await page.getByText("Potwierdź, skąd znasz pochodzenie", { exact: true }).waitFor();
     await page.getByRole("checkbox", { name: /Mam podstawę do opisania pochodzenia/ }).check();
     await page.locator(".nomenclature-result.is-valid").waitFor();
+    if (pages) await examples.click();
     await page.getByRole("button", { name: /Znajdź sprzeczność/ }).click();
     await page.locator(".nomenclature-result.is-conflict").waitFor();
-    const search = page.locator(".encyclopedia-tools input");
+    if (pages) {
+      const current = page.locator(".nomenclature-step:not([hidden])");
+      assert.equal(await current.locator('button[aria-pressed="true"]').count(), 2);
+      await current.getByRole("button", { name: /opacus/ }).click();
+      await page.locator(".nomenclature-result.is-valid").waitFor();
+      await page.getByRole("button", { name: "Cofnij wybór" }).click();
+      await page.locator(".nomenclature-result.is-conflict").waitFor();
+      await checkOverflow(page.locator(".nomenclature-workshop"), `name conflict/${width}`);
+      await page.getByRole("button", { name: "Zacznij od nowa" }).click();
+      await current.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      assert.equal(await current.locator("img:visible").count(), clouds.length);
+      await page.getByRole("button", { name: "Dalej: gatunek" }).click();
+      await current.getByRole("button", { name: /stratiformis/ }).click();
+      await page.getByRole("button", { name: "1. Rodzaj" }).click();
+      await current.getByRole("button", { name: /Altocumulus/ }).click();
+      const result = page.locator(".nomenclature-result h4");
+      assert.equal(await result.textContent(), "Altocumulus stratiformis");
+      await page.getByRole("button", { name: "Szukaj pojęcia" }).click();
+      assert.equal(await search.inputValue(), "virga");
+      assert.equal(await page.locator(".term-card-main").count(), 1);
+      await page.getByRole("button", { name: "Wyczyść filtry" }).click();
+      assert.equal(await page.locator(".term-card-main").count(), taxonomyTerms.length);
+      await page.getByRole("button", { name: "Zbuduj nazwę" }).click();
+      assert.equal(await result.textContent(), "Altocumulus stratiformis");
+      await page.getByRole("button", { name: "Szukaj pojęcia" }).click();
+    }
     for (const term of taxonomyTerms) {
       await search.fill(term.name);
       await page.locator(".term-card-main").filter({ has: page.getByText(term.name, { exact: true }) }).click();
@@ -99,6 +137,14 @@ try {
       if (["virga", "tuba"].includes(term.id)) await page.screenshot({ path: resolve(output, `${width}-${term.id}.png`) });
       await page.keyboard.press("Escape");
       checked++;
+    }
+    if (pages) {
+      await page.goto(`${base}#/atlas/encyclopedia/virga`);
+      await page.locator(".term-card-main").filter({ has: page.getByText("virga", { exact: true }) }).click();
+      await page.getByRole("link", { name: /Zbadaj, gdzie znika deszcz/ }).click();
+      await page.getByRole("link", { name: "Virga w indeksie WMO" }).click();
+      assert.equal(await search.inputValue(), "virga");
+      assert.equal(await page.locator(".term-card-main").count(), 1);
     }
     console.log(`Atlas checked: ${width}px`);
   }

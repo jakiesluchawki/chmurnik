@@ -1,22 +1,13 @@
 import { shuffle } from "../../lib/recognition.js";
 import { readout, reportFor } from "./reports.js";
+import { readProgress, writeProgress } from "../progress.js";
+import { seeded } from "./seeded.js";
 
 export const caseKey = "chmurnik:korekta-metar:v1";
 export const caseCount = 3;
 const fields = ["time", "direction", "visibility", "sky", "temperature", "pressure"];
 const ranges = ["2500", "3000", "3500", "4000", "4500", "5000", "6000", "7000", "8000", "9000", "9999"];
 const pad = (n, width = 2) => String(n).padStart(width, "0");
-
-// Shuffle from the case number: reloading a draft must not move its answers.
-function seeded(index) {
-  let n = Math.imul(index + 1, 0x9e3779b9);
-  return () => {
-    n ^= n << 13;
-    n ^= n >>> 17;
-    n ^= n << 5;
-    return (n >>> 0) / 4294967296;
-  };
-}
 
 function candidates(skill, task, decoded, random) {
   const { token, value } = task;
@@ -124,20 +115,5 @@ export function restoreCases(saved) {
   return { ...state, entries, index, draft };
 }
 
-let pending;
-export function getCases() {
-  if (pending) return pending;
-  try { return restoreCases(JSON.parse(localStorage.getItem(caseKey))); }
-  catch { return newCases(); }
-}
-
-export function keepCases(state) {
-  try {
-    localStorage.setItem(caseKey, JSON.stringify(state));
-    pending = null;
-    return true;
-  } catch {
-    pending = state;
-    return false;
-  }
-}
+export const getCases = () => readProgress(caseKey, restoreCases);
+export const keepCases = state => writeProgress(caseKey, state);

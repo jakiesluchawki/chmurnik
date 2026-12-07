@@ -1,17 +1,22 @@
-.met-station .det-invite {
+.met-games {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.met-station .met-game {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(10px, 2vw, 36px);
+  gap: clamp(9px, 1.2vw, 18px);
   background: #f9d5b9;
   border-radius: var(--radius);
-  margin-bottom: 30px;
-  padding: 8px clamp(15px, 3vw, 45px) 8px clamp(8px, 2vw, 26px);
+  padding: 16px clamp(14px, 2vw, 26px) 16px clamp(8px, 1vw, 16px);
 }
-.lab .det-invite h2 { color: var(--type); }
-.det-invite p { margin-top: 6px; font-size: 1rem; }
-.det-invite img { width: clamp(76px, 11vw, 140px); height: auto; }
-.lab .det-invite > svg { width: 1.7em; height: 1.7em; color: var(--violet-ink); }
+.lab .met-game h2 { color: var(--type); font-size: clamp(1.7rem, 2.45vw, 2.35rem); }
+.met-game p { margin-top: 6px; font-size: 1rem; }
+.met-game img { width: clamp(76px, 8.5vw, 118px); height: auto; }
+.lab .met-game > svg { width: 1.45em; height: 1.45em; color: var(--violet-ink); }
 .det-stamps { display: flex; gap: 12px; font-size: 1.5rem; }
 .det-note { display: grid; gap: 14px; }
 .det-note > p { max-width: 41ch; }
@@ -69,8 +74,8 @@
 .det-score strong { font-family: var(--serif); color: var(--violet-ink); font-size: 2.4rem; line-height: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .det-paper, .det-patch { animation: det-slip .32s ease-out both; }
-  .det-invite img { transition: transform .3s ease-out; }
-  .det-invite:is(:hover,:focus-visible) img { transform: translateY(-4px) rotate(6deg); }
+  .met-game img { transition: transform .3s ease-out; }
+  .met-game:is(:hover,:focus-visible) img { transform: translateY(-4px) rotate(6deg); }
   @keyframes det-slip { from { opacity: 0; transform: translateY(10px) rotate(-1deg); } }
 }
 @media (max-width: 850px) {
@@ -87,9 +92,9 @@
   .det-summary img { width: 100px; height: auto; }
 }
 @media (max-width: 555px) {
-  .met-station .det-invite { margin-bottom: 20px; padding: 14px 12px 14px 4px; }
-  .det-invite p { font-size: .9rem; }
-  .lab .det-invite > svg { width: 1.15em; height: 1.15em; }
+  .met-station .met-game { padding: 14px 12px 14px 4px; }
+  .met-game p { font-size: .9rem; }
+  .lab .met-game > svg { width: 1.15em; height: 1.15em; }
   .det-paper dl > div { gap: 2px 6px; }
   .det-paper dt { font-size: .84rem; }
   .det-paper dd { font-size: .96rem; }

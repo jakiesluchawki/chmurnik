@@ -7,6 +7,7 @@ export const skillNames = {
 export const skills = Object.keys(skillNames);
 export const references = [
   ["Met Office · grupy METAR", "https://docs.mavis.metoffice.gov.uk/guidance/metar-decode/"],
+  ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", "https://www.imgw.pl/sites/default/files/2021-06/aerodromereportsandforecasts.pdf"],
   ["EASA · pułap chmur, s. 11 (PDF)", "https://www.easa.europa.eu/en/downloads/43619/en#page=11"],
 ];
 

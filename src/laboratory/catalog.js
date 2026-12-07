@@ -19,6 +19,11 @@ export const stations = [
     action: "Porównaj krąg światła w kryształkach lodu i w kropelkach wody.",
     lessons: ["rodziny", "obserwacja"],
   },
+  {
+    id: "wysokosc", title: "Balon i klif", question: "Jak wysoko jest balon?",
+    action: "Przesuń balon lub klif i odczytaj wysokość na dwa sposoby.",
+    lessons: ["warstwy"],
+  },
 ];
 
 export const metarStation = { id: "metar", title: "Stacja METAR", lessons: ["lotnictwo"] };

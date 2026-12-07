@@ -1,5 +1,7 @@
 import { controls, defaults, sameScene, validInputs, validSetting } from "./model.js";
 import { trials } from "./trials.js";
+import { readProgress, writeProgress } from "./progress.js";
+import { getWeatherLayer, cloudBands } from "../data/weather-layers.js";
 
 export const sessionKey = id => "chmurnik:laboratorium:v1:" + id;
 const newAttempt = task => ({
@@ -14,6 +16,7 @@ const newTrack = tasks => ({
 export function start(id) {
   return {
     version: 1, id, mode: "guide", paused: false,
+    ...(id === "wysokosc" ? { reader: { layerId: "wind", cloudBand: "low" } } : {}),
     guide: newTrack(trials[id].guide), test: newTrack(trials[id].test),
     free: { ...defaults[id] }, samples: [null, null],
   };
@@ -101,6 +104,12 @@ export function restore(id, data) {
   if (data?.version !== 1 || data.id !== id) return session;
   if (["guide", "test", "free"].includes(data.mode)) session.mode = data.mode;
   session.paused = data.paused === true;
+  if (session.reader) {
+    if (getWeatherLayer(data.reader?.layerId)) session.reader.layerId = data.reader.layerId;
+    if (typeof data.reader?.cloudBand === "string" && Object.hasOwn(cloudBands, data.reader.cloudBand)) {
+      session.reader.cloudBand = data.reader.cloudBand;
+    }
+  }
   if (validInputs(id, data.free)) session.free = data.free;
   session.samples = session.samples.map((_, i) => validInputs(id, data.samples?.[i]) ? data.samples[i] : null);
   for (const mode of ["guide", "test"]) {
@@ -122,21 +131,24 @@ export function restore(id, data) {
   return session;
 }
 
-const pending = new Map();
+// Warstwy uses only the free bench. Never replace a prediction or its
+// current task when adjusting the same pressure surface on the map reader.
+export function updateWorkspace(state, { type, value }) {
+  if (type === "layerId" && getWeatherLayer(value)
+    || type === "cloudBand" && typeof value === "string" && Object.hasOwn(cloudBands, value)) {
+    return { ...state, reader: { ...state.reader, [type]: value } };
+  }
+  if (type === "guide") return update(state, { type: "mode", value: "guide" });
+  if (type !== "free" || !["set", "save", "restore", "reset"].includes(value?.type)) return state;
+  const free = { ...state, mode: "free" };
+  const next = update(free, value);
+  return next === free ? state : { ...next, mode: state.mode };
+}
 
 export function loadSession(id) {
-  if (pending.has(id)) return pending.get(id);
-  try { return restore(id, JSON.parse(localStorage.getItem(sessionKey(id)))); }
-  catch { return start(id); }
+  return readProgress(sessionKey(id), data => restore(id, data));
 }
 
 export function saveSession(session) {
-  try {
-    localStorage.setItem(sessionKey(session.id), JSON.stringify(session));
-    pending.delete(session.id);
-    return true;
-  } catch {
-    pending.set(session.id, session);
-    return false;
-  }
+  return writeProgress(sessionKey(session.id), session);
 }

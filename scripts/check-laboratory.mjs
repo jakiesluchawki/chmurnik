@@ -5,7 +5,9 @@ import { pathToFileURL } from "node:url";
 import { preview } from "vite";
 import { trials } from "../src/laboratory/trials.js";
 import { sessionKey } from "../src/laboratory/session.js";
+import { levels } from "../src/laboratory/height.js";
 import { caseFor } from "../src/laboratory/metar/detective.js";
+import { activeCards, deal, stampKey, verdicts } from "../src/laboratory/metar/stamps.js";
 import { dutyKey, score } from "../src/laboratory/metar/duty.js";
 import { handoverFor } from "../src/laboratory/metar/handover.js";
 import { angle, positionFor } from "../src/laboratory/metar/geometry.js";
@@ -119,7 +121,7 @@ async function probe(p, base) {
 async function experiments(p, base) {
   await p.goto(base + "#/laboratorium");
   await p.locator(".lab-card").first().waitFor();
-  assert.equal(await p.locator(".lab-card").count(), 4);
+  assert.equal(await p.locator(".lab-card").count(), Object.keys(trials).length);
   for (const [id, sets] of Object.entries(trials)) {
     await p.locator('.lab-card[href$="/' + id + '"]').click();
     await p.locator(".lab-station").waitFor();
@@ -160,7 +162,7 @@ async function experiments(p, base) {
     await button(p, "Zapisz A").click();
     assert.equal(await button(p, "Zapisz B").getAttribute("aria-disabled"), "true");
     if (id === "virga") await p.locator("#lab-life").press("End");
-    else await button(p, { tecza: "Oba łuki", opad: "Długo na mrozie", halo: "Kropelki wody" }[id]).click();
+    else await button(p, { tecza: "Oba łuki", opad: "Długo na mrozie", halo: "Kropelki wody", wysokosc: "Równo z linią" }[id]).click();
     await button(p, "Zapisz B").click();
     const wipe = p.locator(".lab-divider input");
     await wipe.press("End");
@@ -190,6 +192,69 @@ async function experiments(p, base) {
     await fit(p, id + " comparison");
     await p.locator(".lab-top a").first().click();
   }
+}
+
+async function altitude(p, base) {
+  const key = sessionKey("wysokosc");
+  await p.goto(base + "#/layers/decoder");
+  const humidity = button(p.locator(".decoder-layer-picker"), "Wilgotność");
+  await humidity.click();
+  await button(p.locator(".decoder-pressure-picker"), "925").click();
+  const ground = p.locator(".decoder-controls input");
+  await ground.press("Home");
+  await ground.press("ArrowRight");
+  assert.equal(await ground.inputValue(), "10");
+  await p.locator(".height-link").click();
+  const bench = p.locator(".height-workspace");
+  const cliff = bench.locator(".height-board .height-terrain");
+  const balloon = bench.locator(".height-board .height-level");
+  const scene = bench.locator(".height-board .height-scene");
+  await cliff.waitFor();
+  await textZoom(p, ".height-mark, .height-presets button, .height-workspace .lab-switch button");
+  assert.equal(await cliff.getAttribute("aria-valuenow"), "10");
+  assert.match(await balloon.getAttribute("aria-valuetext"), /925 hPa/);
+  const before = await stored(p, key);
+  await button(bench, "Równo z linią").click();
+  assert.equal(await scene.getAttribute("data-position"), "same");
+  assert.equal(await cliff.getAttribute("aria-valuenow"), "760");
+  await cliff.press("ArrowUp");
+  assert.equal(await scene.getAttribute("data-position"), "below");
+  await cliff.press("Home");
+  assert.equal(await scene.getAttribute("data-position"), "above");
+  await balloon.press("Home");
+  for (const [index, level] of levels.entries()) {
+    if (index) await balloon.press("ArrowUp");
+    assert.ok((await balloon.getAttribute("aria-valuetext")).endsWith(level + " hPa"));
+    assert.equal(await button(bench, level + " hPa").getAttribute("aria-pressed"), "true");
+    assert.equal(await bench.locator(".height-presets button").count(), index < 3 ? 3 : 2);
+  }
+  await balloon.press("Home");
+  await cliff.press("Home");
+  await scene.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await p.waitForTimeout(330);
+  for (const marker of [balloon, cliff]) {
+    const box = await marker.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= p.viewportSize().width);
+    const x = Math.round(box.x + box.width / 2);
+    await p.mouse.move(x, Math.round(box.y + box.height / 2));
+    await p.mouse.down();
+    await p.mouse.move(x, Math.round((await scene.boundingBox()).y + 3), { steps: 12 });
+    await p.mouse.up();
+    assert.equal(await marker.getAttribute("aria-valuenow"), await marker.getAttribute("aria-valuemax"));
+  }
+  await button(bench, "850 hPa").click();
+  await button(bench, "Równo z linią").click();
+  await p.reload();
+  await cliff.waitFor();
+  assert.equal(await scene.getAttribute("data-position"), "same");
+  await bench.getByRole("link", { name: "Czytnik Windy" }).click();
+  await humidity.waitFor();
+  assert.equal(await humidity.getAttribute("aria-pressed"), "true");
+  assert.equal(await ground.inputValue(), "1460");
+  assert.match(await p.locator(".decoder-control-heading").innerText(), /równo z gruntem/i);
+  const after = await stored(p, key);
+  for (const name of ["guide", "test", "samples", "mode"]) assert.deepEqual(after[name], before[name]);
+  await fit(p, "reader after terrain changes");
 }
 
 async function finishPair(p, expected) {
@@ -376,6 +441,68 @@ async function station(p, base) {
   assert.equal(await p.locator(".det-paper > div").innerText(), "Notatka ze stacji " + caseFor(3).station);
 }
 
+async function stamps(p, base) {
+  await p.goto(base + "#/laboratorium/metar");
+  await p.locator(".stamp-invite").click();
+  const task = p.locator(".stamp-paper p");
+  const answer = p.locator(".stamp-board .lab-primary");
+  const submit = p.locator(".met-result .lab-primary");
+  const choices = p.getByRole("group", { name: "Pieczątka", exact: true });
+  const first = deal(0);
+  for (const [i, card] of first.entries()) {
+    assert.equal(await task.innerText(), card.claim);
+    assert.equal(await answer.isDisabled(), true);
+    assert.equal(await p.getByText(card.why, { exact: true }).count(), 0);
+    const mark = i === 0 ? Object.keys(verdicts).find(key => key !== card.mark) : card.mark;
+    const before = (await answer.boundingBox()).y + await p.evaluate(() => scrollY);
+    const stamp = button(choices, verdicts[mark]);
+    if (i === 0) await stamp.press("Space");
+    else await stamp.click();
+    assert.equal(await answer.isDisabled(), true);
+    const after = (await answer.boundingBox()).y + await p.evaluate(() => scrollY);
+    assert.ok(Math.abs(before - after) < 2, "Stamping moved the controls by " + (after - before));
+    if (i === 0) {
+      await p.reload();
+      await task.waitFor();
+      assert.equal(await stamp.getAttribute("aria-pressed"), "true");
+      await textZoom(p, ".stamp-note h1,.stamp-board button,.stamp-note p");
+    }
+    await button(p, i === 1 ? card.groups[0] : card.token).click();
+    await answer.click();
+    await submit.waitFor();
+    assert.equal(await task.innerText(), card.claim);
+    assert.equal(await p.locator(".met-solution strong:first-child").textContent(), card.token);
+    assert.equal(await p.locator(".met-solution strong:last-child").textContent(), verdicts[card.mark]);
+    assert.equal(await p.locator(".met-result p").textContent(), card.why);
+    await fit(p, "stamps " + i);
+    await submit.click();
+  }
+  const scores = p.locator(".stamp-summary .det-score strong");
+  await scores.first().waitFor();
+  assert.deepEqual(await scores.allTextContents(), ["4/5", "4/5"]);
+  const original = (await stored(p, stampKey)).first;
+  await p.locator(".stamp-summary .lab-primary").click();
+  await task.waitFor();
+  const retry = activeCards(await stored(p, stampKey));
+  assert.deepEqual(retry.map(t => t.id), first.slice(0, 2).map(t => t.id));
+  for (const [i, card] of retry.entries()) {
+    assert.notEqual(card.claim, first[i].claim);
+    assert.equal(await task.innerText(), card.claim);
+    await button(p, card.token).click();
+    await button(choices, verdicts[card.mark]).click();
+    await answer.click();
+    await submit.click();
+  }
+  await p.reload();
+  await scores.first().waitFor();
+  assert.deepEqual(await scores.allTextContents(), ["2/2", "2/2"]);
+  assert.deepEqual((await stored(p, stampKey)).first, original);
+  assert.equal(await p.locator(".stamp-history details").count(), 7);
+  await fit(p, "stamp summary");
+  await button(p, "Nowe rozdanie").click();
+  assert.equal(await task.innerText(), deal(1)[0].claim);
+}
+
 async function workshop(p, base) {
   await p.goto(base + "pogoda-preview/index.html#pracownia");
   await p.locator(".learning-catalog-nav select").selectOption({ label: "Odczytaj (4)" });
@@ -455,7 +582,7 @@ try {
     p.on("response", response => {
       if (response.status() >= 400) errors.push(response.status() + " " + new URL(response.url()).pathname);
     });
-    const flows = [experiments, station, probe, workshop];
+    const flows = [experiments, station, stamps, probe, altitude, workshop];
     if (width <= 390) flows.push(labels);
     if (width === 390) flows.push(calendar);
     for (const flow of flows) {
@@ -465,7 +592,7 @@ try {
     }
     await p.context().close();
   }
-  console.log("PASS: trials, comparisons, METAR shifts and repairs, sounding and workshop controls");
+  console.log("PASS: trials, comparisons, METAR shifts, repairs and stamps, sounding, height and workshop controls");
 } finally {
   await browser?.close();
   await server?.close();

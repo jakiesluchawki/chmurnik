@@ -1,4 +1,16 @@
 export const notebook = {
+  wysokosc: {
+    heading: "Dwa punkty odniesienia",
+    explanation: "MSL to średni poziom morza. AGL oznacza wysokość nad miejscowym gruntem. Czujnik pod balonem wyznacza linię ciśnienia. Prześledź ją w prawo do miejsca pomiaru nad klifem.",
+    rule: "Od wysokości linii nad poziomem morza odejmij wysokość terenu nad morzem. Gdy linia przecina grunt, kolor na mapie nie opisuje swobodnego powietrza nad tym miejscem.",
+    example: "Dla 850 hPa przyjmujemy około 1460 m n.p.m. Nad brzegiem na 300 m n.p.m. pozostaje 1160 m. Podnieś brzeg o 100 m, a odległość zmaleje o 100 m.",
+    limits: "Wysokości pochodzą z atmosfery standardowej, zaokrąglone do 10 m. W przyrodzie ta sama wartość ciśnienia wypada na różnych wysokościach zależnie od pogody, miejsca i czasu. Linia jest tu pozioma, a balon i klif nie zachowują rzeczywistych proporcji. To schemat, nie pomiar ani prognoza.",
+    sources: [
+      ["NWS · Atmosfera standardowa (PDF)", "https://www.weather.gov/media/zhu/ZHU_Training_Page/Met_Tutorials/Meteorological_Techniques.pdf#page=108"],
+      ["NWS · Mapy stałego ciśnienia (PDF)", "https://www.weather.gov/media/zhu/ZHU_Training_Page/Met_Tutorials/AF-Trainee.pdf#page=39"],
+      ["ECMWF · Dane poniżej gruntu", "https://forum.ecmwf.int/t/atmospheric-variables-below-model-terrain/1225"],
+    ],
+  },
   tecza: {
     heading: "Dlaczego łuk się obniża?",
     explanation: "Słońce masz za plecami. Przed tobą światło załamuje się w kroplach deszczu, odbija wewnątrz i ponownie załamuje przy wyjściu. Różne barwy opuszczają kroplę pod nieco innymi kątami.",

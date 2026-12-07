@@ -3,8 +3,10 @@ import { ArrowCounterClockwise, ArrowsOutLineHorizontal, HandPointing, Pause, Pl
 import { Slider } from "../../weather-preview/Slider.jsx";
 import { controls, observe, phaseAt, sameScene, settingsLabel, visibleKeys } from "./model.js";
 import { Scene, phaseNames } from "./Scenes.jsx";
+import { HeightBoard, HeightScene, TerrainPresets } from "./HeightScene.jsx";
+import { heightScale } from "./height.js";
 
-const handles = { sun: "hour", life: "humidity", size: "humidity", wind: "wind" };
+const handles = { sun: "hour", life: "humidity", size: "humidity", wind: "wind", terrain: "terrain" };
 const gestures = {
   sun: "Przeciągnij łuk w górę lub w dół.",
   life: "Przeciągnij koniec smugi w górę lub w dół.",
@@ -17,10 +19,13 @@ export function Setting({ id, name, input, onChange }) {
   const control = controls[id][name];
   const value = input[name];
   if (!control.options) {
-    return <Slider {...control} id={"lab-" + name} icon={handles[name]} value={value}
-      display={control.format(value)} onChange={v => onChange(name, v)} />;
+    return <>
+      <Slider {...control} id={"lab-" + name} icon={handles[name]} value={value}
+        display={control.format(value)} onChange={v => onChange(name, v)} />
+      {name === "terrain" && <TerrainPresets input={input} onChange={onChange} />}
+    </>;
   }
-  return <fieldset className="lab-switch">
+  return <fieldset className="lab-switch" data-field={name}>
     <legend>{control.label}</legend>
     <div>{control.options.map((label, index) =>
       <button key={label} aria-pressed={index === value} onClick={() => onChange(name, index)}>{label}</button>
@@ -43,6 +48,7 @@ export function Finding({ id, input, before }) {
 
 export function Board(props) {
   const { id, input, locked } = props;
+  if (id === "wysokosc") return <HeightBoard {...props} />;
   const route = id === "opad" ? [input.middle, input.bottom, locked].join(":") : id;
   return <FlightBoard key={route} {...props} />;
 }
@@ -111,14 +117,17 @@ function Comparison({ id, samples, dispatch }) {
   const [position, setPosition] = useState(50);
   const [a, b] = samples;
   const same = sameScene(id, a, b);
+  const picture = input => id === "wysokosc"
+    ? <HeightScene input={input} max={heightScale(a, b)} />
+    : <Scene id={id} input={input} />;
   return <section className="lab-comparison" aria-labelledby="lab-comparison-title" data-paused="true">
     <h2 id="lab-comparison-title">Porównanie prób</h2>
     {!a || !b ? <p>Zmień warunki i zapisz próbę {a ? "B" : "A"}. Zobaczysz oba wyniki na jednym obrazie.</p>
       : same ? <p>Widoczne warunki są takie same. Zmień jeden z nich i zastąp próbę B.</p>
         : <div className="lab-wipe">
           <div className="lab-divider" style={{ "--position": position + "%" }}>
-            <Scene id={id} input={b} />
-            <div className="lab-left"><Scene id={id} input={a} /></div>
+            {picture(b)}
+            <div className="lab-left">{picture(a)}</div>
             <b hidden={position < 15}>A</b><b hidden={position > 85}>B</b>
             <span className="lab-handle"><ArrowsOutLineHorizontal weight="bold" size={20} /></span>
             <input type="range" min="0" max="100" value={position} aria-label="Granica między próbą A i B"

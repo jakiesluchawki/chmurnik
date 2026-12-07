@@ -13,10 +13,14 @@
 .profile-primer .sounding-intro { padding: 20px; }
 .profile-primer .sounding-intro h2 { font-size: 1.8rem; }
 .profile-primer .sounding-intro p { font: 400 1rem/1.4 var(--ui); }
-[data-pages] .sounding-lab { border: none; border-radius: 22px; overflow: hidden; }
+[data-pages] .sounding-lab {
+  border: none; border-radius: 22px; overflow: hidden;
+  container: sounding / inline-size;
+  overflow-wrap: anywhere; hyphens: auto;
+}
 [data-pages] .sounding-workbench { background: #433750; }
 [data-pages] .sounding-scenarios {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 7px;
   padding: 14px; background: #433750;
 }
 [data-pages] .sounding-scenarios button {
@@ -111,8 +115,17 @@
 .profile-readout tr > :last-child { color: #fff4bb; }
 .profile-pin { width: 100%; margin-top: 9px; }
 .profile-readout p { font-size: .85rem; margin: 9px 0 0; }
-@media (min-width: 721px) and (max-width: 900px) {
-  [data-pages] .sounding-scenarios { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+[data-pages] .sounding-levels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, 50%)), 1fr));
+}
+@container sounding (width < 36rem) {
+  [data-pages] .sounding-scenarios {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 50% - 4px)), 1fr));
+  }
+}
+@container sounding (width < 45rem) {
+  [data-pages] :is(.sounding-check, .sounding-glossary, .sounding-workbench) { grid-template-columns: minmax(0, 1fr); }
+  [data-pages] .sounding-glossary > div:last-child { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 }
 @media (max-width: 720px) {
   .profile-intro { grid-template-columns: 1fr; gap: 4px; padding: 14px 14px 0; }

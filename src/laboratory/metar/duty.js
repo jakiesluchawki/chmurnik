@@ -1,5 +1,6 @@
 import { skills, scales, reportFor } from "./reports.js";
 import { editHandover, validHandover } from "./handover.js";
+import { readProgress, writeProgress } from "../progress.js";
 
 export const dutyKey = "chmurnik:stacja-metar:v1";
 const emptyPair = () => ({ value: null, token: null, helped: false });
@@ -125,19 +126,5 @@ export function restoreBook(stored) {
   return book;
 }
 
-let pending;
-export function getBook() {
-  if (pending) return pending;
-  try { return restoreBook(JSON.parse(localStorage.getItem(dutyKey))); }
-  catch { return newBook(); }
-}
-export function keepBook(book) {
-  try {
-    localStorage.setItem(dutyKey, JSON.stringify(book));
-    pending = null;
-    return true;
-  } catch {
-    pending = book;
-    return false;
-  }
-}
+export const getBook = () => readProgress(dutyKey, restoreBook);
+export const keepBook = book => writeProgress(dutyKey, book);

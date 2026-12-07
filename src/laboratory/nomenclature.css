@@ -1,0 +1,264 @@
+/* Pages: separate the searchable index from the five-part name exercise. */
+[data-pages] .encyclopedia-index {
+  container: terms / inline-size;
+  --index-gap: clamp(12px, 2.2vw, 24px);
+  --index-surface: #fff8f1;
+  overflow-wrap: anywhere;
+}
+[data-pages] .encyclopedia-index [hidden] { display: none !important; }
+[data-pages] .encyclopedia-index :is(button, summary, select) {
+  min-height: 44px;
+  max-width: 100%;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-pages] .encyclopedia-index :is(button, summary, select, a, [tabindex]):focus-visible,
+[data-pages] .encyclopedia-tools .search-field:focus-within {
+  outline: 3px solid #562ca6;
+  outline-offset: 2px;
+}
+[data-pages] .index-modes,
+[data-pages] .name-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-pages] .index-modes {
+  scroll-margin-top: 10px;
+  margin-bottom: 16px;
+  max-width: 32rem;
+  padding: 5px;
+  border-radius: 20px;
+  background: #eacddf;
+}
+[data-pages] :is(.name-steps, .index-modes) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 7rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #473c85;
+  border-radius: 15px;
+  padding: 7px;
+  font: 600 .93rem/1.2 var(--ui);
+}
+[data-pages] .index-modes button svg,
+[data-pages] .nomenclature-verdict svg { flex: none; }
+[data-pages] .name-steps button { flex-basis: auto; font-size: .84rem; border-color: #d3c8dc; }
+[data-pages] :is(.name-steps, .index-modes) button:hover { border-color: var(--blue); }
+[data-pages] :is(.name-steps, .index-modes) button[aria-pressed=true] {
+  background: var(--blue);
+  color: white;
+}
+[data-pages] .encyclopedia-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin-bottom: 6px;
+}
+[data-pages] .encyclopedia-tools :is(.search-field, select),
+[data-pages] .nomenclature-step--origin select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #a491ad;
+  border-radius: 15px;
+  min-height: 50px;
+  padding: 3px 12px;
+  background: var(--index-surface);
+  color: var(--blue);
+  font: 500 1rem/1.3 var(--ui);
+}
+[data-pages] .encyclopedia-tools .search-field input { min-width: 0; color: var(--ink); font: inherit; }
+[data-pages] .encyclopedia-tools .search-field input::placeholder { color: #625e67; opacity: 1; }
+[data-pages] .index-summary {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  min-height: 44px;
+  font-size: .9rem;
+}
+[data-pages] .index-summary .text-button { color: var(--blue); font-size: .9rem; }
+[data-pages] .index-summary p { flex-basis: 100%; margin: 0 0 8px; }
+[data-pages] .term-experiment {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  color: #fff;
+  background: var(--blue);
+  line-height: 1.3;
+  text-decoration: none;
+}
+[data-pages] .term-experiment svg { flex: none; }
+[data-pages] .term-experiment:hover { text-decoration: underline; }
+[data-pages] .term-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 33.333% - 10px)), 1fr));
+  justify-items: start;
+}
+[data-pages] .term-card {
+  min-height: 0;
+  width: min(100%, 38rem);
+  height: 100%;
+  border-radius: 20px;
+  background: var(--index-surface);
+}
+[data-pages] .term-card-main { border-radius: 20px; padding: 18px; color: var(--ink); }
+[data-pages] .term-card-main:hover { background: #fffefd; }
+[data-pages] .term-card-main :is(i, p, .card-link) { font-size: .94rem; }
+[data-pages] .term-card-main .term-kind { font-size: .74rem; margin-bottom: 8px; color: var(--blue); }
+[data-pages] .term-genera button { min-width: 44px; border-radius: 24px; font-size: 1rem; }
+[data-pages] .term-genera button:hover { background: var(--blue); color: white; }
+[data-pages] .nomenclature-workshop {
+  border-radius: 24px;
+  margin: 0 0 24px;
+  background: var(--index-surface);
+}
+[data-pages] .nomenclature-workshop__header {
+  padding: var(--index-gap);
+  display: flex;
+  flex-flow: row wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+[data-pages] .nomenclature-workshop__header > div { min-width: 0; flex: 1 1 19rem; }
+[data-pages] .nomenclature-workshop__header h3 {
+  font-size: clamp(1.55rem, 3.2vw, 2.3rem);
+  line-height: 1.05;
+  letter-spacing: -.025em;
+  margin: 6px 0;
+}
+[data-pages] .nomenclature-workshop__header p { font-size: .94rem; line-height: 1.35; }
+[data-pages] .nomenclature-presets {
+  display: block;
+  padding: 3px var(--index-gap);
+  background: #eee8ff;
+}
+[data-pages] .nomenclature-workshop summary {
+  color: var(--blue);
+  padding-block: 12px;
+  font: 600 .93rem/1.4 var(--ui);
+}
+[data-pages] .nomenclature-presets > div {
+  padding-bottom: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+[data-pages] .nomenclature-presets button { border-radius: 12px; background: var(--index-surface); padding: 9px 10px; }
+[data-pages] .nomenclature-presets strong,
+[data-pages] .nomenclature-choices strong { font-size: 1.1rem; }
+[data-pages] .nomenclature-presets small,
+[data-pages] .nomenclature-choices small,
+[data-pages] .nomenclature-evidence small,
+[data-pages] .nomenclature-empty { font-size: .85rem; }
+[data-pages] .name-steps { padding: 12px var(--index-gap); scroll-margin-top: 12px; border-bottom: 1px solid var(--line); }
+[data-pages] .nomenclature-desk { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+[data-pages] .nomenclature-builder { padding: var(--index-gap); }
+[data-pages] .nomenclature-step { padding: 0; border: 0; }
+[data-pages] .nomenclature-step legend { gap: 10px; margin-bottom: 12px; }
+[data-pages] .nomenclature-step legend > span { color: var(--blue); border-color: currentColor; line-height: 1; }
+[data-pages] .nomenclature-step legend > div { min-width: 0; }
+[data-pages] .nomenclature-genera {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, 20% - 6px)), 1fr));
+}
+[data-pages] .nomenclature-genera button {
+  min-width: 0;
+  border-radius: 13px;
+  padding: 4px 4px 10px;
+  text-align: center;
+}
+[data-pages] .nomenclature-genera img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.7;
+  object-fit: cover;
+  margin-bottom: 6px;
+  border-radius: 10px;
+}
+[data-pages] .nomenclature-genera small { font-size: .86rem; overflow: visible; text-overflow: clip; }
+[data-pages] .nomenclature-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr));
+}
+[data-pages] .nomenclature-choices button { min-width: 0; padding: 10px; border-radius: 13px; }
+[data-pages] .nomenclature-choices button.selected,
+[data-pages] .nomenclature-genera button.selected { box-shadow: inset 0 0 0 2px white, 0 0 0 2px var(--blue); color: white; }
+[data-pages] .nomenclature-evidence strong { font-size: .95rem; }
+[data-pages] .name-origin { color: var(--blue); font-size: .94rem; line-height: 1.45; }
+[data-pages] .name-credits { margin-top: 6px; font-size: .86rem; }
+[data-pages] .name-credits a { display: block; min-height: 44px; padding: 10px 0; color: var(--blue); }
+[data-pages] .name-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  gap: 10px;
+}
+[data-pages] .name-next .button { margin-left: auto; padding: 10px 15px; font-size: .94rem; line-height: 1.3; height: auto; }
+[data-pages] .name-next .text-button { font-size: .94rem; }
+[data-pages] .nomenclature-result {
+  background: #f7f0ec;
+  padding: var(--index-gap);
+  border-radius: 0 0 24px 24px;
+  top: 16px;
+}
+[data-pages] .nomenclature-result h4 {
+  font-size: clamp(1.55rem, 3.25vw, 2.5rem);
+  line-height: 1.06;
+  margin: 6px 0 10px;
+  letter-spacing: -.02em;
+}
+[data-pages] .nomenclature-verdict { align-items: start; gap: 7px; padding: 9px 0; }
+[data-pages] .nomenclature-verdict strong { margin: 0; font-size: .94rem; }
+[data-pages] .nomenclature-result.is-valid .nomenclature-verdict { color: #235e47; }
+[data-pages] .nomenclature-result.is-conflict .nomenclature-verdict { color: #a23345; }
+[data-pages] .nomenclature-result.is-needs-evidence .nomenclature-verdict { color: #73471f; }
+[data-pages] .nomenclature-conflicts { padding: 9px 8px 9px 24px; margin-top: 8px; font-size: .88rem; border-radius: 12px; }
+[data-pages] .nomenclature-verdict p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+[data-pages] .name-expand,
+[data-pages] .nomenclature-reset {
+  background: transparent;
+  padding: 6px 0;
+  border: 0;
+  color: var(--blue);
+  font: 600 .87rem/1.3 var(--ui);
+  text-align: left;
+}
+[data-pages] .name-expand { display: flex; align-items: center; gap: 8px; }
+[data-pages] .name-expand[aria-expanded=true] svg { transform: rotate(180deg); }
+[data-pages] .nomenclature-result dl { margin: 0 0 6px; }
+[data-pages] .nomenclature-result dl > div { display: flex; flex-wrap: wrap; gap: 0 1rem; justify-content: space-between; }
+[data-pages] .nomenclature-result dl :is(dt,dd) { font-size: .93rem; }
+[data-pages] .nomenclature-result dd { text-align: left; }
+[data-pages] .nomenclature-reset:disabled { color: #746d71; cursor: default; }
+[data-pages] .nomenclature-reset + .nomenclature-reset { margin-left: min(1.2rem, 6%); }
+@container terms (max-width: 54rem) {
+  [data-pages] .nomenclature-desk { grid-template-columns: minmax(0, 1fr); }
+  [data-pages] .nomenclature-result { order: -1; position: static; border: 0; padding-block: 10px 0; }
+  [data-pages] .nomenclature-builder { border-top: 1px solid var(--line); }
+}
+@container terms (max-width: 39rem) {
+  [data-pages] .encyclopedia-tools { grid-template-columns: minmax(0, 1fr); }
+  [data-pages] .nomenclature-workshop { margin-inline: -8px; border: 0; }
+  [data-pages] .nomenclature-workshop__header > div { display: contents; }
+  [data-pages] .nomenclature-workshop__header .eyebrow { display: none; }
+  [data-pages] .nomenclature-workshop__header h3 { margin: 0; flex: 1 1 12rem; }
+  [data-pages] .nomenclature-workshop__header p { order: 2; }
+  [data-pages] .index-modes button { font-size: .87rem; padding: 6px 4px; }
+  [data-pages] .nomenclature-genera { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.4rem, 50% - 4px)), 1fr)); }
+  [data-pages] .name-steps button { padding: 7px 6px; flex-basis: calc(33.333% - 5px); }
+  [data-pages] .name-steps button:nth-child(n+4) { flex-basis: calc(50% - 3px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pages] .encyclopedia-index :is(.name-steps, .index-modes, .nomenclature-choices, .nomenclature-genera) button {
+    transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s;
+  }
+}
