@@ -7,6 +7,7 @@ import { labArt } from "../art.js";
 import { reportFor, skillNames, skills, readout, references, readingParts, contrast } from "./reports.js";
 import { getBook, keepBook, dutyUpdate, dutyKey, progressBySkill, resultFor, retrySkills, score } from "./duty.js";
 import Instrument from "./Instruments.jsx";
+import ReportChoices from "./ReportChoices.jsx";
 import { usePractice } from "./usePractice.js";
 import "./station.css";
 import Detective, { DetectiveLink } from "./Detective.jsx";
@@ -31,6 +32,8 @@ function Methods({ fixed = false }) {
       {" "}Używamy metrów, węzłów i wysokości w stopach nad lotniskiem.</p>
     <p>Ćwiczysz wybrane zapisy, nie wszystkie odmiany METAR. Tarcze i widok lotniska to ilustracje,
       nie symulator widoczności ani przyrządy do lotu. Wynik nie ocenia gotowości do lotu.</p>
+    <p>Na klawiaturze przechodź między polami klawiszem Tab. Strzałki zmieniają wybór,
+      a spacja zaznacza bieżącą odpowiedź. Wynik liczy się dopiero po sprawdzeniu.</p>
     <p>Postęp jest zapisany tylko w tej przeglądarce. Nie wysyłamy wyników ani nie pobieramy danych pogodowych.</p>
     {references.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">
       {label} <ArrowUpRight aria-label="Otwiera się w nowej karcie" /></a>)}
@@ -201,11 +204,11 @@ function Round({ run, dispatch }) {
           }}><Lightbulb weight="duotone" />{hint ? "Schowaj" : "Podpowiedź"}</button>}
         </div>
         {!row && <p>Który fragment to potwierdza?</p>}
-        <div className="met-tokens" role="group" aria-label="Grupy kodu METAR">
-          {report.groups.map(token => row ?
-            <span key={token} data-correct={token === task.token} data-wrong={!row.evidence && token === row.token}>{token}</span>
-            : <button key={token} aria-pressed={draft.token === token} onClick={() => dispatch("mark", token)}>{token}</button>)}
-        </div>
+        {row ? <div className="met-tokens" role="group" aria-label="Grupy kodu METAR">
+          {report.groups.map(token => <span key={token} data-correct={token === task.token}
+            data-wrong={!row.evidence && token === row.token}>{token}</span>)}
+        </div> : <ReportChoices label="Grupy kodu METAR" codes={report.groups} selected={draft.token}
+          onChange={token => dispatch("mark", token)} />}
         {!row && <>
           <button className="lab-primary" disabled={!ready} onClick={() => dispatch("commit")}>
             {ready ? "Sprawdź parę" : draft.value === null && draft.token === null ? "Ustaw przyrząd i wskaż kod"

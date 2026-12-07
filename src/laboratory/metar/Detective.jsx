@@ -5,6 +5,7 @@ import {
   assess, caseCount, caseFor, caseIndex, caseKey, caseUpdate, getCases, keepCases,
 } from "./detective.js";
 import { usePractice } from "./usePractice.js";
+import ReportChoices from "./ReportChoices.jsx";
 import "./detective.css";
 
 const stationHref = "#/laboratorium/metar";
@@ -24,22 +25,23 @@ export function DetectiveLink({ onClick }) {
 function CaseBoard({ puzzle, draft, dispatch }) {
   const selected = puzzle.notes.find(note => note.given === draft.given);
   const panel = useRef(null);
+  const usingKeys = useRef(false);
   useLayoutEffect(() => {
-    if (selected) panel.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (selected && !usingKeys.current) {
+      panel.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   }, [draft.given]);
   return <section className="det-board" aria-label="Depesza do poprawienia">
     <p className="lab-kicker">METAR · przykład szkoleniowy</p>
-    <div className="met-tokens" role="group" aria-label="Wskaż niezgodną grupę">
-      {puzzle.groups.map(token => puzzle.notes.some(note => note.given === token)
-        ? <button key={token} aria-pressed={draft.given === token} onClick={() => dispatch("mark", token)}>{token}</button>
-        : <span className="det-print" key={token}>{token}</span>)}
-    </div>
+    <ReportChoices label="Wskaż niezgodną grupę" codes={puzzle.groups} selected={draft.given}
+      selectable={puzzle.notes.map(note => note.given)} onChange={(token, keyboard) => {
+        usingKeys.current = keyboard;
+        dispatch("mark", token);
+      }} />
     {selected && <div ref={panel} className="det-patch" key={selected.id}>
       <p role="status">Czym zastąpisz <strong>{selected.given}</strong>?</p>
-      <div className="met-tokens" role="group" aria-label="Propozycje poprawki">
-        {selected.options.map(option => <button key={option} aria-pressed={draft.replacement === option}
-          onClick={() => dispatch("replace", option)}>{option}</button>)}
-      </div>
+      <ReportChoices label="Propozycje poprawki" codes={selected.options} selected={draft.replacement}
+        onChange={option => dispatch("replace", option)} />
       <button className="lab-primary" disabled={!draft.replacement} onClick={() => dispatch("commit")}>
         Sprawdź poprawkę <ArrowRight /></button>
     </div>}

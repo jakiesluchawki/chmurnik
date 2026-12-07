@@ -102,6 +102,18 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   in Chromium and persistent WebKit, in the same suite as upgrades from
   `9530d07` and `73438a8`. A separate Pages test covered 47 offline routes
   on `73438a8` after the opt-in download.
+- Interrupted one photograph after shell installation in Chromium. A
+  focus event did not mask the error; the count stayed at 17/30 before
+  retry and reached 30/30 on retry and the next offline visit.
+- Keyboard-only route through a solo shift, three corrections and five
+  stamps: 219 tab stops before, 108 after grouping the choices, with
+  36 arrow presses to choose codes and stamps on that same route.
+  These are navigation counts, not a time or learning outcome measure.
+  Reached 7/7, 3/3 and 5/5 without pointer input in Chromium and WebKit
+  (Option-Tab for the macOS WebKit test). Checked visible focus, wrap,
+  Home/End, independent groups, reload and explicit submission. Rechecked
+  taps and six exercise states with automated accessibility scans in
+  each engine and label widths at seven sizes with up to 200% text.
 - Local preflight: 1,025 node tests passed, one packaged-app-only check
   skipped; nine lessons, 88 source URLs, root and Pages builds passed.
   No voice feature or web photo classification added. Native-only inference,

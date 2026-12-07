@@ -102,7 +102,7 @@
 @media (max-width: 365px) {
   .det-paper > div { font-size: .865rem; }
   .det-paper img { width: 64px; top: -20px; }
-  .det-station .met-tokens :is(button,span) { letter-spacing: 0; }
+  .det-station .met-tokens :is(label,span) { letter-spacing: 0; }
   .det-paper dt { font-size: .8rem; }
   .det-paper dd { font-size: .9rem; }
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, CheckCircle, EnvelopeSimple, Question, X, XCircle,
 } from "@phosphor-icons/react";
@@ -7,6 +7,7 @@ import {
   activeCards, checkStamp, deal, getStamps, keepStamps, stampKey, stampUpdate, verdicts,
 } from "./stamps.js";
 import { usePractice } from "./usePractice.js";
+import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import "./stamps.css";
 
 const stationHref = "#/laboratorium/metar";
@@ -42,18 +43,17 @@ function StampNote({ task, mark, locked }) {
 }
 
 function StampBoard({ task, draft, dispatch }) {
+  const name = useId();
   return <section className="met-board stamp-board" aria-label="Twoja odpowiedź">
     <p className="stamp-caption"><span className="lab-kicker">METAR szkoleniowy</span> Wskaż fragment.</p>
-    <div className="met-tokens" role="group" aria-label="Fragment depeszy">
-      {task.groups.map(code => <button key={code} aria-pressed={draft.token === code}
-        onClick={() => dispatch("mark", code)}>{code}</button>)}
-    </div>
+    <ReportChoices label="Fragment depeszy" codes={task.groups} selected={draft.token}
+      onChange={code => dispatch("mark", code)} />
     <p>Czy depesza potwierdza notatkę?</p>
-    <div className="stamp-options" role="group" aria-label="Pieczątka">
+    <div className="stamp-options" role="radiogroup" aria-label="Pieczątka">
       {labels.map(([mark, label]) => {
         const Icon = icons[mark];
-        return <button key={mark} aria-pressed={draft.mark === mark} data-ink={mark}
-          onClick={() => dispatch("stamp", mark)}><Icon weight="bold" />{label}</button>;
+        return <Choice key={mark} name={name} value={mark} checked={draft.mark === mark} ink={mark}
+          onChange={value => dispatch("stamp", value)}><Icon weight="bold" aria-hidden="true" />{label}</Choice>;
       })}
     </div>
     <button className="lab-primary" disabled={!draft.token || !draft.mark} onClick={() => dispatch("commit")}>

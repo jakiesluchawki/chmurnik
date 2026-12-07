@@ -33,6 +33,7 @@ const widths = [[320, 568], [390, 844], [768, 1024], [1440, 900]]
   .filter(([width]) => !values.width || Number(values.width) === width);
 assert.ok(widths.length, "Use --width 320, 390, 768 or 1440");
 const button = (p, name) => p.getByRole("button", { name, exact: true });
+const choice = (p, name) => p.getByRole("radio", { name, exact: true });
 const stored = (p, key) => p.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
 const book = p => stored(p, dutyKey);
 async function fit(p, label) {
@@ -322,7 +323,7 @@ async function guide(p) {
     await p.mouse.click(Math.round(x), Math.round(y));
     assert.equal(Number(await p.locator(".met-face input").inputValue()), index, id);
     await textZoom(p, ".met-precise, .met-reading button");
-    await button(p, token).click();
+    await choice(p, token).check();
     const reverse = id === "direction" && p.viewportSize().width === 390;
     if (reverse) {
       const opposite = value > 180 ? value - 180 : value + 180;
@@ -366,7 +367,7 @@ async function solo(p, mistakes = false) {
       await p.locator(".met-prompt button").waitFor();
       assert.equal((await book(p)).solo.draft.helped, true);
     }
-    await button(p, question.token).click();
+    await choice(p, question.token).check();
     assert.ok(await commit.isDisabled());
     async function read(value) {
       const index = scales[id].values.indexOf(value);
@@ -442,12 +443,12 @@ async function station(p, base) {
     const puzzle = caseFor(i);
     const target = i === 0 ? puzzle.notes.find(n => n.id !== puzzle.fault.id) : puzzle.fault;
     const reply = i === 2 ? target.answer : target.options.find(option => option !== target.answer);
-    await button(p, target.given).click();
+    await choice(p, target.given).check();
     if (i === 0) {
-      await button(p, reply).waitFor();
+      await choice(p, reply).waitFor();
       await p.reload();
     }
-    await button(p, reply).click();
+    await choice(p, reply).check();
     await p.locator(".det-patch .lab-primary").click();
     await p.locator(".met-result .lab-primary").waitFor();
     assert.equal(await p.locator(".met-solution strong:last-child").textContent(), puzzle.fault.answer);
@@ -467,7 +468,7 @@ async function stamps(p, base) {
   const task = p.locator(".stamp-paper p");
   const answer = p.locator(".stamp-board .lab-primary");
   const submit = p.locator(".met-result .lab-primary");
-  const choices = p.getByRole("group", { name: "Pieczątka", exact: true });
+  const choices = p.getByRole("radiogroup", { name: "Pieczątka", exact: true });
   const first = deal(0);
   for (const [i, card] of first.entries()) {
     assert.equal(await task.innerText(), card.claim);
@@ -475,19 +476,43 @@ async function stamps(p, base) {
     assert.equal(await p.getByText(card.why, { exact: true }).count(), 0);
     const mark = i === 0 ? Object.keys(verdicts).find(key => key !== card.mark) : card.mark;
     const before = (await answer.boundingBox()).y + await p.evaluate(() => scrollY);
-    const stamp = button(choices, verdicts[mark]);
+    const stamp = choice(choices, verdicts[mark]);
     if (i === 0) await stamp.press("Space");
-    else await stamp.click();
+    else await stamp.check();
     assert.equal(await answer.isDisabled(), true);
     const after = (await answer.boundingBox()).y + await p.evaluate(() => scrollY);
     assert.ok(Math.abs(before - after) < 2, "Stamping moved the controls by " + (after - before));
     if (i === 0) {
       await p.reload();
       await task.waitFor();
-      assert.equal(await stamp.getAttribute("aria-pressed"), "true");
-      await textZoom(p, ".stamp-note h1,.stamp-board button,.stamp-note p");
+      assert.ok(await stamp.isChecked());
+      await textZoom(p, ".stamp-note h1,.stamp-board button,.stamp-board label,.stamp-note p");
     }
-    await button(p, i === 1 ? card.groups[0] : card.token).click();
+    const code = choice(p, i === 1 ? card.groups[0] : card.token);
+    await code.check();
+    if (i === 0) {
+      await code.press("ArrowRight");
+      assert.ok(!await code.isChecked());
+      assert.ok(await stamp.isChecked(), "Two independent groups");
+      await p.keyboard.press("ArrowLeft");
+      assert.ok(await code.isChecked());
+      await p.keyboard.press("Home");
+      await p.keyboard.press("ArrowLeft");
+      assert.ok(await choice(p, card.groups.at(-1)).isChecked(), "Wrap within one report");
+      await p.keyboard.press("ArrowRight");
+      assert.ok(await choice(p, card.groups[0]).isChecked());
+      await p.keyboard.press("End");
+      assert.ok(await choice(p, card.groups.at(-1)).isChecked());
+      await code.press("Enter");
+      assert.ok(await code.isChecked());
+      assert.ok(await code.evaluate(el => getComputedStyle(el.parentElement).outlineStyle !== "none"));
+      const tab = values.engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      await p.keyboard.press(tab);
+      assert.ok(await stamp.evaluate(el => document.activeElement === el));
+      await p.keyboard.press(tab);
+      assert.ok(await answer.evaluate(el => document.activeElement === el));
+      assert.equal((await stored(p, stampKey)).first.entries.length, 0, "Arrow keys never commit a pair");
+    }
     await answer.click();
     await submit.waitFor();
     assert.equal(await task.innerText(), card.claim);
@@ -508,8 +533,8 @@ async function stamps(p, base) {
   for (const [i, card] of retry.entries()) {
     assert.notEqual(card.claim, first[i].claim);
     assert.equal(await task.innerText(), card.claim);
-    await button(p, card.token).click();
-    await button(choices, verdicts[card.mark]).click();
+    await choice(p, card.token).check();
+    await choice(choices, verdicts[card.mark]).check();
     await answer.click();
     await submit.click();
   }

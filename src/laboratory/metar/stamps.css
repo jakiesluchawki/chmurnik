@@ -63,7 +63,7 @@
   gap: 9px;
   margin-bottom: 5px;
 }
-.stamp-game .stamp-options button {
+.stamp-game .stamp-options label {
   min-height: 72px;
   padding: 9px 5px;
   line-height: 1.14;
@@ -80,7 +80,7 @@
   border-radius: 14px;
   background: #fff8f1;
 }
-.stamp-game .stamp-options button[aria-pressed=true] {
+.stamp-game .stamp-options label[data-checked=true] {
   background: var(--ink-pad);
   color: white;
   box-shadow: inset 0 0 0 2px #fff8f1;
@@ -106,7 +106,7 @@
   .stamp-game .met-result { margin-top: 0; }
   .stamp-game .met-layout, .stamp-game .met-board { gap: 9px; }
   .stamp-game .met-result .met-solution { font-size: 1.22rem; }
-  .stamp-game .stamp-options button { min-height: 58px; padding-block: 7px; font-size: .95rem; }
+  .stamp-game .stamp-options label { min-height: 58px; padding-block: 7px; font-size: .95rem; }
   .stamp-summary img { width: 78px; height: auto; }
 }
 @container letter (max-width: 14rem) {
@@ -114,8 +114,8 @@
 }
 @media (max-width: 380px) {
   .stamp-options { gap: 5px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
-  .stamp-game .stamp-options button { font-size: .87rem; }
-  .stamp-game .met-tokens :is(button,span) { letter-spacing: 0; padding-inline: 8px; }
+  .stamp-game .stamp-options label { font-size: .87rem; }
+  .stamp-game .met-tokens :is(label,span) { letter-spacing: 0; padding-inline: 8px; }
   .stamp-game .met-board .lab-primary { padding-inline: 12px; }
   .stamp-game .stamp-caption, .stamp-caption .lab-kicker { font-size: .88rem; }
   .stamp-game .stamp-board > p { line-height: 1.2; }
@@ -131,7 +131,7 @@
   .stamp-paper { animation: stamp-arrive .25s ease-out both; }
   .stamp-paper img[data-press=true] { animation: stamp-press .34s cubic-bezier(.36,.01,.4,.99) both; }
   .stamp-paper strong { animation: stamp-ink .22s .11s ease-out both; }
-  .stamp-options button { transition: transform .12s, background-color .18s, color .18s; }
+  .stamp-options label { transition: transform .12s, background-color .18s, color .18s; }
   @keyframes stamp-arrive {
     from { opacity: 0; transform: translateY(7px); }
   }

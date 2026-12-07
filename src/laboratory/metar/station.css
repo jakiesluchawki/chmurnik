@@ -155,7 +155,22 @@
 .met-station .met-prompt button { flex-shrink: 0; font-size: inherit; }
 .met-board > p { font-size: clamp(1.12rem, 1.55vw, 1.45rem); }
 .met-tokens { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 0 7px; }
-.met-tokens :is(button,span) {
+.met-choice { position: relative; cursor: pointer; touch-action: manipulation; }
+.met-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.met-choice:focus-within { outline: 3px solid #50238d; outline-offset: 2px; }
+@media (forced-colors: active) {
+  .met-station .met-choice[data-checked=true] { border: 3px double Highlight; text-decoration: underline; }
+  .met-choice:focus-within { outline-color: CanvasText; }
+}
+.met-tokens :is(label,span) {
   display: inline-flex;
   align-items: center;
   min-height: 46px;
@@ -170,7 +185,7 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: .025em;
 }
-.met-tokens button[aria-pressed=true], .met-tokens span[data-correct=true] { background: var(--grape); color: white; box-shadow: 0 2px var(--night); }
+.met-tokens label[data-checked=true], .met-tokens span[data-correct=true] { background: var(--grape); color: white; box-shadow: 0 2px var(--night); }
 .met-tokens span[data-wrong=true] { color: var(--rust); box-shadow: inset 0 0 0 2px; }
 .met-tip { display: flex; gap: 8px; font-size: 1rem; }
 .met-tip svg { color: var(--violet-ink); margin-top: 2px; }
@@ -223,12 +238,12 @@
 .met-history tfoot :is(th,td) { border-bottom: 0; font-weight: 600; }
 
 @media (hover: hover) {
-  .met-station .met-quiet:hover, .met-tokens button[aria-pressed=false]:hover { background: #fffaf1; border-color: var(--grape); }
+  .met-station .met-quiet:hover, .met-tokens label[data-checked=false]:hover { background: #fffaf1; border-color: var(--grape); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .met-mist { transition: opacity .32s ease; }
-  .met-tokens button { transition: color .14s, background-color .18s, transform .14s; }
-  .met-tokens button[aria-pressed=true] { transform: translateY(-2px); }
+  .met-tokens label { transition: color .14s, background-color .18s, transform .14s; }
+  .met-tokens label[data-checked=true] { transform: translateY(-2px); }
   .met-instrument, .met-result { animation: met-in .35s ease-out both; }
   .met-award { animation: met-press .53s cubic-bezier(.27,.75,.32,1.35) both; }
   @keyframes met-in { from { opacity: .6; transform: translateY(6px); } }
@@ -250,7 +265,7 @@
   .met-task h1 { font-size: clamp(2.1rem, 8.3vw, 3rem); }
   .met-board { padding: 0; border: 0; gap: 10px; }
   .met-layout { gap: 10px; }
-  .met-tokens :is(button,span) { padding: 6px 10px; min-height: 44px; font-size: 1rem; }
+  .met-tokens :is(label,span) { padding: 6px 10px; min-height: 44px; font-size: 1rem; }
 }
 @media (max-width: 555px) {
   .met-station .lab-top { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
@@ -268,7 +283,7 @@
   .met-stages { gap: 3px; }
   .met-progress { font-size: .82rem; }
   .met-station .lab-top :is(button,a) { font-size: .84rem; }
-  .met-tokens :is(button,span) { padding-inline: 8px; }
+  .met-tokens :is(label,span) { padding-inline: 8px; }
   .met-solution { padding: 14px 6px; gap: 6px; }
   .met-log summary { gap: 6px; font-size: .94rem; }
 }
@@ -280,7 +295,7 @@
   .met-layout { gap: 6px; }
   .met-board { gap: 6px; }
   .met-tokens { padding-bottom: 3px; }
-  .met-tokens :is(button,span) { padding-inline: 8px; letter-spacing: 0; }
+  .met-tokens :is(label,span) { padding-inline: 8px; letter-spacing: 0; }
   .met-board > p { font-size: .94rem; }
   .met-board .lab-primary { min-height: 44px; padding: 8px 10px; }
   .met-prompt:has(button) { margin-top: -6px; }
