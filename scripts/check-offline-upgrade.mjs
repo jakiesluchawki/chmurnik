@@ -138,8 +138,12 @@ try {
         const tx = db.transaction(name), store = tx.objectStore(name), keys = store.getAllKeys(), values = store.getAll();
         tx.oncomplete = () => resolve({ keys: keys.result, values: values.result }); tx.onerror = () => reject(tx.error);
       });
-      result.stores[name] = await Promise.all(items.values.map(async (value, i) => [items.keys[i], value instanceof Blob
-        ? { size: value.size, type: value.type, sha256: await digest(await value.arrayBuffer()) } : value]));
+      result.stores[name] = await Promise.all(items.values.map(async (value, i) => {
+        const bytes = value instanceof Blob ? await value.arrayBuffer()
+          : value?.format === "image-bytes-v1" ? value.bytes : null;
+        return [items.keys[i], bytes
+          ? { size: bytes.byteLength, type: value.type, sha256: await digest(bytes) } : value];
+      }));
     }
     db.close();
     return result;

@@ -197,8 +197,7 @@ test("collection limits abort the entire batch and concurrent saves cannot excee
   assert.equal((await store.listObservations()).length, 500);
 });
 
-test("browser backup rehydrates photographs and deleting an observation removes both stores", async () => {
-  const { store } = await fixture();
+function installFileReader() {
   globalThis.FileReader = class {
     readAsDataURL(blob) {
       blob
@@ -210,6 +209,11 @@ test("browser backup rehydrates photographs and deleting an observation removes 
         .catch((error) => this.onerror(error));
     }
   };
+}
+
+test("browser backup rehydrates photographs and deleting an observation removes both stores", async () => {
+  const { store } = await fixture();
+  installFileReader();
   await store.saveObservation(entry);
   const exported = await store.exportObservations();
   const restored = parseObservationBackup(await exported.parts[0].text());
@@ -219,4 +223,94 @@ test("browser backup rehydrates photographs and deleting an observation removes 
   await store.deleteObservation(entry.id);
   assert.deepEqual(await store.listObservations(), []);
   assert.equal(await databaseValue("photos", "one"), undefined);
+});
+
+function blockPhotoBlobs(t, onBytes = () => {}) {
+  const original = IDBObjectStore.prototype.put;
+  let failed = 0;
+  t.mock.method(IDBObjectStore.prototype, "put", function (value, key) {
+    if (this.name === "photos") {
+      if (value instanceof Blob) {
+        failed++;
+        throw new DOMException("Error preparing Blob/File data to be stored in object store", "UnknownError");
+      }
+      onBytes(value, key);
+    }
+    return original.call(this, value, key);
+  });
+  return () => failed;
+}
+
+test("ephemeral WebKit can mix old Blob photos with new byte records, back up and restore", async (t) => {
+  const { store } = await fixture();
+  installFileReader();
+  await store.saveObservation(entry);
+  const failures = blockPhotoBlobs(t);
+  const second = { ...entry, id: "two", photo: "data:image/webp;base64,bmV3" };
+  await store.saveObservation(second);
+  await store.importObservations([second, { ...entry, id: "three" }]);
+  assert.equal(failures(), 1);
+  assert.ok(await databaseValue("photos", "one") instanceof Blob);
+  const stored = await databaseValue("photos", "two");
+  assert.equal(stored.format, "image-bytes-v1");
+  assert.equal(stored.type, "image/webp");
+  assert.equal(Buffer.from(stored.bytes).toString(), "new");
+  const saved = (await store.listObservations()).find((value) => value.id === "two");
+  assert.equal(saved.photo, undefined);
+  await store.saveObservation({ ...saved, favorite: true });
+  const preview = await store.observationPhoto(saved);
+  assert.equal(await (await fetch(preview.url)).text(), "new");
+  preview.release();
+  const backup = await store.exportObservations();
+  const entries = parseObservationBackup(await backup.parts[0].text());
+  assert.equal(entries.length, 3);
+  assert.equal(entries.find((value) => value.id === "two").photo, second.photo);
+  assert.equal(entries.find((value) => value.id === "one").photo, photo);
+  await store.deleteObservation("two");
+  assert.equal(await databaseValue("photos", "two"), undefined);
+  await store.importObservations(entries);
+  assert.equal((await databaseValue("entries", "two")).favorite, true);
+  assert.deepEqual(await databaseValue("photos", "two"), stored);
+});
+
+test("retry after Blob failure rolls back both stores if the byte write exceeds quota", async (t) => {
+  const { store } = await fixture();
+  await store.saveObservation(entry);
+  const failures = blockPhotoBlobs(t, () => {
+    throw new DOMException("Quota exceeded", "QuotaExceededError");
+  });
+  await assert.rejects(store.saveObservation({
+    ...entry, photo: "data:image/jpeg;base64,bmV3", favorite: true,
+  }), { name: "QuotaExceededError" });
+  assert.equal(failures(), 1);
+  assert.equal((await databaseValue("entries", "one")).favorite, false);
+  assert.equal(await (await databaseValue("photos", "one")).text(), "hello");
+});
+
+test("migration retries the complete batch once without changing the old recovery copy", async (t) => {
+  const legacy = JSON.stringify([entry, { ...entry, id: "two" }]);
+  const { store, values } = await fixture(legacy);
+  const failures = blockPhotoBlobs(t);
+  assert.equal((await store.listObservations()).length, 2);
+  assert.equal(failures(), 1);
+  assert.equal((await databaseValue("photos", "one")).format, "image-bytes-v1");
+  assert.equal((await databaseValue("photos", "two")).format, "image-bytes-v1");
+  assert.equal(await databaseValue("meta", "legacyMigrated"), true);
+  assert.equal(values.get("cloud-recognition:journal"), legacy);
+});
+
+test("unknown errors unrelated to Blob serialization are not retried", async (t) => {
+  const { store } = await fixture();
+  const original = IDBObjectStore.prototype.put;
+  let attempts = 0;
+  t.mock.method(IDBObjectStore.prototype, "put", function (value, key) {
+    if (this.name === "photos") {
+      attempts++;
+      throw new DOMException("Internal database error", "UnknownError");
+    }
+    return original.call(this, value, key);
+  });
+  await assert.rejects(store.saveObservation(entry), { name: "UnknownError" });
+  assert.equal(attempts, 1);
+  assert.deepEqual(await store.listObservations(), []);
 });

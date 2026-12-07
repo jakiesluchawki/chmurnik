@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { loadJournalForMigration } from "./storage.js";
-import { compactObservationPhoto } from "./journal.js";
+import { compactObservationPhoto, MAX_JOURNAL_PHOTO_LENGTH } from "./journal.js";
 import {
   MAX_OBSERVATIONS,
   normalizeObservation,
@@ -61,10 +61,14 @@ function requestValue(request) {
 
 function complete(transaction) {
   return new Promise((resolve, reject) => {
+    let requestError;
     transaction.oncomplete = resolve;
-    transaction.onerror = () => reject(transaction.error);
+    // WebKit exposes the failed request's error before transaction.error is set.
+    transaction.onerror = (event) => {
+      requestError ??= event.target?.error;
+    };
     transaction.onabort = () =>
-      reject(transaction.error || new Error("Zapis przerwany."));
+      reject(requestError || transaction.error || new Error("Zapis przerwany."));
   });
 }
 
@@ -87,16 +91,50 @@ async function writeTransaction(stores, work) {
   }
 }
 
-function photoBlob(dataUrl) {
+function encodePhoto(dataUrl, asBytes = false) {
   const [header, base64] = dataUrl.split(",");
   const bytes = Uint8Array.from(atob(base64), (character) =>
     character.charCodeAt(0),
   );
-  return new Blob([bytes], { type: header.slice(5, header.indexOf(";")) });
+  const type = header.slice(5, header.indexOf(";")).toLowerCase();
+  return asBytes
+    ? { format: "image-bytes-v1", type, bytes: bytes.buffer }
+    : new Blob([bytes], { type });
+}
+
+async function readPhoto(db, id) {
+  const value = await requestValue(
+    db.transaction("photos").objectStore("photos").get(id),
+  );
+  if (value == null || value instanceof Blob) return value;
+  if (
+    value.format !== "image-bytes-v1" ||
+    !(value.bytes instanceof ArrayBuffer) ||
+    !value.bytes.byteLength || value.bytes.byteLength > MAX_JOURNAL_PHOTO_LENGTH ||
+    !["image/jpeg", "image/png", "image/webp"].includes(value.type)
+  ) throw new Error("Nieprawidłowy zapis zdjęcia.");
+  return new Blob([value.bytes], { type: value.type });
+}
+
+let needsPhotoBytes = false;
+async function writeWithPhotos(stores, work) {
+  const attempt = (asBytes) =>
+    writeTransaction(stores, (tx) => work(tx, (photo) => encodePhoto(photo, asBytes)));
+  const asBytes = needsPhotoBytes;
+  try {
+    await attempt(asBytes);
+  } catch (error) {
+    // Some ephemeral WebKit stores cannot serialize Blobs. Only retry after
+    // the entire transaction has rolled back, never on a quota/permission error.
+    if (asBytes || error?.name !== "UnknownError" || !/\bBlob\b/i.test(error.message))
+      throw error;
+    await attempt(true);
+    needsPhotoBytes = true;
+  }
 }
 
 async function webMerge(entries, migrated = false) {
-  await writeTransaction(["entries", "photos", "meta"], async (tx) => {
+  await writeWithPhotos(["entries", "photos", "meta"], async (tx, encode) => {
     const store = tx.objectStore("entries");
     const known = new Set(await requestValue(store.getAllKeys()));
     for (const entry of entries) {
@@ -105,7 +143,7 @@ async function webMerge(entries, migrated = false) {
         throw new Error("Kolekcja może zawierać maksymalnie 500 obserwacji.");
       const { photo, ...metadata } = entry;
       store.put({ ...metadata, hasPhoto: Boolean(photo) });
-      if (photo) tx.objectStore("photos").put(photoBlob(photo), entry.id);
+      if (photo) tx.objectStore("photos").put(encode(photo), entry.id);
       known.add(entry.id);
     }
     if (migrated) tx.objectStore("meta").put(true, "legacyMigrated");
@@ -192,7 +230,7 @@ export async function saveObservation(entry, capturedPhoto = null) {
       ...await nativeObservationPhoto(capturedPhoto),
     });
   } else {
-    await writeTransaction(["entries", "photos"], async (tx) => {
+    await writeWithPhotos(["entries", "photos"], async (tx, encode) => {
       const store = tx.objectStore("entries");
       const existing = await requestValue(store.get(normalized.id));
       const count = await requestValue(store.count());
@@ -203,7 +241,7 @@ export async function saveObservation(entry, capturedPhoto = null) {
         ...metadata,
         hasPhoto: Boolean(photo) || Boolean(existing?.hasPhoto),
       });
-      if (photo) tx.objectStore("photos").put(photoBlob(photo), normalized.id);
+      if (photo) tx.objectStore("photos").put(encode(photo), normalized.id);
     });
     navigator.storage?.persist?.().catch(() => {});
   }
@@ -229,12 +267,7 @@ export async function observationPhoto(entry) {
   if (!entry.hasPhoto) return null;
   if (isIOS())
     return { url: Capacitor.convertFileSrc(entry.photoURI), release() {} };
-  const blob = await requestValue(
-    (await openDatabase())
-      .transaction("photos")
-      .objectStore("photos")
-      .get(entry.id),
-  );
+  const blob = await readPhoto(await openDatabase(), entry.id);
   if (!blob) throw new Error("Brakuje pliku zdjęcia.");
   const url = URL.createObjectURL(blob);
   return { url, release: () => URL.revokeObjectURL(url) };
@@ -269,11 +302,7 @@ export async function exportObservations() {
   let size = 0;
   const db = await openDatabase();
   for (const entry of entries) {
-    const blob = entry.hasPhoto
-      ? await requestValue(
-          db.transaction("photos").objectStore("photos").get(entry.id),
-        )
-      : null;
+    const blob = entry.hasPhoto ? await readPhoto(db, entry.id) : null;
     if (entry.hasPhoto && !blob)
       throw new Error("Kopia niekompletna: brakuje zdjęcia.");
     const full = normalizeObservation({
@@ -304,7 +333,7 @@ export async function exportObservations() {
 
 export async function sharePostcard(dataUrl) {
   if (isIOS()) return Vault.shareCard({ dataUrl });
-  const blob = photoBlob(dataUrl);
+  const blob = encodePhoto(dataUrl);
   const file = new File([blob], "chmurnik-obserwacja.jpg", {
     type: "image/jpeg",
   });
