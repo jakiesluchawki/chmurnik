@@ -12,6 +12,19 @@ const workshopDirectory = fileURLToPath(new URL("./build/weather-bundle/", impor
 const workshopPrefix = "pogoda-preview/";
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
+// Vite otherwise emits every URL in the eager art glob before tree-shaking the Pages routes.
+function pagesIllustrations() {
+  const entry = fileURLToPath(new URL("./src/laboratory/art.js", import.meta.url));
+  let enabled = false;
+  return {
+    name: "chmurnik-pages-illustrations",
+    configResolved(config) { enabled = config.base === "/chmurnik/"; },
+    load(id) {
+      if (!enabled && id === entry) return "export const labArt = () => undefined;";
+    },
+  };
+}
+
 export async function workshopBundleFiles(directory) {
   const files = [];
   async function visit(relative = "") {
@@ -87,7 +100,7 @@ export function completeOfflineManifest() {
     name: "chmurnik-offline-manifest",
     async writeBundle(options, bundle) {
       const runtimeAssets = Object.keys(bundle)
-        .filter((file) => /\.(?:js|css)$/.test(file) || file.startsWith(workshopPrefix))
+        .filter((file) => /\.(?:js|css)$/.test(file) || /^assets\/lab-[\w-]+\.webp$/.test(file) || file.startsWith(workshopPrefix))
         .sort();
       const directory = options.dir || "dist";
       const workerPath = resolve(directory, "service-worker.js");
@@ -160,5 +173,5 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), publicInformationPages(), bundledWorkshops(), completeOfflineManifest()],
+  plugins: [react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops(), completeOfflineManifest()],
 });

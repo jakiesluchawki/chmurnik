@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { windCaveats, hazardCards, soundingReadingSteps } from "../src/data/layers-copy.js";
 import { soundingScenarios, soundingGlossary } from "../src/data/soundings.js";
-import { soundingSummary } from "../src/lib/sounding.js";
+import { profileIndexAtY, soundingPoint, soundingSummary } from "../src/lib/sounding.js";
 import { loadJsx } from "./helpers/load-jsx.mjs";
 
 const { WindPanel, HazardsPanel, SoundingPanel, SoundingDiagram } = await loadJsx(
@@ -43,6 +43,25 @@ test("the sounding lesson retains its worked cases, plain-language controls and 
   assert.match(markup, /Nie są pomiarami ani prognozą bieżącej pogody/);
   assert.match(markup, /Unoszona porcja powietrza/);
   assert.match(markup, /nie pomiar jej granic/);
+});
+
+test("the pressure probe selects a real sounding sample on the same log scale as the plotted line", () => {
+  for (const { profile } of soundingScenarios) {
+    for (const layout of [undefined, { left: 62, top: 30, width: 548, height: 540 }]) {
+      const y = profile.map(level => soundingPoint(level.temperature, level.pressure, layout).y);
+      y.forEach((value, i) => {
+        assert.equal(profileIndexAtY(profile, value, layout), i);
+        if (i === 0) return;
+        const halfway = (value + y[i - 1]) / 2;
+        assert.equal(profileIndexAtY(profile, halfway - 0.1, layout), i);
+        assert.equal(profileIndexAtY(profile, halfway + 0.1, layout), i - 1);
+      });
+      assert.equal(profileIndexAtY(profile, y.at(-1) - 100, layout), profile.length - 1);
+      assert.equal(profileIndexAtY(profile, y[0] + 100, layout), 0);
+    }
+    assert.equal(profileIndexAtY(profile, NaN), null);
+  }
+  assert.equal(profileIndexAtY([], 300), null);
 });
 
 test("positive buoyancy at the top is unresolved EL, not an invented equilibrium marker", () => {

@@ -58,6 +58,21 @@ export function soundingPath(profile, field, layout) {
     .join(" ");
 }
 
+// Pressure spacing on Skew-T is logarithmic. Select a real sample, not a
+// linearly interpolated pressure or an equally spaced array index.
+export function profileIndexAtY(profile, y, layout) {
+  let best = null;
+  let distance = Infinity;
+  profile.forEach(({ pressure }, index) => {
+    const gap = Math.abs(soundingPoint(0, pressure, layout).y - y);
+    if (gap < distance) {
+      best = index;
+      distance = gap;
+    }
+  });
+  return best;
+}
+
 export function dewpointSpread(level) {
   return level.temperature - level.dewpoint;
 }

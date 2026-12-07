@@ -1,0 +1,433 @@
+// Run after npm run build:pages. No real profile, weather data or permissions are used.
+import assert from "node:assert/strict";
+import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
+import { preview } from "vite";
+import { trials } from "../src/laboratory/trials.js";
+import { sessionKey } from "../src/laboratory/session.js";
+import { caseFor } from "../src/laboratory/metar/detective.js";
+import { dutyKey, score } from "../src/laboratory/metar/duty.js";
+import { handoverFor } from "../src/laboratory/metar/handover.js";
+import { angle, positionFor } from "../src/laboratory/metar/geometry.js";
+import { reportFor, readingParts, scales, skills } from "../src/laboratory/metar/reports.js";
+import { soundingScenarios } from "../src/data/soundings.js";
+import { soundingPoint } from "../src/lib/sounding.js";
+import { clouds } from "../src/data/clouds.js";
+import { selectDailyPractice } from "../src/lib/daily-cloud.js";
+
+const { values } = parseArgs({ options: {
+  "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
+  url: { type: "string" }, width: { type: "string" },
+} });
+const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
+assert.ok(["chromium", "webkit", "firefox"].includes(values.engine));
+const widths = [[320, 568], [390, 844], [768, 1024], [1440, 900]]
+  .filter(([width]) => !values.width || Number(values.width) === width);
+assert.ok(widths.length, "Use --width 320, 390, 768 or 1440");
+const button = (p, name) => p.getByRole("button", { name, exact: true });
+const stored = (p, key) => p.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+const book = p => stored(p, dutyKey);
+async function fit(p, label) {
+  const gap = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(gap <= 1, label + ": overflow by " + gap + "px");
+  assert.equal(await p.locator(".onboarding-modal").count(), 0, "Never block a deep link");
+}
+async function probe(p, base) {
+  await p.goto(base + "#/layers/sounding");
+  const diagram = p.locator(".profile-viewport > svg");
+  const pin = p.locator(".profile-pin");
+  const select = p.locator(".profile-step select");
+  const table = p.locator(".profile-readout table");
+  for (const [index, { profile }] of soundingScenarios.entries()) {
+    await p.locator(".sounding-scenarios button").nth(index).click();
+    assert.equal(await select.inputValue(), "0");
+    assert.equal(await table.locator("thead th").count(), 2);
+    if (profile[0].parcel === null) assert.match(await table.innerText(), /brak/);
+    await pin.click();
+    await table.locator("thead th").nth(2).waitFor();
+    await diagram.evaluate(svg => window.scrollBy({ top: svg.getBoundingClientRect().top - 42, behavior: "instant" }));
+    const point = (x, y) => diagram.evaluate((svg, coords) => {
+      const cursor = new DOMPoint(...coords).matrixTransform(svg.getScreenCTM());
+      return [cursor.x, cursor.y];
+    }, [x, y]);
+    for (const [i, level] of profile.entries()) {
+      const { y } = soundingPoint(0, level.pressure, { top: 30, height: 540 });
+      const coords = await point(180, Math.min(566, Math.max(34, y)));
+      if (p.viewportSize().width < 800) await p.touchscreen.tap(...coords);
+      else await p.mouse.click(...coords);
+      await p.waitForFunction(value => document.querySelector(".profile-step select").value === value, String(i));
+      assert.equal(await table.locator("thead th").nth(1).innerText(), "A · 1000 hPa");
+      assert.equal(await table.locator("thead th").last().innerText(), "B · " + level.pressure + " hPa");
+    }
+    await fit(p, "profile " + index);
+    if (index === 0) {
+      await button(p, "Powiększ wykres").click();
+      const port = p.locator(".profile-viewport[data-zoomed=true]");
+      await port.waitFor();
+      await p.waitForFunction(() => {
+        const el = document.querySelector(".profile-viewport");
+        return el.scrollWidth >= 838 && el.scrollWidth > el.clientWidth;
+      });
+      await port.evaluate(el => {
+        el.scrollLeft = el.scrollWidth;
+        window.scrollBy({ top: el.getBoundingClientRect().top - 40, behavior: "instant" });
+      });
+      const { y } = soundingPoint(0, 300, { top: 30, height: 540 });
+      await p.mouse.click(...await point(586, y));
+      await table.getByText("B · 300 hPa", { exact: true }).waitFor();
+      await button(p, "Dopasuj wykres").click();
+      await port.waitFor({ state: "detached" });
+      await fit(p, "zoomed profile");
+    }
+  }
+}
+
+async function experiments(p, base) {
+  await p.goto(base + "#/laboratorium");
+  await p.locator(".lab-card").first().waitFor();
+  assert.equal(await p.locator(".lab-card").count(), 4);
+  for (const [id, sets] of Object.entries(trials)) {
+    await p.locator('.lab-card[href$="/' + id + '"]').click();
+    await p.locator(".lab-station").waitFor();
+    const pause = button(p, "Wstrzymaj ruch");
+    if (await pause.count()) {
+      await pause.click();
+      await button(p, "Wznów ruch").waitFor();
+    }
+    for (const mode of ["guide", "test"]) {
+      for (const [index, task] of sets[mode].entries()) {
+        const grid = p.locator(".lab-" + mode);
+        await grid.locator(".lab-responses button").first().waitFor();
+        await fit(p, id + " " + mode);
+        if (mode === "test") {
+          assert.equal(await p.locator(".lab-reference, .lab-notes, .lab-board, .lab-feedback").count(), 0);
+          assert.ok(!(await grid.textContent()).includes(task.why));
+        }
+        await button(grid, task.answers[task.correct]).click();
+        if (mode === "guide") {
+          await button(p, task.action).waitFor();
+          assert.ok(await button(p, "Przejdź do wniosku").isDisabled());
+          await button(p, task.action).click();
+          await button(p, "Przejdź do wniosku").click();
+        } else if (index === 0) {
+          await p.reload();
+        }
+        const reason = button(grid, task.reasons[task.reason]);
+        await reason.waitFor();
+        assert.equal(await p.locator(".lab-feedback").count(), 0);
+        await reason.click();
+        await grid.locator(".lab-feedback").waitFor();
+        assert.equal(await grid.locator(".lab-check[data-correct=true]").count(), 2);
+        if (mode === "guide" || index === 0) await grid.locator(".lab-feedback .lab-primary").click();
+      }
+    }
+    await button(p, "Swobodnie").click();
+    await button(p, "Zapisz A").click();
+    assert.equal(await button(p, "Zapisz B").getAttribute("aria-disabled"), "true");
+    if (id === "virga") await p.locator("#lab-life").press("End");
+    else await button(p, { tecza: "Oba łuki", opad: "Długo na mrozie", halo: "Kropelki wody" }[id]).click();
+    await button(p, "Zapisz B").click();
+    const wipe = p.locator(".lab-divider input");
+    await wipe.press("End");
+    assert.equal(await wipe.inputValue(), "100");
+    await p.reload();
+    await wipe.waitFor();
+    await button(p, "Przywróć A").click();
+    await button(p, "Zapisano A").waitFor();
+    const state = await stored(p, sessionKey(id));
+    assert.deepEqual(state.free, state.samples[0]);
+    assert.notDeepEqual(state.samples[0], state.samples[1]);
+    if (id === "tecza" || id === "halo") {
+      if (id === "halo") await button(p, "Kropelki wody").click();
+      const scene = p.locator(".lab-board .lab-canvas");
+      await scene.scrollIntoViewIfNeeded();
+      const box = await scene.boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(box.x + box.width * .61, box.y + box.height * .61);
+      const remove = button(p, id === "tecza" ? "Bez kropli" : "Czyste niebo");
+      await remove.press("Space");
+      assert.equal(await remove.getAttribute("aria-pressed"), "true");
+      await p.mouse.up();
+      assert.equal(await scene.getAttribute("data-drag"), null);
+      assert.deepEqual((await stored(p, sessionKey(id))).samples, state.samples);
+    }
+    await fit(p, id + " comparison");
+    await p.locator(".lab-top a").first().click();
+  }
+}
+
+async function finishPair(p, expected) {
+  await p.locator(".met-board .lab-primary").click();
+  await p.locator(".met-result").waitFor();
+  assert.equal(await p.locator(".met-result").getAttribute("data-ok"), String(expected));
+}
+async function handover(p, miss) {
+  const before = await book(p);
+  const { answer } = handoverFor(before[before.active].number);
+  await p.locator(".hand-start").click();
+  const submit = p.locator(".hand-play .lab-primary");
+  await submit.waitFor();
+  assert.ok(await submit.isDisabled());
+  assert.equal(await p.locator(".hand-evidence, .hand-scene, .hand-reports [data-active=true]").count(), 0);
+  const field = (i, pick) => p.locator(".hand-field").nth(i).locator("button").nth(pick);
+  await field(0, answer.visibility).click();
+  assert.ok(await submit.isDisabled());
+  await fit(p, "handover");
+  await p.reload();
+  assert.equal(await field(0, answer.visibility).getAttribute("aria-pressed"), "true");
+  await field(1, (answer.sky + Number(miss)) % 3).click();
+  await submit.click();
+  await p.locator(".hand-scene").waitFor();
+  assert.equal(await p.locator(".hand-evidence[data-ok=true]").count(), miss ? 1 : 2);
+  assert.equal(await p.locator(".hand-reports [data-active=true]").count(), 4);
+  await p.locator(".hand-switch button").last().click();
+  assert.match(await p.locator(".hand-replay figcaption strong").innerText(), /^B /);
+  await fit(p, "handover replay");
+  await p.locator(".hand-verdict .lab-primary").click();
+  assert.match(await p.locator(".hand-start").innerText(), miss ? /1\/2/ : /2\/2/);
+  await p.locator(".hand-start").click();
+  await p.locator(".hand-scene").waitFor();
+  assert.equal(await p.locator(".hand-field").count(), 0);
+  await button(p, "Wynik dyżuru").click();
+  await p.locator(".met-summary").waitFor();
+  const after = await book(p);
+  delete after[after.active].handover;
+  assert.deepEqual(after, before);
+}
+async function guide(p) {
+  await p.locator(".met-welcome button").first().click();
+  const report = reportFor(0);
+  for (const id of skills) {
+    const { token, value } = report.question[id];
+    const index = scales[id].values.indexOf(value);
+    const radians = angle(id, index) * Math.PI / 180;
+    const position = scales[id].vertical || id === "visibility" ? positionFor(id, index)
+      : [100 + 77 * Math.sin(radians), 100 - 77 * Math.cos(radians)];
+    const svg = p.locator(".met-" + id + " .met-face > svg");
+    await svg.waitFor();
+    await svg.scrollIntoViewIfNeeded();
+    const [x, y] = await svg.evaluate((el, coords) => {
+      const cursor = new DOMPoint(...coords).matrixTransform(el.getScreenCTM());
+      return [cursor.x, cursor.y];
+    }, position);
+    // WebKit truncates synthetic mouse coordinates. The smallest sky scale
+    // has just over one CSS pixel per tick, so target the nearest pixel.
+    await p.mouse.click(Math.round(x), Math.round(y));
+    assert.equal(Number(await p.locator(".met-face input").inputValue()), index, id);
+    await button(p, token).click();
+    await finishPair(p, true);
+    await fit(p, "guided " + id);
+    await p.locator(".met-result .lab-primary").click();
+  }
+  await p.locator(".met-summary").waitFor();
+  assert.equal(await p.locator(".met-award").count(), 0, "No badge for assisted work");
+  await handover(p, true);
+  await button(p, "Nowy samodzielny dyżur").click();
+}
+
+async function solo(p, mistakes = false) {
+  await p.locator(".met-round").waitFor();
+  const run = (await book(p)).solo;
+  const report = reportFor(run.number);
+  for (const id of run.order) {
+    const wrong = mistakes && id === "speed";
+    const hint = mistakes && id === "temperature";
+    const question = report.question[id];
+    await p.locator(".met-" + id + " .met-face").waitFor();
+    const commit = p.locator(".met-board .lab-primary");
+    assert.ok(await commit.isDisabled());
+    assert.equal(await p.locator(".met-tip, .met-solution").count(), 0);
+    if (hint) {
+      await button(p, "Podpowiedź").click();
+      await p.locator(".met-tip").waitFor();
+      await p.reload();
+      await p.locator(".met-prompt button").waitFor();
+      assert.equal((await book(p)).solo.draft.helped, true);
+    }
+    await button(p, question.token).click();
+    assert.ok(await commit.isDisabled());
+    async function read(value) {
+      const index = scales[id].values.indexOf(value);
+      const slider = p.locator(".met-face input");
+      if (mistakes && p.viewportSize().width === 390) {
+        const first = index < scales[id].values.length / 2;
+        await slider.press(first ? "Home" : "End");
+        const steps = Math.abs(index - Number(await slider.inputValue()));
+        for (let i = 0; i < steps; i++) await slider.press(first ? "ArrowRight" : "ArrowLeft");
+      } else if (p.viewportSize().width === 320 || !mistakes) {
+        await p.locator(".met-precise select").selectOption(String(index));
+      } else await slider.fill(String(index));
+      assert.equal(Number(await slider.inputValue()), index);
+      assert.equal(Number(await p.locator(".met-precise select").inputValue()), index);
+    }
+    await read(wrong ? report.decoded.wind.speed : question.value);
+    await finishPair(p, !wrong);
+    assert.equal(await p.locator(".met-solution mark").textContent(), readingParts(id, question)[1]);
+    if (wrong) {
+      assert.match(await p.locator(".met-contrast").innerText(), /średnia/);
+      const saved = await book(p);
+      await button(p, "Popraw odczyt na przyrządzie").click();
+      await read(question.value);
+      await p.locator(".met-repair [data-correct=true]").waitFor();
+      assert.deepEqual(await book(p), saved);
+      await p.reload();
+      await p.locator(".met-result").waitFor();
+      assert.deepEqual(await book(p), saved);
+    }
+    await fit(p, "solo " + id);
+    await p.locator(".met-result .lab-primary").click();
+  }
+  await p.locator(".met-summary").waitFor();
+  await fit(p, "station summary");
+  return (await book(p)).solo;
+}
+
+async function station(p, base) {
+  await p.goto(base + "#/laboratorium/metar");
+  await guide(p);
+  const original = await solo(p, true);
+  assert.equal(score(original), 5);
+  await button(p, "Powtórz na nowej depeszy (2)").click();
+  const retry = await solo(p);
+  assert.deepEqual(retry.order, ["speed", "temperature"]);
+  assert.notEqual(retry.number, original.number);
+  assert.equal(score(retry), 2);
+  assert.equal((await book(p)).best, 5);
+  assert.equal(await p.locator(".hand-start").count(), 0);
+  assert.equal(await p.locator(".met-award").count(), 0);
+  await button(p, "Nowy samodzielny dyżur").click();
+  const complete = await solo(p);
+  assert.equal(score(complete), 7);
+  await p.locator(".met-award").waitFor();
+  assert.deepEqual((await book(p)).first, original);
+  assert.equal((await book(p)).best, 7);
+  await handover(p, false);
+  await button(p, "Wróć na stację").click();
+  await p.locator(".met-history summary").click();
+  assert.equal(await p.locator(".met-history tbody tr").count(), 7);
+  assert.equal(await p.locator(".met-history td[data-correct=false]").count(), 2);
+  assert.deepEqual(await p.locator(".met-history tfoot td").allTextContents(), ["5/7", "7/7"]);
+  await fit(p, "shift comparison");
+  const finishedBook = await book(p);
+  await p.reload();
+  await button(p, "Karta dyżuru i dogrywka").click();
+  await p.locator(".met-award").waitFor();
+  assert.deepEqual((await book(p)).solo, finishedBook.solo);
+  assert.match(await p.locator(".hand-start").innerText(), /2\/2/);
+  await p.locator(".det-invite").click();
+  await p.locator(".det-board").waitFor();
+  for (let i = 0; i < 3; i++) {
+    const puzzle = caseFor(i);
+    const target = i === 0 ? puzzle.notes.find(n => n.id !== puzzle.fault.id) : puzzle.fault;
+    const reply = i === 2 ? target.answer : target.options.find(option => option !== target.answer);
+    await button(p, target.given).click();
+    if (i === 0) {
+      await button(p, reply).waitFor();
+      await p.reload();
+    }
+    await button(p, reply).click();
+    await p.locator(".det-patch .lab-primary").click();
+    await p.locator(".met-result .lab-primary").waitFor();
+    assert.equal(await p.locator(".met-solution strong:last-child").textContent(), puzzle.fault.answer);
+    await fit(p, "detective " + i);
+    await p.locator(".met-result .lab-primary").click();
+  }
+  const scores = await p.locator(".det-score").innerText();
+  assert.match(scores, /2\s*\/\s*3/);
+  assert.match(scores, /1\s*\/\s*3/);
+  await p.locator(".met-summary .lab-primary").click();
+  assert.equal(await p.locator(".det-paper > div").innerText(), "Notatka ze stacji " + caseFor(3).station);
+}
+
+async function workshop(p, base) {
+  await p.goto(base + "pogoda-preview/index.html#pracownia");
+  await p.locator(".learning-catalog-nav select").selectOption({ label: "Odczytaj (4)" });
+  await p.locator('.learning-tile[href$="#metar"]').click();
+  await button(p, "Swobodnie").click();
+  await button(p, "Zapisz A").click();
+  await button(p, "TAF · prognoza").click();
+  await button(p, "Zapisz B").click();
+  await button(p, "Odtwórz A").click();
+  await button(p, "Zapisano A").waitFor();
+  await fit(p, "METAR workshop");
+  await p.goto(base + "pogoda-preview/index.html?from=wiatr#bryza");
+  await button(p, "Swobodnie").click();
+  await button(p, "Zapisz A").click();
+  await button(p, "Zwiększ: Kontrast nagrzewania").click();
+  await button(p, "Zapisz B").click();
+  await button(p, "Z przewodnikiem").click();
+  await button(p, "Swobodnie").click();
+  await p.locator(".foundation-comparison-inputs").waitFor();
+  await button(p, "Odtwórz B").click();
+  await button(p, "Zapisano B").waitFor();
+  await fit(p, "sea breeze workshop");
+}
+
+async function calendar(p, base) {
+  // Only the disposable Playwright page uses a test clock.
+  await p.clock.install({ time: new Date("2026-12-07T22:59:48Z") });
+  await p.goto(base + "#/home");
+  await button(p, "Pomiń").first().click();
+  const day = p.locator(".daily-sky");
+  const photo = day.locator(".lab-photo-pick");
+  const seen = new Set();
+  await day.locator(".lab-photo-pick:enabled").waitFor();
+  for (let i = 0; i <= 30; i++) {
+    const expected = selectDailyPractice(clouds, new Date(2026, 11, 7 + i, 12));
+    if (i) {
+      const previous = await photo.locator("img").getAttribute("src");
+      await p.clock.fastForward(i === 1 ? 15_000 : 86_400_000);
+      await p.waitForFunction(old => {
+        const img = document.querySelector(".daily-sky .lab-photo-pick:enabled img");
+        return img && img.naturalWidth && img.getAttribute("src") !== old;
+      }, previous);
+    }
+    const path = await photo.locator("img").getAttribute("src");
+    assert.ok(path.endsWith(expected.image.src.split("/").at(-1)));
+    if (i < 30) seen.add(path);
+    assert.equal(await day.locator(".text-button, .atlas-detail, .lab-photo-mark, .photo-loupe-glass, .daily-credit").count(), 0);
+    const concealed = (await day.ariaSnapshot()).toLowerCase();
+    for (const cloud of clouds) assert.ok(!concealed.includes(cloud.name.toLowerCase()));
+    await photo.tap();
+    await day.locator(".lab-photo-mark").waitFor();
+    await button(day, "Odsłoń odpowiedź").tap();
+    assert.equal(await day.locator(".daily-sky__answer h3").innerText(), expected.cloud.name);
+  }
+  assert.equal(seen.size, 30);
+}
+
+let browser;
+let server;
+try {
+  if (!values.url) server = await preview({
+    base: "/chmurnik/", preview: { host: "127.0.0.1", port: 0 },
+  });
+  const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + "/chmurnik/";
+  assert.equal(new URL(base).pathname, "/chmurnik/", "Only run against a Pages build");
+  browser = await playwright[values.engine].launch();
+  for (const [width, height] of widths) {
+    const errors = [];
+    const p = await browser.newPage({
+      locale: "pl-PL", timezoneId: "Europe/Warsaw", viewport: { width, height }, hasTouch: width < 800,
+      serviceWorkers: "block", reducedMotion: width === 768 || width === 1440 ? "no-preference" : "reduce",
+    });
+    p.setDefaultTimeout(10_000);
+    p.on("pageerror", err => errors.push(err.message));
+    p.on("response", response => {
+      if (response.status() >= 400) errors.push(response.status() + " " + new URL(response.url()).pathname);
+    });
+    const flows = [experiments, station, probe, workshop];
+    if (width === 390) flows.push(calendar);
+    for (const flow of flows) {
+      console.log(values.engine, width, flow.name);
+      await flow(p, base);
+      assert.deepEqual(errors, [], flow.name);
+    }
+    await p.context().close();
+  }
+  console.log("PASS: trials, comparisons, METAR shifts and repairs, sounding and workshop controls");
+} finally {
+  await browser?.close();
+  await server?.close();
+}

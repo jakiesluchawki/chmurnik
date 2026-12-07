@@ -25,10 +25,6 @@
 .lab-manipulator:active {cursor:grabbing}
 .lab-manipulator svg {width:28px;height:28px}
 .lab-manipulator:focus-visible {outline:3px solid var(--violet);outline-offset:4px}
-.lab-photo-pick {position:relative;padding:0;border:0;background:none;display:block;width:100%;cursor:crosshair}
-.lab-photo-pick:focus-visible {outline:3px solid var(--violet);outline-offset:-4px}
-.lab-photo-pick img {display:block;width:100%;height:auto!important;max-height:360px;object-fit:contain!important;background:#eee3e7}
-.lab-photo-mark {position:absolute;width:34px;height:34px;border:3px solid white;border-radius:50%;background:#7442d977;box-shadow:0 0 0 2px var(--violet);transform:translate(-50%,-50%);pointer-events:none}
 .lab-photo-mark-buttons {display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px}
 .lab-photo-mark-buttons button {min-height:44px;padding:8px;border:1px solid var(--line);border-radius:12px;color:var(--olive);background:var(--white)}
 .lab-photo-comparison {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px;background:#eee3e7}
@@ -45,21 +41,38 @@
 .lab-report-token {border:1px solid var(--line);border-radius:8px;background:#eee5f7;color:var(--olive);padding:6px;min-height:44px;font:inherit}
 .lab-name-slots {display:flex;gap:8px;flex-wrap:wrap;padding:12px 0}
 .lab-name-slots span {border-bottom:2px dashed var(--violet);padding:10px;font-size:15px}
-.learning-comparisons {margin:18px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--white)}
-.learning-comparisons>p {font-size:14px;line-height:1.5;margin:12px 0}
-.learning-comparisons>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.learning-comparisons article {padding:16px;border:1px solid var(--line);border-radius:16px;background:#f3eaf5}
-.learning-comparisons h3 {font-size:18px;margin-bottom:12px}
-.learning-comparisons dl {font-size:13px;line-height:1.5}
-.learning-comparisons dt {font-weight:700;margin-top:8px}
-.learning-comparisons dd {margin:0}
+.learning-comparisons { margin: 18px 0; padding: 18px 0; border-top: 1px solid var(--line); }
+.learning-comparisons > p { font-size: 14px; line-height: 1.4; margin: 12px 0 0; }
+.variant-title, .variant-actions, .variant-slots dl > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap;
+}
+.variant-title { margin-bottom: 12px; }
+.variant-title h2 { font: 400 28px/1.1 Romie, Georgia, serif; }
+.variant-title button, .variant-actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  color: #5b2cae; font-size: 15px; padding: 6px 0;
+}
+.variant-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.variant-slots article { padding: 12px 16px; border-radius: 18px; background: var(--white); }
+.variant-actions button:first-child { padding: 8px 18px; border-radius: 26px; background: #6635be; color: white; }
+.variant-actions button:first-child[aria-disabled="true"] { color: #604d71; background: #eee5fa; cursor: default; }
+.variant-actions button + button:hover, .variant-title button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.variant-slots dl { margin: 12px 0 0; font-size: 14px; line-height: 1.35; }
+.variant-slots dl > div { align-items: baseline; border-top: 1px solid var(--line); padding-block: 8px; }
+.variant-slots dd { margin: 0; font-weight: 700; }
+.variant-slots article p { color: #5b2cae; font-size: 15px; margin: 8px 0 0; }
+@media (max-width: 520px) {
+  .variant-slots { gap: 8px; }
+  .variant-title { margin-bottom: 6px; }
+  .variant-title h2 { font-size: 24px; }
+  .variant-title button { font-size: 14px; }
+}
 @media(max-width:800px){
  .investigation-grid {display:block}
  .investigation-heading {padding:18px 18px 14px}
  .investigation-heading h2 {font-size:25px;max-width:none;margin:8px 0 14px}
  .investigation-action {padding:18px;border-top:1px solid var(--line)}
  .investigation .lab-scene {min-height:210px;height:230px}
- .investigation .lab-photo-pick img {max-height:280px}
  .investigation .lab-photo:not(:has(.lab-photo-pick)) img {height:250px}
  .investigation .lab-current-evidence p {font-size:12px}
  .investigation .lab-metric strong {font-size:20px}

@@ -1,0 +1,281 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, ArrowUpRight, ArrowCounterClockwise, BookOpen, CheckCircle, Lightbulb,
+  XCircle, Compass, Cloud, Eye, Clock, Wind, Thermometer, Gauge,
+} from "@phosphor-icons/react";
+import { labArt } from "../art.js";
+import { reportFor, skillNames, skills, readout, references, readingParts, contrast } from "./reports.js";
+import { getBook, keepBook, dutyUpdate, dutyKey, progressBySkill, resultFor, retrySkills, score } from "./duty.js";
+import Instrument from "./Instruments.jsx";
+import { usePractice } from "./usePractice.js";
+import "./station.css";
+import Detective, { DetectiveLink } from "./Detective.jsx";
+import Handover, { HandoverLink } from "./Handover.jsx";
+
+const symbols = {
+  direction: Compass, sky: Cloud, visibility: Eye, time: Clock, speed: Wind, temperature: Thermometer, pressure: Gauge,
+};
+const ongoing = run => run && run.index < run.order.length;
+const destinations = {
+  teren: ["#/practice/metar", "Czytnik depesz"], warstwy: ["#/layers/metar", "METAR i TAF"],
+  lotnictwo: ["#/learn/lotnictwo", "Lekcja"],
+};
+
+function Methods() {
+  return <details className="met-method">
+    <summary>Jak powstają depesze? Źródła i ograniczenia</summary>
+    <p>To przykłady szkoleniowe, nie aktualna pogoda. Łączymy przygotowane układy chmur, widzialności i temperatury
+      z różnymi grupami wiatru, czasu i QNH. Używamy metrów, węzłów i wysokości w stopach nad lotniskiem.</p>
+    <p>Ćwiczysz wybrane zapisy, nie wszystkie odmiany METAR. Tarcze i widok lotniska to ilustracje,
+      nie symulator widoczności ani przyrządy do lotu. Wynik nie ocenia gotowości do lotu.</p>
+    <p>Postęp jest zapisany tylko w tej przeglądarce. Nie wysyłamy wyników ani nie pobieramy danych pogodowych.</p>
+    {references.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+      {label} <ArrowUpRight aria-label="Otwiera się w nowej karcie" /></a>)}
+  </details>;
+}
+
+function ProgressCard({ book }) {
+  const rows = progressBySkill(book);
+  if (!rows.length) return null;
+  const label = row => row.solo ? "Trafnie" : !row.right ? "Błąd" : "Z pomocą";
+  return <details className="met-history">
+    <summary>Porównaj pierwszy i ostatni dyżur</summary>
+    <table>
+      <caption>Tylko pełne dyżury solo, bez krótkich powtórek.</caption>
+      <thead><tr><th scope="col">Odczyt</th><th scope="col">Pierwszy</th><th scope="col">Ostatni</th></tr></thead>
+      <tbody>{rows.map(({ id, first, last }) => <tr key={id}>
+        <th scope="row">{skillNames[id]}</th>
+        <td data-correct={first.solo}>{label(first)}</td>
+        <td data-correct={last.solo}>{label(last)}</td>
+      </tr>)}</tbody>
+      <tfoot><tr><th scope="row">Bez pomocy</th><td>{score(book.first)}/7</td><td>{score(book.last)}/7</td></tr></tfoot>
+    </table>
+  </details>;
+}
+
+function Lobby({ book, dispatch }) {
+  const { guide, solo, best } = book;
+  const waiting = ongoing(solo);
+  const retry = solo && !waiting && retrySkills(solo).length;
+  return <>
+    <div className="met-lobby">
+      <div className="met-art">
+        <img src={labArt("stacja")} width="1160" height="652" alt="" />
+        {best === skills.length && <img className="met-award" src={labArt("naszywka")} alt="Zdobyta naszywka obserwatora" />}
+      </div>
+      <div className="met-welcome">
+        <span className="lab-kicker">Trening METAR · 7 odczytów</span>
+        <h1 tabIndex={-1}>Dyżur na lotnisku</h1>
+        <p>METAR to meldunek o pogodzie na lotnisku. Ustaw przyrządy i wskaż w depeszy, skąd znasz każdy odczyt.</p>
+        <div className="met-actions">
+          <button className={waiting || guide && !ongoing(guide) ? "met-quiet" : "lab-primary"}
+            onClick={() => dispatch("start", "guide")}>
+            <BookOpen weight="bold" />{ongoing(guide) ? "Wróć do przewodnika" : guide ? "Powtórz z przewodnikiem" : "Zacznij z przewodnikiem"}
+          </button>
+          <button className={waiting || guide && !ongoing(guide) ? "lab-primary" : "met-quiet"}
+            onClick={() => dispatch("start", "solo")}>
+            {waiting ? "Wznów dyżur · " + (solo.index + 1) + "/" + solo.order.length
+              : solo ? "Nowy samodzielny dyżur" : "Spróbuj samodzielnie"} <ArrowRight weight="bold" />
+          </button>
+          {retry > 0 && <button className="lab-text" onClick={() => dispatch("retry")}>
+            <ArrowCounterClockwise /> Powtórz trudniejsze odczyty ({retry})</button>}
+        </div>
+        <small>{best === null ? "Za 7 trafnych par bez podpowiedzi w samodzielnym dyżurze zdobędziesz naszywkę." :
+          "Najlepszy samodzielny dyżur: " + best + "/7. " + (best === skills.length ? "Naszywka zdobyta!" : "Naszywka czeka za 7/7.")}</small>
+        {((solo && !waiting) || (guide && !ongoing(guide))) && <div className="lab-inline met-recap">
+          {solo && !waiting && <button className="lab-text" onClick={() => dispatch("recap", "solo")}>
+            {solo.correction ? "Wynik powtórki" : "Karta dyżuru i dogrywka"} <ArrowRight /></button>}
+          {guide && !ongoing(guide) && <button className="lab-text" onClick={() => dispatch("recap", "guide")}>
+            Karta przewodnika <ArrowRight /></button>}
+        </div>}
+        <ProgressCard book={book} />
+      </div>
+    </div>
+    <DetectiveLink />
+    <div className="met-more">
+      <div><h2>Chcesz poćwiczyć po swojemu?</h2>
+        <p>Rozłóż na części własny meldunek albo porównaj raporty z trzech stacji.</p></div>
+      <div><a className="lab-text" href="#/practice/metar">Czytnik METAR i TAF <ArrowRight /></a>
+        <a className="lab-text" href="#/layers/metar">Pytania i sprint <ArrowRight /></a></div>
+    </div>
+    <Methods />
+  </>;
+}
+
+function Milestones({ run, rows }) {
+  return <ol className="met-stages" aria-label="Etapy dyżuru">
+    {run.order.map((id, i) => {
+      const row = rows[i];
+      const Icon = symbols[id];
+      const status = !row ? "pending" : !row.right ? "retry" : row.helped ? "hint" : "done";
+      return <li key={id} data-result={status} aria-current={i === run.index ? "step" : undefined}
+        aria-label={skillNames[id] + (row ? !row.right ? ": do powtórki" : row.helped ? ": z pomocą" : ": poprawnie" : "")}>
+        <Icon aria-hidden="true" weight="duotone" />
+        {row && (row.right ? <CheckCircle weight="fill" /> : <XCircle weight="fill" />)}
+      </li>;
+    })}
+  </ol>;
+}
+
+function Repair({ row }) {
+  const [reading, setReading] = useState(row.value);
+  const [open, setOpen] = useState(false);
+  const { skill, question } = row;
+  const fixed = reading === question.value;
+  return <div className="met-repair">
+    <button className="met-quiet" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <ArrowCounterClockwise />{open ? "Schowaj przyrząd" : "Popraw odczyt na przyrządzie"}
+    </button>
+    {open && <>
+      <Instrument skill={skill} value={reading} onChange={setReading} />
+      <p role="status" data-correct={fixed}>
+        {fixed ? "Teraz się zgadza! " : "Ustaw " + readout(skill, question.value) + ". "}
+        Wynik pierwszej próby zostaje bez zmian.
+      </p>
+    </>}
+  </div>;
+}
+
+function Feedback({ row, report, last, dispatch }) {
+  const { skill, question, reading, evidence, right, value, token, helped } = row;
+  const [prefix, focus, suffix] = readingParts(skill, question);
+  const note = contrast(row, report);
+  return <div className="met-result" data-ok={right}>
+    <h2 tabIndex={-1}>{right ? "Odczyt i fragment się zgadzają" : reading ? "Odczyt dobry, sprawdź fragment" :
+      evidence ? "Dobry fragment, popraw odczyt" : "Prześledźmy ten zapis"}</h2>
+    <div className="met-solution"><strong>{prefix}<mark>{focus}</mark>{suffix}</strong><ArrowRight weight="bold" />
+      <strong>{readout(skill, question.value)}</strong></div>
+    {note && <p className="met-contrast">{note}</p>}
+    <p>{question.why}</p>
+    {!right && <small>Twój wybór: {token} · {readout(skill, value)}</small>}
+    {helped && <small>Próba z podpowiedzią.</small>}
+    {!reading && <Repair row={row} />}
+    <button className="lab-primary" onClick={() => dispatch("next")}>
+      {last ? "Zakończ dyżur" : "Następny przyrząd"} <ArrowRight weight="bold" />
+    </button>
+  </div>;
+}
+
+function Round({ run, dispatch }) {
+  const { number, order, index, draft, correction } = run;
+  const report = useMemo(() => reportFor(number), [number]);
+  const rows = resultFor(run, report);
+  const skill = order[index];
+  const row = rows[index];
+  const task = report.question[skill];
+  const guide = number === 0;
+  const ready = draft.token !== null && draft.value !== null;
+  const [hint, setHint] = useState(false);
+  return <div className="met-round">
+    <div className="met-progress">
+      <span>{guide ? "Przewodnik" : correction ? "Powtórka" : "Solo"} · {index + 1}/{order.length}</span>
+      <Milestones run={run} rows={rows} />
+    </div>
+    <div className="met-layout">
+      <section className="met-task">
+        <h1 tabIndex={-1}>{task.prompt}</h1>
+        {!row && <>
+          <p>{task.cue}</p>
+          <Instrument skill={skill} value={draft.value} onChange={value => dispatch("read", value)} />
+        </>}
+        {row && <Feedback row={row} report={report} dispatch={dispatch} last={index === order.length - 1} />}
+      </section>
+      <section className="met-board" aria-label="Depesza szkoleniowa">
+        <div className="met-prompt"><span>METAR · przykład szkoleniowy</span>
+          {!guide && !row && <button aria-expanded={hint} className="lab-text" onClick={() => {
+            if (!hint) dispatch("hint");
+            setHint(!hint);
+          }}><Lightbulb weight="duotone" />{hint ? "Schowaj" : "Podpowiedź"}</button>}
+        </div>
+        {!row && <p>Który fragment to potwierdza?</p>}
+        <div className="met-tokens" role="group" aria-label="Grupy kodu METAR">
+          {report.groups.map(token => row ?
+            <span key={token} data-correct={token === task.token} data-wrong={!row.evidence && token === row.token}>{token}</span>
+            : <button key={token} aria-pressed={draft.token === token} onClick={() => dispatch("mark", token)}>{token}</button>)}
+        </div>
+        {!row && <>
+          <button className="lab-primary" disabled={!ready} onClick={() => dispatch("commit")}>
+            {ready ? "Sprawdź parę" : draft.value === null && draft.token === null ? "Ustaw przyrząd i wskaż kod"
+              : draft.token === null ? "Wskaż jeszcze fragment" : "Ustaw jeszcze przyrząd"}
+            {ready && <ArrowRight weight="bold" />}
+          </button>
+          {(guide || hint) && <div className="met-tip"><Lightbulb weight="duotone" /><p>{task.hint}</p></div>}
+          {!guide && <small>{draft.helped ? "Ten odczyt zapiszemy jako próbę z podpowiedzią."
+            : "Podpowiedź wyłącza tylko ten odczyt z wyniku samodzielnego."}</small>}
+        </>}
+      </section>
+    </div>
+    {row && <Methods />}
+  </div>;
+}
+
+function Summary({ run, book, dispatch }) {
+  const rows = resultFor(run);
+  const guide = !run.number;
+  const earned = !run.correction && score(run) === skills.length;
+  const next = retrySkills(run);
+  return <section className="met-summary">
+    <div>
+      {earned && <img className="met-award" src={labArt("naszywka")} alt="Naszywka obserwatora" />}
+      <span className="lab-kicker">{guide ? "Z przewodnikiem" : run.correction ? "Powtórka na nowym przykładzie" : "Samodzielny dyżur"}</span>
+      <h1 tabIndex={-1}>{earned ? "Naszywka zdobyta!" : "Koniec dyżuru"}</h1>
+      <p>{guide ? "Trafne pary z przewodnikiem: " + rows.filter(row => row.right).length : "Trafne pary bez podpowiedzi: " + score(run)} z {rows.length}.</p>
+      {!guide && <p>{rows.filter(row => row.helped).length > 0 && "Z podpowiedzią: " + rows.filter(row => row.helped).length + ". "}
+        {book.first && "Pierwszy pełny dyżur: " + score(book.first) + "/7. Najlepszy: " + book.best + "/7."}</p>}
+      <div className="met-actions">
+        {!guide && next.length > 0 && <button className="lab-primary" onClick={() => dispatch("retry")}>
+          Powtórz na nowej depeszy ({next.length}) <ArrowRight /></button>}
+        <button className={guide || !next.length ? "lab-primary" : "met-quiet"} onClick={() => dispatch("start", "solo")}>
+          {ongoing(book.solo) ? "Wznów dyżur" : "Nowy samodzielny dyżur"} <ArrowRight /></button>
+        <button className="lab-text" onClick={() => dispatch("lobby")}>Wróć na stację</button>
+      </div>
+      <HandoverLink run={run} dispatch={dispatch} />
+    </div>
+    <div className="met-log">
+      <h2>Karta odczytów · {reportFor(run.number).station}</h2>
+      {rows.map(row => <details key={row.skill}>
+        <summary>
+          {row.right ? <CheckCircle weight="fill" /> : <XCircle data-wrong="true" weight="fill" />}
+          <span>{skillNames[row.skill]}<small>{!row.right ? "Do poprawy" : row.helped ? "Z pomocą" : "Poprawnie"}</small></span>
+          <strong>{readout(row.skill, row.question.value)}</strong>
+        </summary>
+        <p>Twój wybór: {row.token} · {readout(row.skill, row.value)}.</p>
+        <p>{row.question.token}: {row.question.why}</p>
+      </details>)}
+      {!guide && <ProgressCard book={book} />}
+    </div>
+  </section>;
+}
+
+export default function MetarStation({ from }) {
+  if (from === "tropiciel") return <Detective><Methods /></Detective>;
+  return <Duty from={from} />;
+}
+
+function Duty({ from }) {
+  const [book, dispatch, durable] = usePractice(dutyKey, getBook, keepBook, dutyUpdate);
+  const root = useRef(null);
+  const run = book.active && book[book.active];
+  const playing = ongoing(run);
+  const comparing = run?.handover?.open;
+  const [href, label] = Object.hasOwn(destinations, from) ? destinations[from] : ["#/laboratorium", "Laboratorium"];
+  const answered = playing && run.entries.length > run.index;
+  useLayoutEffect(() => {
+    root.current.querySelector(answered ? ".met-result h2" : "h1")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [run?.number, run?.index, answered, comparing, run?.handover?.submitted]);
+  return <main className="lab lab-station met-station" ref={root}>
+    <nav className="lab-top" aria-label="Stacja METAR">
+      {comparing ? <button onClick={() => dispatch("summary")}><ArrowLeft />Wynik dyżuru</button>
+        : run ? <button onClick={() => dispatch("lobby")}><ArrowLeft />Stacja METAR</button>
+        : <a href={href}><ArrowLeft />{label}</a>}
+      {run ? <a href={href}>{label} <ArrowUpRight /></a> : <a href="#/learn/lotnictwo"><BookOpen /> Lekcja</a>}
+    </nav>
+    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!run ? <Lobby book={book} dispatch={dispatch} />
+      : comparing ? <Handover run={run} dispatch={dispatch}><Methods /></Handover>
+      : playing ? <Round key={run.number + ":" + run.index} run={run} dispatch={dispatch} />
+      : <><Summary run={run} book={book} dispatch={dispatch} />
+        <DetectiveLink onClick={() => dispatch("lobby")} /></>}
+  </main>;
+}

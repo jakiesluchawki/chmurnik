@@ -86,6 +86,8 @@ for (const deployment of deployments) {
   test(`${deployment.name}: actual catalog links retain the workshop HTML, all 14 routes and their return lesson`, () => {
     const entry = entryAt(deployment), mainSite = mainSiteAt(entry.href);
     const html = renderToStaticMarkup(React.createElement(catalog, { mainSite }));
+    const labs = attributes(html, ["a"]).filter(a => a.href.endsWith("#/laboratorium"));
+    assert.deepEqual(labs.map(a => a.href), deployment.name === "Pages" ? [mainSite + "#/laboratorium"] : []);
     const tiles = attributes(html, ["a"]).filter(a => a.class === "learning-tile");
     assert.equal(tiles.length, 14);
     assert.deepEqual(tiles.map(a => new URL(a.href, entry).hash.slice(1)).sort(), ids);
@@ -164,7 +166,7 @@ for (const id of ids) {
           assert.equal(target.search, "", "the app-logo return must not retain a workshop query");
         } else if (target.hash.startsWith("#/")) {
           assert.equal(target.pathname, new URL(mainSite).pathname, href);
-          assert.ok(/^#\/(?:learn(?:\/[^/]+)?|layers(?:\/(?:metar|lab|wind|hazards|sounding))?)$/.test(target.hash), href);
+          assert.ok(/^#\/(?:laboratorium|learn(?:\/[^/]+)?|layers(?:\/(?:metar|lab|wind|hazards|sounding))?)$/.test(target.hash), href);
         } else {
           assert.equal(target.pathname, url.pathname, href);
           assert.ok(target.hash === "#pracownia" || ids.includes(target.hash.slice(1)), href);

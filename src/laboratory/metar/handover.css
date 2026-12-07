@@ -1,0 +1,98 @@
+.lab .hand-start {
+  display: grid; grid-template-columns: 26% 1fr auto; align-items: center;
+  gap: 12px; margin-block: 4px; background: #e7d5ff; border-radius: 20px;
+  padding-right: 14px; color: #482582; font-size: 1.03rem; overflow: hidden;
+  line-height: 1.2; text-align: left;
+}
+.hand-start img {
+  width: 100%; height: 100%; min-height: 84px; border-radius: 0 42% 42% 0;
+  object-fit: cover; object-position: 31% 50%;
+  background: linear-gradient(150deg,#8e7bbe,#ffc7ab);
+}
+.hand-start span { padding-block: 12px; }
+.lab .hand-start small { display: block; margin-bottom: 4px; color: #5a3786; }
+.hand-round {
+  padding-block: clamp(24px, 4vw, 58px); display: grid; gap: clamp(18px, 5vw, 90px);
+  grid-template-columns: 1.15fr 1fr; align-items: center;
+}
+.hand-round > div { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.lab .hand-round h1 { font-size: clamp(2.45rem, 5vw, 4.7rem); }
+.hand-reports {
+  padding: 6px clamp(8px, 1.2vw, 16px); border-radius: 16px;
+  background: #412748; color: #fff3e6; font-variant-numeric: tabular-nums;
+}
+.hand-reports > div {
+  padding-block: 9px; display: grid; grid-template-columns: auto 1.23fr .83fr 1.18fr 1.23fr;
+  align-items: center; gap: 3px; font-size: clamp(.85rem, 1.28vw, 1.13rem);
+}
+.hand-reports > div + div { border-top: 1px solid #fff3e649; }
+.hand-reports strong { color: #ffce89; }
+.hand-reports span { padding-block: 3px; text-align: center; }
+.hand-reports span[data-active=true] { border-radius: 6px; background: #ffdf97; color: #372441; }
+.lab .hand-field {
+  min-width: 0; border: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 6px; padding-block: 2px 6px;
+}
+.hand-field legend { font-weight: 600; margin-bottom: 5px; }
+.lab :is(.hand-field, .hand-switch) button {
+  min-height: 52px; border-radius: 14px; border: 1px solid #845a9957; font-size: .99rem;
+  padding: 6px; line-height: 1.16; text-align: center;
+}
+.lab :is(.hand-field, .hand-switch) button[aria-pressed=true] {
+  background: var(--grape); color: white; border-color: var(--grape);
+}
+.hand-scene {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+  border-radius: var(--radius); background: #ead9f1; container-type: inline-size;
+}
+.hand-scene > img, .hand-haze { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hand-scene > img { object-fit: cover; }
+.hand-haze { background: linear-gradient(transparent, #ffecff 62%, #efdbff00); }
+.hand-layer { position: absolute; left: 0; width: 100%; border-top: 2px dashed #422952; }
+.hand-layer img {
+  position: absolute; right: 0; top: 0; width: 68%; transform: translateY(-76%);
+}
+.hand-layer span, .hand-distance {
+  position: absolute; color: #fff7ec; border-radius: 18px; font-weight: 600;
+  font-size: clamp(.88rem, 4cqi, 1.22rem); font-variant-numeric: tabular-nums;
+}
+.hand-layer span { left: 4%; padding: 4px 10px; transform: translateY(-55%); background: #452755; }
+.hand-distance {
+  bottom: 6%; left: 4%; right: 4%; display: grid; grid-template-columns: 1fr 30%; gap: 4%;
+  align-items: center; text-align: center; padding: 7px 8px 7px 12px; background: #2d203fea;
+}
+.hand-distance i { height: 7px; background: #ab9ab4; border-radius: 5px; }
+.hand-distance b { display: block; height: 100%; background: #ffce89; border-radius: inherit; }
+.hand-switch { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; gap: 6px; }
+.hand-replay figcaption { margin-top: 10px; font: 400 .93rem/1.35 var(--ui); color: var(--type); }
+.hand-replay figcaption strong { display: block; margin-bottom: 4px; }
+.lab .hand-evidence { display: grid; gap: 7px; padding: 18px; background: var(--soft); border-radius: 18px; }
+.lab .hand-evidence h2 {
+  display: flex; align-items: center; gap: 8px; font: 600 1.1rem/1.23 var(--ui); color: var(--rust);
+  letter-spacing: normal;
+}
+.lab .hand-evidence[data-ok=true] h2 { color: var(--green); }
+.hand-evidence p { font-size: 1rem; }
+.hand-verdict .met-method { margin-top: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hand-layer { transition: top .66s cubic-bezier(.2,.8,.2,1); }
+  .hand-haze { transition: opacity .65s ease; }
+  .hand-distance b { transition: width .65s ease; }
+  .hand-start svg { transition: transform .24s; }
+  .hand-start:hover svg { transform: translateX(4px); }
+}
+@media (max-width: 850px) {
+  .hand-round { grid-template-columns: 1fr; padding-top: 16px; }
+  .hand-reports > div { font-size: clamp(.85rem, 3.9vw, 1.07rem); }
+}
+@media (max-width: 500px) {
+  .hand-round { gap: 16px; }
+  .hand-round > div { gap: 10px; }
+  .lab :is(.hand-field, .hand-switch) button { min-height: 46px; font-size: .92rem; }
+  .lab .hand-evidence { padding: 14px; }
+}
+@media (max-width: 365px) {
+  .hand-reports > div { font-size: .79rem; letter-spacing: -.025em; }
+  .lab :is(.hand-field, .hand-switch) button { font-size: .85rem; padding-inline: 3px; }
+  .lab .hand-evidence h2 { font-size: .98rem; }
+}

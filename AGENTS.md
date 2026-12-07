@@ -26,6 +26,16 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-07 the owner requested a separate weather laboratory with
+  original tactile illustrations, better interactions and a visual polish
+  pass. Publish this iteration only on GitHub Pages for comparison. Keep
+  chmurnik.cloud and Apple builds/releases unchanged until a new decision.
+  Keep the live model independent of its decorative artwork and expose
+  the decisive observation even when motion is turned off.
+- In the same Pages preview, make METAR training an engaging, playable
+  learning experience. Reward independent interpretation, not just speed.
+  Keep the original reader, timed practice, TAF, comparisons and review.
+
 - Latest owner authorization (2026-09-09): improve all modules, then integrate
   and test iOS/iPadOS and macOS; if packaged-app verification passes, submit
   the signed update to App Store Connect without another acceptance request.

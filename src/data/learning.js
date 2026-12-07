@@ -217,6 +217,7 @@ export const hardCases = [
 
 export const quizQuestions = [
   {
+    lesson: "rodziny",
     prompt: "Który sygnał najsilniej wspiera rozpoznanie Cirrostratus?",
     options: ["Ciągły silny deszcz", "Halo wokół Słońca", "Płaska ciemna podstawa"],
     correct: 1,
@@ -224,6 +225,7 @@ export const quizQuestions = [
       "Halo powstaje na kryształkach lodu i jest mocną wskazówką cienkiej wysokiej zasłony.",
   },
   {
+    lesson: "lotnictwo",
     prompt: "Które zachmurzenie w METAR tworzy pułap lotniczy?",
     options: ["Najniższe BKN lub OVC", "Dowolne FEW", "Wyłącznie CB"],
     correct: 0,
@@ -231,6 +233,7 @@ export const quizQuestions = [
       "W uproszczeniu ceiling odnosi się do najniższej warstwy BKN/OVC albo widzialności pionowej.",
   },
   {
+    lesson: "warstwy",
     prompt: "Poziom 500 hPa w modelu to…",
     options: [
       "zawsze 5000 m nad terenem",

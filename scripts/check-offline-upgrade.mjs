@@ -10,6 +10,7 @@ import { clouds } from "../src/data/clouds.js";
 
 const { values } = parseArgs({ options: {
   "before-dir": { type: "string" }, "after-dir": { type: "string" },
+  "path-prefix": { type: "string", default: "/" },
   "playwright-path": { type: "string" }, "browser-path": { type: "string" },
   engine: { type: "string", default: "chromium" },
   persistent: { type: "boolean", default: false },
@@ -17,7 +18,9 @@ const { values } = parseArgs({ options: {
   "offline-method": { type: "string", default: "browser" },
   output: { type: "string", default: "build/offline-upgrade-qa" },
 } });
-assert(values["before-dir"] && values["after-dir"], "Two immutable root-build directories are required");
+assert(values["before-dir"] && values["after-dir"], "Two immutable build directories are required");
+const prefix = values["path-prefix"];
+assert(["/", "/chmurnik/"].includes(prefix), "Use root builds or the /chmurnik/ Pages build");
 assert(["chromium", "webkit"].includes(values.engine));
 assert(["browser", "server-disconnect"].includes(values["offline-method"]));
 assert.equal(Boolean(values["tls-key"]), Boolean(values["tls-cert"]), "Both local TLS files are required");
@@ -38,13 +41,17 @@ const expectedPhotos = {};
 for (const file of new Set(clouds.flatMap(cloud => cloud.images.map(image => image.src.replace(/^\//, ""))))) {
   const bytes = await readFile(path.join(after, file));
   assert.equal(hash(bytes), hash(await readFile(path.join(before, file))), "This case requires unchanged atlas photos");
-  expectedPhotos[`/${file}`] = hash(bytes);
+  expectedPhotos[prefix + file] = hash(bytes);
 }
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg", ".png": "image/png", ".avif": "image/avif",
   ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const headers = new Map();
 for (const dir of [before, after]) {
+  if (prefix !== "/") {
+    headers.set(dir, { Vary: "Accept-Encoding", "Access-Control-Allow-Origin": "*" });
+    continue;
+  }
   const apache = await readFile(path.join(dir, ".htaccess"), "utf8");
   headers.set(dir, Object.fromEntries([...apache.matchAll(/^\s*Header always set ([\w-]+) "([^"]+)"/gm)]
     .map(match => [match[1], match[2]])));
@@ -57,7 +64,8 @@ const serve = async (req, res) => {
   try {
     const directory = active;
     const url = new URL(req.url, "http://localhost");
-    const requested = decodeURIComponent(url.pathname);
+    if (!url.pathname.startsWith(prefix)) { res.writeHead(404).end(); return; }
+    const requested = "/" + decodeURIComponent(url.pathname.slice(prefix.length));
     const file = path.resolve(directory, `.${requested === "/" ? "/index.html" : requested}`);
     if (!file.startsWith(`${directory}${path.sep}`) || requested.includes("..")) { res.writeHead(403).end(); return; }
     const body = await readFile(file);
@@ -69,7 +77,8 @@ const server = values["tls-key"] ? createSecureServer({
   key: await readFile(values["tls-key"]), cert: await readFile(values["tls-cert"]),
 }, serve) : createServer(serve);
 await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
-const base = `${values["tls-key"] ? "https" : "http"}://127.0.0.1:${server.address().port}/`;
+const base = `${values["tls-key"] ? "https" : "http"}://127.0.0.1:${server.address().port}${prefix}`;
+report.prefix = prefix;
 report.transport = values["tls-key"] ? "loopback HTTPS with temporary self-signed test certificate" : "loopback HTTP";
 try {
   // Only a fresh test profile and public atlas fixture; never the owner's browser.
@@ -191,7 +200,7 @@ try {
   await ready();
   assert.notDeepEqual(await page.evaluate(() => [...document.scripts].map(s => s.src).filter(Boolean)), oldScripts,
     "The accepted update loads the new app bundle");
-  assert.equal(hash(await page.evaluate(async () => (await caches.match("/")).text())), report.after.html,
+  assert.equal(hash(await page.evaluate(async key => (await caches.match(key)).text(), prefix)), report.after.html,
     "Offline navigation is backed by the exact new release HTML");
   await page.getByRole("button", { name: "Zapisz zmiany", exact: true }).waitFor();
   assert.equal(hash(JSON.stringify(await stored())), report.originalStorageSha256, "Storage survives update exactly");
@@ -220,6 +229,14 @@ try {
   await page.screenshot({ path: path.join(output, "offline-observation.png"), fullPage: true });
   assert.equal(report.atlas.filter(r => r.ok).length, 30, "All downloaded atlas photos survive offline upgrade");
   report.checks.atlasOffline = true;
+  if (prefix === "/chmurnik/") {
+    await page.goto(base + "#/laboratorium/metar");
+    await page.reload();
+    await page.locator(".met-art img").first().evaluate(img => img.decode());
+    await page.locator(".met-welcome .lab-primary").click();
+    await page.locator(".met-round .met-face").waitFor();
+    report.checks.offlineStation = true;
+  }
   report.baselineErrors = errors.filter(error => error.phase === "baseline");
   report.candidateErrors = errors.filter(error => error.phase === "upgrade");
   assert.deepEqual(report.candidateErrors, [], "No errors from the candidate after activation");

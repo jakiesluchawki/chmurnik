@@ -89,7 +89,7 @@ test("hero copy and actions remain separate from the artwork", async () => {
 
   assert.ok(app.indexOf('className="hero-content"') < app.indexOf('className="hero-visual"'));
   assert.doesNotMatch(app, /Ilustracja dekoracyjna wygenerowana dla projektu/);
-  assert.match(app, /!nativeLayout && !\["home", "journal", "practice", "support", "privacy"\]\.includes\(validRoute\)/);
+  assert.match(app, /!nativeLayout && !\["home", "journal", "practice", "support", "privacy", "laboratorium"\]\.includes\(validRoute\)/);
   assert.match(app, /<FieldHome[\s\S]*onRecognition=\{openRecognition\}/);
   assert.match(redesign, /\.hero-visual\s*\{[^}]*margin: 34px auto 0/s);
   assert.match(redesign, /\.hero-image\s*\{[^}]*position: relative/s);

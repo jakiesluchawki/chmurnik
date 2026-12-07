@@ -4,12 +4,43 @@ import test from "node:test";
 import {
   clearObservationDraft,
   clearPhotoFeedback,
+  loadAviationReview,
   loadJournal,
+  loadOnboarding,
   loadPhotoFeedback,
+  loadProfile,
+  loadRecognitionStats,
   saveJournal,
   saveObservationDraft,
   savePhotoFeedback,
 } from "../src/lib/storage.js";
+
+test("malformed learning records are isolated without rewriting healthy answers", () => {
+  const previousWindow = globalThis.window;
+  const review = { key: "abc", kind: "metar", title: "Test", topic: "Pułap",
+    wrong: 1, correct: 0, streak: 0, dueAt: 123 };
+  const healthy = { correct: 2, wrong: 1 };
+  const entries = {
+    "cloud-recognition:profile": { title: {}, moduleId: "obserwacja" },
+    "cloud-recognition:recognition": { cirrus: healthy, cu: null, test: healthy, stratus: { correct: 4, wrong: -1 } },
+    "cloud-recognition:aviation-review": { abc: review, xyz: null, wrong: { ...review, key: "wrong", dueAt: 1e17 } },
+    "chmurnik:onboarding:v1": null,
+  };
+  globalThis.window = { localStorage: { getItem: key => JSON.stringify(entries[key]) } };
+  try {
+    assert.deepEqual(loadOnboarding(), { completed: false });
+    assert.equal(loadProfile(), null);
+    assert.deepEqual(loadRecognitionStats(["cirrus", "cu", "stratus"]), { cirrus: healthy });
+    assert.deepEqual(loadAviationReview(), { abc: review });
+    entries["cloud-recognition:recognition"] = null;
+    assert.deepEqual(loadRecognitionStats(), {});
+    entries["cloud-recognition:profile"] = { title: "Tytuł", message: "Opis", moduleId: "obserwacja" };
+    assert.deepEqual(loadProfile(), entries["cloud-recognition:profile"]);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
 
 test("journal persistence reports success only when the browser accepts the write", () => {
   const previousWindow = globalThis.window;

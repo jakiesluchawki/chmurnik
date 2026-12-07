@@ -18,7 +18,7 @@ test("all fourteen activities have distinct catalog covers", () => {
 
 test("generated covers are distinct optimized WebP files, not renamed copies", async () => {
   const covers = Object.values(catalogArtwork).filter(art => art.generated);
-  assert.equal(covers.length, 8);
+  assert.equal(covers.length, 11);
   const hashes = new Set();
   let total = 0;
   for (const art of covers) {
@@ -30,7 +30,7 @@ test("generated covers are distinct optimized WebP files, not renamed copies", a
     hashes.add(createHash("sha256").update(data).digest("hex"));
     total += size;
   }
-  assert.equal(hashes.size, 8);
+  assert.equal(hashes.size, covers.length);
   assert.ok(total < 2_000_000, "cover collection should stay economical on mobile");
 });
 

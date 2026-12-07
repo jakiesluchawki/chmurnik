@@ -24,6 +24,8 @@ import {
   recordPracticeAttempt,
 } from "../data/field-practice.js";
 
+import { shuffle } from "../lib/recognition.js";
+
 const TRACKS = {
   metar: [
     "Depesze lotnicze",
@@ -52,8 +54,9 @@ function loadPractice() {
       practiceCases
         .filter(
           (item) =>
-            Number.isInteger(value?.[item.id]?.attempts) &&
-            Number.isInteger(value?.[item.id]?.correct) &&
+            Number.isSafeInteger(value?.[item.id]?.attempts) && value[item.id].attempts > 0 &&
+            Number.isSafeInteger(value?.[item.id]?.correct) && value[item.id].correct >= 0 &&
+            value[item.id].correct <= value[item.id].attempts &&
             typeof value?.[item.id]?.lastCorrect === "boolean",
         )
         .map((item) => [item.id, value[item.id]]),
@@ -112,7 +115,7 @@ function SourceLink({ ids, onSources }) {
   );
 }
 
-export function PracticeChallenge({ track, onSources }) {
+export function PracticeChallenge({ track, onSources, mixed = false }) {
   const all = useMemo(
     () => practiceCases.filter((item) => item.track === track),
     [track],
@@ -125,6 +128,10 @@ export function PracticeChallenge({ track, onSources }) {
   const [notice, setNotice] = useState("");
   const heading = useRef(null);
   const item = queue[position];
+  const order = useMemo(() => {
+    const indexes = Array.from(item?.choices.keys() ?? []);
+    return mixed ? shuffle(indexes) : indexes;
+  }, [item, mixed]);
   const choose = (choice) => {
     if (answer != null) return;
     setAnswer(choice);
@@ -162,7 +169,7 @@ export function PracticeChallenge({ track, onSources }) {
         </span>
       </div>
       <h2 id={`challenge-${track}`} ref={heading} tabIndex={-1}>
-        {item ? item.title : "Podsumowanie ćwiczeń"}
+        {item ? mixed && answer === null ? "Przypadek " + (position + 1) + " z " + queue.length : item.title : "Podsumowanie ćwiczeń"}
       </h2>
       {item ? (
         <>
@@ -180,9 +187,9 @@ export function PracticeChallenge({ track, onSources }) {
           <p className="field-case-context">{item.context}</p>
           <p className="field-question">{item.question}</p>
           <div className="field-answers">
-            {item.choices.map((choice, index) => (
+            {order.map((index, slot) => (
               <button
-                key={choice}
+                key={item.choices[index]}
                 disabled={answer != null}
                 className={
                   answer != null && index === item.answer
@@ -193,8 +200,8 @@ export function PracticeChallenge({ track, onSources }) {
                 }
                 onClick={() => choose(index)}
               >
-                <span>{String.fromCharCode(65 + index)}</span>
-                {choice}
+                <span>{String.fromCharCode(65 + slot)}</span>
+                {item.choices[index]}
                 {answer != null && index === item.answer && <Check size={19} />}
                 {answer === index && index !== item.answer && <X size={19} />}
               </button>
@@ -224,12 +231,11 @@ export function PracticeChallenge({ track, onSources }) {
       ) : (
         <div className="field-round-summary">
           <p>
-            W tej rundzie:{" "}
+            {queue === all ? "W tej rundzie: " : "W tej powtórce: "}
             <strong>
               {queue.length - missed.length} z {queue.length}
             </strong>{" "}
-            poprawnych odpowiedzi za pierwszym razem. Możesz wrócić do
-            trudniejszych pytań i przeczytać ich wyjaśnienia.
+            poprawnych odpowiedzi. {missed.length > 0 && "Możesz wrócić do trudniejszych pytań i przeczytać ich wyjaśnienia."}
           </p>
           <div className="field-action-row">
             {missed.length > 0 && (
@@ -594,6 +600,11 @@ export function WindWorkbench({ reportWind = null, fixed = false, onSources }) {
 }
 
 function AviationReader({ onSources, onTraining }) {
+  const reading = useRef(null);
+  const reveal = () => window.requestAnimationFrame(() => {
+    reading.current?.focus({ preventScroll: true });
+    reading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  });
   const [text, setText] = useState(metarExamples[0].report);
   const [example, setExample] = useState("synthetic");
   const [result, setResult] = useState(() =>
@@ -605,6 +616,7 @@ function AviationReader({ onSources, onTraining }) {
     try {
       setResult(decodeAviationReport(text));
       setError("");
+      reveal();
     } catch (failure) {
       setResult(null);
       setError(failure.message);
@@ -612,11 +624,12 @@ function AviationReader({ onSources, onTraining }) {
   };
   return (
     <section className="field-metar-reader">
+      <h2 className="sr-only">Odczytaj METAR, SPECI lub TAF</h2>
       <div className="field-section-label">
         <span className="eyebrow">Czytnik depesz na urządzeniu</span>
         <SourceLink ids={["awcCodes", "faaTaf"]} onSources={onSources} />
       </div>
-      <p>Wklej depeszę, a potem wybieraj jej fragmenty, żeby przeczytać wyjaśnienia. Czytnik działa bez internetu i nie pobiera aktualnej pogody.</p>
+      <p>Wklej depeszę lub wybierz przykład. Dotknij grupy kodu, żeby poznać jej znaczenie. Czytnik działa bez internetu i nie pobiera aktualnej pogody.</p>
       <details className="field-report-guide">
         <summary>Czym różni się METAR od TAF?</summary>
         <div className="field-report-comparison">
@@ -680,11 +693,13 @@ function AviationReader({ onSources, onTraining }) {
         {[...metarExamples, ...tafExamples].map((value) => (
           <button
             key={value.label}
+            aria-pressed={example !== null && text === value.report}
             onClick={() => {
               setText(value.report);
               setResult(decodeAviationReport(value.report));
               setError("");
               setExample(value.synthetic === false ? "provided" : "synthetic");
+              reveal();
             }}
           >
             {value.label}
@@ -693,7 +708,7 @@ function AviationReader({ onSources, onTraining }) {
       </div>
       {result && (
         <div className="field-metar-result">
-          <div className="field-section-label">
+          <div className="field-section-label" ref={reading} tabIndex={-1}>
             <div className="field-report-identity">
               <strong>
                 {result.type} · {result.station}
@@ -920,22 +935,30 @@ function MapWorkbench({ onSources }) {
   );
 }
 
-export function FieldPractice({ track = "metar", navigate, onSources }) {
-  const selected = TRACKS[track] ? track : "metar";
+export function FieldPractice({ track = "metar", navigate, onSources, metarInvite }) {
+  const selected = Object.hasOwn(TRACKS, track) ? track : "metar";
   const [panel, setPanel] = useState("tool");
   const [audience, title, subtitle] = TRACKS[selected];
+  const fullWorkshop = () => navigate(selected === "metar" ? "layers/metar" : selected === "maps" ? "layers/decoder" : "layers/wind");
+  const shortSubtitle = {
+    wind: "Porównaj wiatr odczuwany na jachcie ze składowymi wiatru na pasie.",
+    maps: "Zmień model, poziom i godzinę, żeby porównać odczyty.",
+  };
   return (
-    <main className="page field-page">
-      <button className="field-back" onClick={() => navigate("home")}>
+    <main className="page field-page" data-workbench={metarInvite ? "pages" : undefined}>
+      {metarInvite ? <div className="field-route-row">
+        <button className="field-back" onClick={() => navigate("home")}><ArrowLeft size={18} /> Start</button>
+        <button className="field-source field-full-workshop" onClick={fullWorkshop}>Pełna pracownia <ArrowRight size={17} /></button>
+      </div> : <button className="field-back" onClick={() => navigate("home")}>
         <ArrowLeft size={18} /> Dziś
-      </button>
+      </button>}
       <header className="field-page-heading">
-        <span className="eyebrow">Pracownia terenowa · {audience}</span>
+        {!metarInvite && <span className="eyebrow">Pracownia terenowa · {audience}</span>}
         <h1>{title}</h1>
-        <p>{subtitle}</p>
-        <button className="field-source field-full-workshop" onClick={() => navigate(selected === "metar" ? "layers/metar" : selected === "maps" ? "layers/decoder" : "layers/wind")}>
+        <p>{metarInvite && shortSubtitle[selected] || subtitle}</p>
+        {!metarInvite && <button className="field-source field-full-workshop" onClick={fullWorkshop}>
           Otwórz pełną pracownię atmosfery <ArrowRight size={17} />
-        </button>
+        </button>}
       </header>
       <nav className="field-segments" aria-label="Pracownie">
         {[
@@ -953,6 +976,7 @@ export function FieldPractice({ track = "metar", navigate, onSources }) {
           </button>
         ))}
       </nav>
+      {selected === "metar" && metarInvite}
       <nav
         className="field-lab-mode"
         aria-label="Sposób korzystania z pracowni"
@@ -962,14 +986,14 @@ export function FieldPractice({ track = "metar", navigate, onSources }) {
           aria-controls="field-tool"
           onClick={() => setPanel("tool")}
         >
-          Narzędzie
+          {metarInvite ? { metar: "Czytnik", wind: "Symulator", maps: "Mapa" }[selected] : "Narzędzie"}
         </button>
         <button
           aria-pressed={panel === "training"}
           aria-controls="field-training"
           onClick={() => setPanel("training")}
         >
-          Trening ·{" "}
+          {selected === "metar" && metarInvite ? "Pytania · " : "Trening · "}
           {practiceCases.filter((item) => item.track === selected).length}{" "}
           <ArrowRight size={17} />
         </button>
@@ -987,11 +1011,12 @@ export function FieldPractice({ track = "metar", navigate, onSources }) {
       <div id="field-training" hidden={panel !== "training"}>
         <PracticeChallenge
           key={selected}
+          mixed={Boolean(metarInvite)}
           track={selected}
           onSources={onSources}
         />
       </div>
-      <aside className="field-deeper">
+      {!metarInvite && <aside className="field-deeper">
         <Wind size={24} />
         <div>
           <strong>Poznaj pełną pracownię atmosfery</strong>
@@ -1003,19 +1028,11 @@ export function FieldPractice({ track = "metar", navigate, onSources }) {
         </div>
         <button
           className="button button--secondary"
-          onClick={() =>
-            navigate(
-              selected === "metar"
-                ? "layers/metar"
-                : selected === "maps"
-                  ? "layers/decoder"
-                  : "layers/wind",
-            )
-          }
+          onClick={fullWorkshop}
         >
           Pełna pracownia <ArrowRight size={17} />
         </button>
-      </aside>
+      </aside>}
       <p className="field-safety">
         Narzędzia edukacyjne. Nie zastępują oficjalnego briefingu, ostrzeżeń,
         aktualnych pomiarów ani ograniczeń statku powietrznego, jachtu i załogi.

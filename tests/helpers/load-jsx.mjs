@@ -12,7 +12,9 @@ export async function loadJsx(url, extraExports = []) {
       resolveDir: fileURLToPath(new URL(".", url)) },
     bundle: true, write: false, format: "cjs", platform: "node", jsx: "automatic",
     external: ["react", "react-dom"], mainFields: ["module", "main"],
-    define: { "import.meta.env": JSON.stringify({ BASE_URL: "/", VITE_QA_NATIVE_LAYOUT: "0" }) },
+    loader: { ".css": "empty" },
+    define: { "import.meta.env": JSON.stringify({ BASE_URL: "/", VITE_QA_NATIVE_LAYOUT: "0" }),
+      "import.meta.glob": "undefined" },
   });
   const module = { exports: {} };
   new Function("require", "module", "exports", bundle.outputFiles[0].text)(createRequire(url), module, module.exports);

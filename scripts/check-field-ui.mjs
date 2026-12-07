@@ -649,13 +649,22 @@ try {
     await page.locator(".field-report-guide summary").click();
     await page.getByRole("button", { name: "Przećwicz różnicę" }).click();
     const metarCases = practiceCases.filter((item) => item.track === "metar");
-    await page.getByRole("heading", { name: "Raport bez tytułu" }).waitFor();
-    for (const [index, item] of metarCases.entries()) {
-      await page
-        .locator(".field-answers button")
-        .nth(index === 0 ? (item.answer + 1) % 4 : item.answer)
-        .click();
+    const mixed = await page.locator("main .met-invite").count() > 0;
+    const answerCase = async (item, choice, position, total) => {
+      const heading = page.locator("#challenge-metar");
+      assert.equal(await heading.innerText(), mixed ? `Przypadek ${position} z ${total}` : item.title);
+      assert.equal(await page.locator(".field-question").innerText(), item.question);
+      const buttons = page.locator(".field-answers button");
+      // Match the content, not the shuffled slot letter. Verify all distractors too.
+      const labels = await buttons.evaluateAll(rows => rows.map(row => row.textContent.slice(1)));
+      assert.deepEqual(labels.slice().sort(), item.choices.slice().sort());
+      await buttons.nth(labels.indexOf(item.choices[choice])).click();
       await page.locator(".field-explanation").waitFor();
+      assert.equal(await heading.innerText(), item.title);
+      assert.equal(await page.locator(".field-answers .is-correct").evaluate(row => row.textContent.slice(1)), item.choices[item.answer]);
+    };
+    for (const [index, item] of metarCases.entries()) {
+      await answerCase(item, index === 0 ? (item.answer + 1) % item.choices.length : item.answer, index + 1, metarCases.length);
       await page
         .getByRole("button", {
           name:
@@ -668,10 +677,7 @@ try {
     }
     await page.getByRole("button", { name: "Powtórz trudniejsze (1)" }).click();
     assert.equal(await page.locator(".field-case-progress i").count(), 1);
-    await page
-      .locator(".field-answers button")
-      .nth(metarCases[0].answer)
-      .click();
+    await answerCase(metarCases[0], metarCases[0].answer, 1, 1);
     await page
       .getByRole("button", { name: "Podsumowanie", exact: true })
       .click();

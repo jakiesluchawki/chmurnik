@@ -11,13 +11,18 @@ const confusions = {
   cumulonimbus: ["cumulus", "nimbostratus", "altostratus"],
 };
 
-function shuffle(items, random = Math.random) {
+export function shuffle(items, random = Math.random) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
     const target = Math.floor(random() * (index + 1));
     [result[index], result[target]] = [result[target], result[index]];
   }
   return result;
+}
+
+// The topic chosen on the dashboard is a contrast set, not the answer key.
+export function recognitionSet(focus) {
+  return [focus, ...(confusions[focus] || [])];
 }
 
 export function selectRecognitionImage(imageIds, previousId = null, random = Math.random) {
@@ -33,21 +38,58 @@ export function createRecognitionQuestion(
   {
     imageIds = [],
     previousImageId = null,
+    focus = cloudId,
     random = Math.random,
   } = {},
 ) {
-  const distractors = confusions[cloudId] || [];
+  const choices = recognitionSet(focus);
   return {
     cloudId,
     imageId: selectRecognitionImage(imageIds, previousImageId, random),
-    choices: shuffle([cloudId, ...distractors], random),
+    choices: shuffle(choices.includes(cloudId) ? choices : recognitionSet(cloudId), random),
   };
 }
 
 export function recognitionWeight(record = {}) {
   const correct = record.correct || 0;
   const wrong = record.wrong || 0;
-  return 1 + (wrong * 3) + Math.max(0, 2 - correct);
+  const attempts = correct + wrong;
+  // Keep the priority bounded so successful practice can outweigh old misses.
+  return 1 + (attempts ? 6 * wrong / attempts : 0) + Math.max(0, 2 - attempts);
+}
+
+export const recognitionRoundSize = 5;
+
+export function nextRecognitionCloud(cloudIds, stats, rows, previous, random = Math.random) {
+  const fresh = cloudIds.filter(id => !rows.some(row => row.cloudId === id));
+  return selectRecognitionCloud(fresh.length ? fresh : cloudIds, stats, previous, random);
+}
+
+export function recognitionSeries(cloudIds, stats, focus, previous = [], random = Math.random) {
+  const rows = [];
+  // The target and two neighbours share the same four labels. A chosen topic
+  // should appear in the series without giving away the first photograph.
+  if (cloudIds.includes(focus)) {
+    const pool = recognitionSet(focus).filter(id => cloudIds.includes(id));
+    rows.push({ cloudId: focus, focus });
+    while (rows.length < Math.min(pool.length, 3)) {
+      rows.push({ cloudId: nextRecognitionCloud(pool, stats, rows, null, random), focus });
+    }
+  } else {
+    for (const { cloudId, choice } of previous) {
+      if (cloudId !== choice && cloudIds.includes(cloudId) && !rows.some(row => row.cloudId === cloudId)) {
+        rows.push({ cloudId });
+      }
+    }
+  }
+  while (rows.length < Math.min(recognitionRoundSize, cloudIds.length)) {
+    rows.push({ cloudId: nextRecognitionCloud(cloudIds, stats, rows, null, random) });
+  }
+  const series = shuffle(rows, random);
+  if (series.length > 1 && series[0].cloudId === previous.at(-1)?.cloudId) {
+    [series[0], series[1]] = [series[1], series[0]];
+  }
+  return series;
 }
 
 export function selectRecognitionCloud(cloudIds, stats = {}, previousId = null, random = Math.random) {

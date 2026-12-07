@@ -1,8 +1,8 @@
 // Covers are navigation illustrations, never the evidence or state of an experiment.
 export const catalogArtwork = {
-  bryza: { src: "./coast.webp" },
-  chmura: { src: "./cloud.webp", contain: true },
-  mgla: { src: "./valley.webp" },
+  bryza: { src: "./covers/bryza-v1.webp", generated: true },
+  chmura: { src: "./covers/chmura-v1.webp", generated: true },
+  mgla: { src: "./covers/mgla-v1.webp", generated: true },
   obserwacja: { src: "./photos/observation.jpg", photograph: true },
   rodziny: { src: "./photos/cirrus.jpg", photograph: true },
   nazwy: { src: "./photos/cumulus.jpg", photograph: true },

@@ -1,0 +1,62 @@
+/* The small labels inherited from the earlier white/blue design also appear
+   on pink paper and on violet panels in the Pages edition. */
+.app-shell[data-pages] { --blue: #51469e; --muted: #4a565f; }
+[data-pages] .segmented-control { scroll-snap-type: none; }
+[data-pages] .segmented-control button { min-height: 44px; }
+[data-pages] .segmented-control button:not(.active),
+[data-pages] .encyclopedia-stats span,
+[data-pages] .naming-formula :is(small, span),
+[data-pages] .nomenclature-presets small,
+[data-pages] .nomenclature-step legend small,
+[data-pages] .nomenclature-choices button:not(.selected) small,
+[data-pages] .nomenclature-evidence small,
+[data-pages] .nomenclature-result dt,
+[data-pages] .nomenclature-empty,
+[data-pages] .comparison-cloud-strip article > small,
+[data-pages] .detail-observer-action small,
+[data-pages] .diagnostic-gallery__heading p,
+[data-pages] .diagnostic-gallery__credit span,
+[data-pages] .diagnostic-gallery__credit span strong,
+[data-pages] .recognition-method > div > span,
+[data-pages] .recognition-method p,
+[data-pages] .recognition-provenance > small,
+[data-pages] .comparison-dimension > header p,
+[data-pages] .field-question-help,
+[data-pages] .field-options button:not(.selected) small,
+[data-pages] .decoder-protocol p,
+[data-pages] .sounding-provenance p,
+[data-pages] .sounding-protocol article p,
+[data-pages] .sounding-levels dt,
+[data-pages] .sounding-glossary article p,
+[data-pages] .sounding-analysis__lead,
+[data-pages] .source-library span:not(.source-kind) { color: var(--muted); }
+
+[data-pages] .module-preview > div > span,
+[data-pages] .nomenclature-choices button.selected small,
+[data-pages] .field-method :is(p, strong, li, .source-button),
+[data-pages] .decoder-check :is(.eyebrow, p),
+[data-pages] .comparison-next-evidence p,
+[data-pages] .lab-controls > p,
+[data-pages] .lab-reading span,
+[data-pages] .lab-footnote,
+[data-pages] .wind-result :is(span, small),
+[data-pages] .sounding-scenarios button,
+[data-pages] .sounding-toolbar button,
+[data-pages] .sounding-legend span,
+[data-pages] .sounding-plot-note { color: #fffaf7; }
+
+[data-pages] .sounding-scenarios button > span,
+[data-pages] .sounding-scenarios button small { color: #fff7c7; }
+[data-pages] .comparison-values:focus-visible,
+[data-pages] .segmented-control button:focus-visible { outline: 3px solid var(--coral); outline-offset: -3px; }
+[data-pages] .field-options small,
+[data-pages] .comparison-cloud-strip article > small,
+[data-pages] .nomenclature-step legend small,
+[data-pages] .sounding-levels dt,
+[data-pages] .sounding-glossary article p { font-size: .82rem; }
+[data-pages] .comparison-values > article > strong span.scientific-name {
+  font: inherit; color: inherit; letter-spacing: normal; text-transform: none;
+}
+[data-pages] :is(.decoder-check, .wind-result, .field-method, .lab-controls, .sounding-visual-column) :focus-visible {
+  outline: 3px solid #fff9ee; outline-offset: 3px;
+}

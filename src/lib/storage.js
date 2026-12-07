@@ -29,7 +29,9 @@ function write(key, value) {
 }
 
 export function loadProfile() {
-  return read(KEYS.profile, null);
+  const profile = read(KEYS.profile, null);
+  return typeof profile?.title === "string" && typeof profile.message === "string"
+    && typeof profile.moduleId === "string" ? profile : null;
 }
 
 export function saveProfile(profile) {
@@ -72,8 +74,12 @@ export function saveJournal(entries) {
   return write(KEYS.journal, entries);
 }
 
-export function loadRecognitionStats() {
-  return read(KEYS.recognition, {});
+export function loadRecognitionStats(knownIds) {
+  const data = read(KEYS.recognition, {});
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+  return Object.fromEntries(Object.entries(data).filter(([id, record]) =>
+    (!knownIds || knownIds.includes(id)) &&
+    [record?.correct, record?.wrong].every(n => Number.isSafeInteger(n) && n >= 0)));
 }
 
 export function saveRecognitionStats(stats) {
@@ -98,7 +104,15 @@ export function clearObservationDraft() {
 }
 
 export function loadAviationReview() {
-  return read(KEYS.aviationReview, {});
+  const saved = read(KEYS.aviationReview, {});
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([key, record]) => (
+    record?.key === key && ["metar", "taf", "briefing"].includes(record.kind)
+    && typeof record.topic === "string" && typeof record.title === "string"
+    && [record.correct, record.wrong, record.streak].every(value => Number.isSafeInteger(value) && value >= 0)
+    && (record.difficulty == null || Number.isFinite(record.difficulty))
+    && Number.isSafeInteger(record.dueAt) && Number.isFinite(new Date(record.dueAt).getTime())
+  )));
 }
 
 export function saveAviationReview(records) {
@@ -132,7 +146,8 @@ export function clearPhotoFeedback() {
 }
 
 export function loadOnboarding() {
-  return read(KEYS.onboarding, { completed: false });
+  const saved = read(KEYS.onboarding, null);
+  return typeof saved?.completed === "boolean" ? saved : { completed: false };
 }
 
 export function saveOnboarding(value) {

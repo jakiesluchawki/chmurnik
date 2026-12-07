@@ -1,23 +1,36 @@
 .learning-studio { --blue: #526da6; --green: #477364; }
 .learning-studio main { max-width: 1360px; }
-.learning-intro { max-width: 850px; margin: 24px 0 36px; }
-.learning-intro h1 { margin: 12px 0 20px; }
-.learning-intro > p:last-child { max-width: 720px; font-size: 18px; }
+.learning-topbar > a { display: flex; align-items: center; min-height: 44px; }
+.learning-topbar .back-link { color: #612eb9; font-size: 15px; gap: 7px; }
+.learning-intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 6px 0 24px; }
+.learning-intro h1 { margin: 0; font-size: clamp(44px, 6.4vw, 88px); }
+.learning-intro > p:last-child { max-width: 40ch; line-height: 1.4; font-size: 17px; }
+.learning-catalog-nav { display: flex; gap: 12px; align-items: center; }
+.learning-catalog-nav select, .learning-catalog-nav a {
+  color: #5a29a8; font: inherit; font-size: 15px; padding: 8px 18px; border-radius: 30px;
+  min-width: 0; min-height: 46px; background: transparent; border: 1px solid #7442d970; cursor: pointer;
+}
+.learning-catalog-nav select { background: var(--white); }
+.learning-catalog-nav select:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+.learning-catalog-nav a { display: inline-flex; gap: 10px; text-decoration: none; align-items: center; }
+.learning-catalog-nav a:hover { background: #6634c8; color: white; }
 .learning-breadcrumb { display: flex; flex-wrap: wrap; gap: 12px 32px; }
 .learning-breadcrumb a, .learning-return, .learning-continuation > a, .learning-tile-action { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .learning-breadcrumb a { font-size: 15px; }
-.learning-catalog-group { margin: 46px 0; }
-.learning-catalog-group > p { margin: 12px 0; }
-.learning-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
+.learning-catalog-group { margin: 34px 0 48px; }
+.learning-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
 .learning-tile { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--white); border-radius: 24px; overflow: hidden; text-decoration: none; transition: border-color .2s; }
 .learning-tile:hover { border-color: var(--violet); }
 .learning-tile-art { aspect-ratio: 16 / 10; background: #f6d4e1; display: grid; place-items: center; overflow: hidden; }
 .learning-tile-art img { width: 100%; height: 100%; object-fit: cover; }
-.learning-tile-art-contained img { width: 64%; height: 80%; object-fit: contain; }
-.learning-tile > div:last-child { padding: 24px; display: flex; flex-direction: column; flex: 1; }
-.learning-tile h3 { font-size: 23px; line-height: 1.2; margin: 2px 0 14px; }
+.learning-tile > div:last-child { padding: 20px 24px 10px; display: flex; flex-direction: column; flex: 1; }
+.learning-tile h3 { font: 400 clamp(25px, 2.45vw, 36px)/1.07 Romie, Georgia, serif; letter-spacing: -.038em; margin: 6px 0 10px; }
 .learning-tile p { font-size: 14px; }
-.learning-tile-action { margin-top: auto; padding-top: 18px; color: var(--violet); font-size: 15px; }
+.learning-tile-action { margin-top: auto; color: #612eb9; font-size: 15px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .learning-tile-art img { transition: transform .6s cubic-bezier(.16,.76,.34,1); }
+  .learning-tile:hover img { transform: scale(1.055); }
+}
 .learning-safety { padding: 22px; border-left: 3px solid var(--violet); background: var(--white); }
 .learning-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 18px; flex-wrap: wrap; }
 .learning-toolbar > div { display: flex; flex-wrap: wrap; border: 1px solid var(--line); padding: 4px; border-radius: 30px; background: var(--white); }
@@ -32,9 +45,10 @@
 .learning-lab-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
 .learning-visual, .learning-interaction { min-width: 0; }
 .learning-interaction { padding: 26px; border-left: 1px solid var(--line); }
-.learning-controls { display: grid; gap: 20px; }
+.learning-controls { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .learning-controls .control { margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--white); }
-.learning-controls .control-heading { align-items: start; gap: 16px; }
+.learning-controls .control-heading { align-items: start; gap: 6px 12px; flex-wrap: wrap; }
+.learning-controls .control-heading output { white-space: normal; }
 .learning-controls .control-heading label { font-size: 16px; max-width: 65%; }
 .learning-controls .control-heading output { font-size: 21px; text-align: right; }
 .learning-controls .range-ends { font-size: 12px; }
@@ -105,7 +119,8 @@
 .lab-compass-arrow svg { position: absolute; top: -7px; left: -10px; color: var(--violet); }
 .lab-drifter { position: absolute; left: calc(50% - 25px); top: calc(50% - 18px); width: 50px; animation: lab-drift 6s linear infinite; }
 @keyframes lab-drift { from { transform: translate(calc(var(--dx) * -.8), calc(var(--dy) * -.8)); opacity: 0; } 15%, 80% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
-.lab-airfield { position: absolute; bottom: 0; background: #a5a575; width: 100%; height: 13%; padding: 10px 22px; font-size: 12px; border-top: 2px solid var(--ink); }
+.lab-airfield { position: absolute; bottom: 0; background: #a5a575; color: #242208; width: 100%; height: 13%; padding: 10px 22px; font-size: 12px; border-top: 2px solid var(--ink); }
+.lab-sky-layer > span, .lab-scene-tag { color: #574e26; }
 .lab-sky-layer { position: absolute; left: 5%; right: 4%; display: flex; align-items: end; gap: 8px; border-bottom: 1px dashed #6d643574; transition: bottom .18s; }
 .lab-sky-layer > span { font-size: 12px; flex-shrink: 0; padding-bottom: 4px; width: 48px; }
 .lab-sky-layer > div { display: flex; flex: 1; min-width: 0; }.lab-sky-layer img { width: 12.5%; transition: opacity .2s; }
@@ -169,16 +184,27 @@
 }
 @media (max-width: 600px) {
   .learning-studio main { padding: 22px 16px; }
-  .learning-topbar { padding: 18px 16px; gap: 10px; flex-wrap: wrap; }
+  .learning-studio > .learning-topbar { padding: 10px 16px; gap: 10px; flex-wrap: wrap; }
   .learning-topbar img { width: 136px; }
-  .learning-topbar .preview-tag { order: 3; flex-basis: 100%; border: 0; padding: 0; font-size: 12px; }
   .learning-topbar .back-link { margin-left: auto; }
-  .learning-intro { margin: 20px 0 26px; }
-  .learning-intro h1 { font-size: clamp(34px, 8vw, 46px); }
-  .learning-intro > p:last-child { font-size: 16px; }
-  .learning-tiles { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .learning-tile > div:last-child { padding: 22px; }
-  .learning-catalog-group { margin: 36px 0; }
+  .learning-intro { margin: 0 0 14px; display: grid; gap: 10px; }
+  .learning-intro h1 { font-size: clamp(34px, 9.8vw, 46px); }
+  .learning-intro > p:last-child { font-size: 15px; }
+  .learning-catalog-nav { gap: 8px; }
+  .learning-catalog-nav a, .learning-catalog-nav select { font-size: 14px; padding: 6px 12px; }
+  .learning-catalog-nav select { flex: 1; width: 0; }
+  .learning-catalog-nav a { gap: 5px; }
+  .learning-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .learning-catalog-group { margin: 24px 0 32px; }
+  .learning-catalog-group h2 { font-size: 27px; }
+  .learning-tiles .learning-tile { display: grid; grid-template-columns: minmax(0, 39%) 1fr; border-radius: 18px; }
+  .learning-tile .learning-tile-art { aspect-ratio: auto; position: relative; min-height: 128px; }
+  .learning-tile .learning-tile-art img { position: absolute; inset: 0; }
+  .learning-tile > div:last-child { padding: 12px; justify-content: center; min-width: 0; }
+  .learning-tile .eyebrow { font-size: 11px; }
+  .learning-tile h3 { font-size: clamp(20px,5.6vw,27px); margin: 5px 0; }
+  .learning-tile p { display: none; }
+  .learning-tile .learning-tile-action { min-height: 22px; margin: 0; font-size: 14px; gap: 6px; }
   .learning-workbench { border-radius: 20px; }
   .learning-guide-heading { padding: 23px 20px; }
   .learning-guide-heading h2 { font-size: 30px; }

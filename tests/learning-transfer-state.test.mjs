@@ -497,7 +497,7 @@ function componentHarness(code, props) {
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     location: { search: "?from=procesy" }, requestAnimationFrame: callback => callback(),
   };
-  for (const name of ["TransferTrial", "GuidedInvestigation", "ActivityScene", "Control", "ArrowLeft", "ArrowRight", "BookOpen", "Check", "Question", "Pause", "Play", "ArrowCounterClockwise", "GridFour"]) context[name] = name;
+  for (const name of ["TransferTrial", "GuidedInvestigation", "ActivityScene", "Control", "VariantPair", "ArrowLeft", "ArrowRight", "BookOpen", "Check", "Question", "Pause", "Play", "ArrowCounterClockwise", "GridFour"]) context[name] = name;
   const Component = vm.runInNewContext(code, context);
   function render() {
     let count = 0;

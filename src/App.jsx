@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { isMacWorkspace, workspaceRoutes, workspaceShortcut } from "./lib/native-workspace.js";
 import { FieldHome } from "./components/FieldHome.jsx";
@@ -29,6 +29,7 @@ import {
   Compass,
   DownloadSimple,
   Eye,
+  Flask,
   Gauge,
   GraduationCap,
   House,
@@ -72,6 +73,13 @@ import {
 } from "./data/learning.js";
 import { lessons } from "./data/lessons.js";
 import { weatherLessonLinks, weatherWorkshopCatalog } from "./lib/weather-lesson-links.js";
+import { stations, metarStation, stationFor, stationHref } from "./laboratory/catalog.js";
+import { labArt } from "./laboratory/art.js";
+import { PhotoLoupe } from "./components/PhotoLoupe.jsx";
+import { useAtlasFocus } from "./laboratory/useAtlasFocus.jsx";
+import { ProfileCursor, ProfileReadout, ProfileViewport } from "./laboratory/ProfileProbe.jsx";
+import { photoSubjects } from "./laboratory/photo-clues.js";
+import { genusSource, photoContrast } from "./laboratory/photo-pairs.js";
 import {
   aviationBriefingSets,
   metarDecodeSections,
@@ -133,11 +141,16 @@ import {
 import {
   createRecognitionQuestion,
   recognitionMastery,
+  recognitionRoundSize,
+  recognitionSeries,
   recognitionSummary,
+  nextRecognitionCloud,
   selectRecognitionCloud,
+  shuffle,
   updateRecognitionStats,
   weakestRecognitionCloud,
 } from "./lib/recognition.js";
+import { studyQuiz } from "./lib/study-quiz.js";
 import {
   aviationReviewPriority,
   aviationReviewQueue,
@@ -159,6 +172,7 @@ import {
   localDateKey,
   millisecondsUntilNextLocalDay,
   selectDailyCloud,
+  selectDailyPractice,
 } from "./lib/daily-cloud.js";
 import {
   captureCloudPhoto,
@@ -184,6 +198,18 @@ const nativeNavigation = [
   { id: "layers", label: "Warstwy", icon: Stack },
 ];
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
+// This collection is being compared on Pages. The 14 existing workshops stay universal.
+const pagesPreview = import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout;
+const scrollBehavior = () => nativeLayout || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ? "instant" : "smooth";
+const Laboratory = pagesPreview
+  ? lazy(() => import("./laboratory/Laboratory.jsx").catch(() => ({
+    default: () => <main className="page"><h1>Nie udało się otworzyć laboratorium</h1>
+      <p>Sprawdź połączenie lub odśwież stronę, aby pobrać aktualne doświadczenia.</p>
+      <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
+      <a className="back-button" href="#/home">Wróć na start</a></main>,
+  })))
+  : null;
 const macWorkspace = isMacWorkspace();
 const workspaceItems = [
   ...nativeNavigation.filter((item) => item.id !== "layers"),
@@ -201,6 +227,7 @@ const dialogFocusableSelector = [
   "input:not([disabled])",
   "select:not([disabled])",
   "textarea:not([disabled])",
+  "details > summary",
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 const dialogStack = [];
@@ -277,17 +304,78 @@ function useRoute() {
   const [route, setRoute] = useState(getHash);
 
   useEffect(() => {
-    const update = () => setRoute(getHash());
+    const update = event => {
+      // Hash links out of the laboratory bypass navigate(). Don't carry a
+      // scrolled catalogue into a lesson and overwrite its reading position.
+      if (pagesPreview && event.oldURL?.includes("#/laboratorium")) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+      setRoute(getHash());
+    };
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
 
   const navigate = (next) => {
     window.location.hash = `/${next}`;
-    window.scrollTo({ top: 0, behavior: nativeLayout ? "instant" : "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return [route, navigate];
+}
+
+function useTabStrip(tab) {
+  const strip = useRef(null);
+  useLayoutEffect(() => {
+    const node = strip.current;
+    const active = node?.querySelector(".active");
+    if (!active) return;
+    // Reveal the current tab on a deep link without moving the whole page.
+    const reveal = () => {
+      const box = node.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.left < box.left || item.right > box.right) {
+        node.scrollLeft += item.left - box.left + (item.width - box.width) / 2;
+      }
+    };
+    reveal();
+    const resize = new ResizeObserver(reveal);
+    resize.observe(node);
+    resize.observe(active);
+    return () => resize.disconnect();
+  }, [tab]);
+  return strip;
+}
+
+function moveTab(event) {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  const items = [...event.currentTarget.querySelectorAll("button")];
+  const index = items.indexOf(event.target);
+  if (index < 0) return;
+  const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
+  if (!Number.isInteger(next)) return;
+  event.preventDefault();
+  const button = items[(next + items.length) % items.length];
+  button.focus({ preventScroll: true });
+  button.click();
+}
+
+function useQuestionFocus(dialog, question, answered) {
+  const feedback = useRef(null);
+  const previous = useRef(question);
+  useEffect(() => {
+    if (!dialog.current) return;
+    if (previous.current !== question) {
+      dialog.current.scrollTop = 0;
+      dialog.current.focus({ preventScroll: true });
+    } else if (answered && feedback.current) {
+      feedback.current.focus({ preventScroll: true });
+      const sticky = dialog.current.querySelector(".recognition-test--inspect .recognition-header");
+      dialog.current.scrollTop = Math.max(0, feedback.current.offsetTop - (sticky?.offsetHeight || 0) - 16);
+    }
+    previous.current = question;
+  }, [dialog, question, answered]);
+  return feedback;
 }
 
 function SourceButton({ ids, onOpen, compact = false }) {
@@ -372,6 +460,8 @@ function AppHeader({ route, navigate }) {
           </button>
         ))}
       </nav>
+      {Laboratory && <a className="lab-nav" href="#/laboratorium" aria-current={route === "laboratorium" ? "page" : undefined}
+        onClick={() => setOpen(false)}><Flask size={20} aria-hidden="true" />Laboratorium</a>}
       <button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu">
         {open ? <X size={24} /> : <List size={24} />}
       </button>
@@ -457,6 +547,7 @@ function useLocalDay() {
 
 function HomePage({
   navigate,
+  day = new Date(),
   profile,
   onPlacement,
   completed,
@@ -470,20 +561,17 @@ function HomePage({
   const recommended = learningModules.find((module) => module.id === profile?.moduleId) || learningModules[0];
   const progress = Math.round((completed.length / learningModules.length) * 100);
   const [dailyAnswerVisible, setDailyAnswerVisible] = useState(false);
-  const day = useLocalDay();
-  const daily = useMemo(() => selectDailyCloud(clouds, day), [day]);
+  const [dailyPhoto, setDailyPhoto] = useState("loading");
+  const daily = useMemo(() => pagesPreview ? selectDailyPractice(clouds, day) : selectDailyCloud(clouds, day), [day]);
+  const inspection = useAtlasFocus(daily?.image, pagesPreview && dailyAnswerVisible, publicAsset);
   const todayLabel = useMemo(() => new Intl.DateTimeFormat("pl-PL", {
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(day), [day]);
 
-  useEffect(() => {
-    setDailyAnswerVisible(false);
-  }, [daily?.dateKey]);
-
   return (
-    <>
+    <main>
       <section className="hero compact-home">
         <div className="hero-content">
           <span className="hero-kicker">Dzisiaj · {todayLabel}</span>
@@ -504,7 +592,11 @@ function HomePage({
             </button>
           </div>
         </div>
-        <figure className="hero-visual">
+        {Laboratory ? <a className="lab-invite" href="#/laboratorium">
+          <img src={labArt("hero")} alt="" fetchPriority="high" width="1320" height="660" />
+          <span><strong>Laboratorium pogody</strong><small>4 doświadczenia ze światłem i opadem</small></span>
+          <ArrowRight size={24} aria-hidden="true" />
+        </a> : <figure className="hero-visual">
           <picture>
             <source
               type="image/avif"
@@ -526,12 +618,15 @@ function HomePage({
               height="1024"
             />
           </picture>
-        </figure>
+        </figure>}
       </section>
 
       {daily && (
-        <section className="daily-sky" aria-labelledby="daily-sky-title">
+        <section className="daily-sky" aria-labelledby="daily-sky-title" data-inspect={pagesPreview || undefined}>
           <figure>
+            {pagesPreview ? <PhotoLoupe key={daily.image.id} src={publicAsset(daily.image.src)} onStatus={setDailyPhoto}
+              alt="Zdjęcie z atlasu wybrane do dzisiejszego ćwiczenia" {...inspection.lens}
+              number="Kadr dnia" /> : <>
             <img
               src={publicAsset(daily.image.src)}
               alt="Zdjęcie z atlasu wybrane do dzisiejszego ćwiczenia"
@@ -539,12 +634,20 @@ function HomePage({
               decoding="async"
             />
             <figcaption>Kadr {String(daily.index + 1).padStart(2, "0")} / {daily.total}</figcaption>
+            </>}
           </figure>
           <div className="daily-sky__content">
             <span className="eyebrow">Dzisiejsze ćwiczenie z atlasu</span>
+            {pagesPreview && dailyPhoto === "failed" ? <>
+              <h2 id="daily-sky-title">Wróć do zdjęcia po połączeniu z siecią</h2>
+              <p>W Atlasie możesz pobrać komplet zdjęć na później. Tymczasem spróbuj doświadczenia bez zdjęcia.</p>
+              <a className="button button--secondary" href="#/laboratorium">Otwórz laboratorium <ArrowRight /></a>
+            </> : <>
             <h2 id="daily-sky-title">Co widzisz, zanim poznasz nazwę?</h2>
             <p className="daily-sky__prompt">
-              Przez chwilę oceń kształt, skalę elementów, cieniowanie i rozwój pionowy.
+              {pagesPreview && photoSubjects[daily.image.id] && <>{photoSubjects[daily.image.id]}{" "}</>}
+              {pagesPreview ? "Zaznacz na zdjęciu szczegół, który przyciąga uwagę. Po odsłonięciu odpowiedzi porównasz go z przykładem z atlasu." :
+                "Przez chwilę oceń kształt, skalę elementów, cieniowanie i rozwój pionowy."}
             </p>
             <div className="daily-sky__answer" aria-live="polite">
               {dailyAnswerVisible ? (
@@ -552,26 +655,32 @@ function HomePage({
                   <span>{daily.cloud.level} · {daily.cloud.code}</span>
                   <h3><CloudName>{daily.cloud.name}</CloudName></h3>
                   <p>{daily.image.diagnostic || daily.cloud.headline}</p>
+                  {inspection.comparison}
+                  {pagesPreview && <small className="daily-credit">Fot. {daily.image.author} · {daily.image.license} ·{" "}
+                    <a href={daily.image.page} target="_blank" rel="noreferrer">Plik i licencja <ArrowSquareOut size={14} /></a>
+                  </small>}
                 </>
-              ) : (
+              ) : !pagesPreview && (
                 <p>Wybierz jedną widoczną cechę, a potem sprawdź ją w opisie chmury.</p>
               )}
             </div>
             <div className="daily-sky__actions">
               <button
                 className="button button--coral"
-                onClick={() => setDailyAnswerVisible((visible) => !visible)}
+                disabled={pagesPreview && dailyPhoto !== "ready"}
+                onClick={() => { inspection.closeExample(); setDailyAnswerVisible(visible => !visible); }}
                 aria-expanded={dailyAnswerVisible}
               >
                 {dailyAnswerVisible ? "Ukryj odpowiedź" : "Odsłoń odpowiedź"}
                 <Eye size={18} />
               </button>
               {dailyAnswerVisible && (
-                <button className="text-button" onClick={() => onOpenRecognition(daily.cloud.id)}>
+                <button className="text-button" onClick={() => onOpenRecognition(daily.cloud.id, daily.image.id)}>
                   Ćwicz rozpoznawanie {daily.cloud.name} <ArrowRight size={16} />
                 </button>
               )}
             </div>
+            </>}
           </div>
         </section>
       )}
@@ -613,7 +722,7 @@ function HomePage({
         </div>
       </section>
 
-      <aside className="web-app-note" aria-label="CHMURNIK w App Store">
+      <section className="web-app-note" aria-label="CHMURNIK w App Store">
         <div>
           <span className="eyebrow">Już także na iPhone’a</span>
           <p>Z wersji WWW korzystasz bez konta i instalacji. <strong>Na iPhonie możesz też analizować własne zdjęcia w aplikacji.</strong></p>
@@ -621,7 +730,7 @@ function HomePage({
         <a className="button button--secondary" href="https://apps.apple.com/pl/app/chmurnik/id6782159027" target="_blank" rel="noopener noreferrer">
           Bezpłatnie w App Store <ArrowRight size={18} aria-hidden="true" />
         </a>
-      </aside>
+      </section>
 
       <section className="paper-section home-intro home-intro--compact">
         <div className="section-heading split-heading">
@@ -765,7 +874,7 @@ function HomePage({
           </article>
         </div>
       </section>
-    </>
+    </main>
   );
 }
 
@@ -958,7 +1067,7 @@ function ChapterCheckpoint({ checkpoint }) {
   const [revealed, setRevealed] = useState(false);
 
   return (
-    <aside className="chapter-checkpoint">
+    <div className="chapter-checkpoint">
       <span className="eyebrow">Spróbuj odpowiedzieć z pamięci</span>
       <h3>{checkpoint.prompt}</h3>
       <button
@@ -971,8 +1080,16 @@ function ChapterCheckpoint({ checkpoint }) {
         <CaretDown size={17} className={revealed ? "is-open" : ""} />
       </button>
       {revealed && <p aria-live="polite">{checkpoint.answer}</p>}
-    </aside>
+    </div>
   );
+}
+
+function LessonSymbol({ module }) {
+  const index = learningModules.indexOf(module);
+  return <span aria-hidden="true" className="lesson-symbol" style={{
+    backgroundImage: "url(" + labArt("lekcje") + ")",
+    backgroundPosition: (index % 3) * 50 + "% " + Math.floor(index / 3) * 50 + "%",
+  }} />;
 }
 
 function LearnPage({
@@ -1034,7 +1151,13 @@ function LearnPage({
         const rect = chapter.getBoundingClientRect();
         return rect.top <= readingLine && rect.bottom > readingLine;
       });
-      if (index !== -1) lastReadingChapter.current = index;
+      if (index !== -1 && lastReadingChapter.current !== index) {
+        lastReadingChapter.current = index;
+        if (pagesPreview) {
+          setActiveChapter(index);
+          saveLessonPosition(selected, index);
+        }
+      }
     };
     const handleLessonWidth = (event) => {
       if (event.matches && lastReadingChapter.current !== null) {
@@ -1061,7 +1184,7 @@ function LearnPage({
       const rail = document.querySelector(`[data-lesson-contents="${selected}"]`);
       const active = rail?.querySelector(`[data-chapter-index="${activeChapter}"]`);
       if (rail && active) {
-        rail.scrollTo({ left: Math.max(0, active.offsetLeft - 20), behavior: "smooth" });
+        rail.scrollTo({ left: Math.max(0, active.offsetLeft - 20), behavior: scrollBehavior() });
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -1078,12 +1201,15 @@ function LearnPage({
       const nextIndex = Math.max(0, Math.min(index, content.chapters.length - 1));
       setActiveChapter(nextIndex);
       saveLessonPosition(selected, nextIndex);
-      window.setTimeout(() => document
-        .getElementById(`chapter-${selected}-${content.chapters[nextIndex].number}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+      window.requestAnimationFrame(() => {
+        const node = document.getElementById(`chapter-${selected}-${content.chapters[nextIndex].number}`);
+        node?.focus({ preventScroll: true });
+        node?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+      });
     };
     return (
-      <main className={`page lesson-page ${activeChapter === content.chapters.length - 1 ? "is-final-chapter" : ""}`}>
+      <main className={`page lesson-page ${activeChapter === content.chapters.length - 1 ? "is-final-chapter" : ""}`}
+        data-illustrated={pagesPreview || undefined}>
         <button
           className="back-button"
           onClick={() => {
@@ -1094,11 +1220,14 @@ function LearnPage({
           <ArrowLeft size={18} /> Ścieżka nauki
         </button>
         <div className="lesson-hero">
-          <span className="lesson-number">{module.number}</span>
+          {pagesPreview ? <LessonSymbol module={module} /> : <span className="lesson-number">{module.number}</span>}
           <div>
             <span className="eyebrow">{module.level} · {module.minutes} min</span>
             <h1>{module.title}</h1>
             <p>{content.lead}</p>
+            {pagesPreview && <button className="button button--primary lesson-resume" onClick={() => chooseChapter(activeChapter)}>
+              {activeChapter > 0 ? "Wróć do rozdziału " + (activeChapter + 1) : "Czytaj pierwszy rozdział"} <ArrowRight size={18} />
+            </button>}
           </div>
         </div>
         {experimentLinks.length > 0 && <section className="lesson-experiments" aria-label="Doświadczenia do tej lekcji">
@@ -1108,7 +1237,10 @@ function LearnPage({
           </div>
           <div className="lesson-experiment-links">{experimentLinks.map((link) =>
             <a key={link.href} href={link.href}>{link.title}<ArrowRight size={20} /></a>
-          )}</div>
+          )}{pagesPreview && [...stations, metarStation].filter(station => station.lessons.includes(selected)).map(station =>
+            <a key={station.id} className="lab-lesson" href={stationHref(station, selected)}>
+              <Flask size={18} aria-hidden="true" /> Laboratorium: {station.title}<ArrowRight size={18} />
+            </a>)}</div>
         </section>}
         <details
           className="lesson-orientation-disclosure"
@@ -1175,6 +1307,7 @@ function LearnPage({
           {content.chapters.map((chapter, index) => (
             <article
               id={`chapter-${selected}-${chapter.number}`}
+              tabIndex={-1}
               className={`lesson-chapter ${index === activeChapter ? "is-active" : ""}`}
               key={chapter.number}
             >
@@ -1193,17 +1326,17 @@ function LearnPage({
                   </ul>
                 )}
                 {chapter.example && (
-                  <aside className="lesson-example">
+                  <div className="lesson-example">
                     <span>{chapter.example.label}</span>
                     <strong>{chapter.example.title}</strong>
                     <p>{chapter.example.body}</p>
-                  </aside>
+                  </div>
                 )}
                 {chapter.callout && (
-                  <aside className="lesson-callout">
+                  <div className="lesson-callout" role="note">
                     <Info size={20} />
                     <p>{chapter.callout}</p>
-                  </aside>
+                  </div>
                 )}
                 <SourceButton ids={chapter.sourceIds} onOpen={onSources} compact />
                 <ChapterCheckpoint
@@ -1228,7 +1361,7 @@ function LearnPage({
                       type="button"
                       onClick={() => document
                         .getElementById(`lesson-recap-${selected}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
                     >
                       Podsumowanie <ArrowRight size={17} />
                     </button>
@@ -1268,11 +1401,11 @@ function LearnPage({
   }
 
   return (
-    <main className="page">
+    <main className={pagesPreview ? "page lesson-shelf" : "page"}>
       <header className="page-heading workbench-heading">
         <span className="eyebrow">Nauka rozpoznawania chmur</span>
         <h1>Twoja ścieżka nauki</h1>
-        <p>Możesz iść po kolei albo wejść od razu w temat, którego potrzebujesz. Ukończenie zapisuje się tylko na tym urządzeniu.</p>
+        {!pagesPreview && <p>Możesz iść po kolei albo wejść od razu w temat, którego potrzebujesz. Ukończenie zapisuje się tylko na tym urządzeniu.</p>}
       </header>
 
       <div className="path-summary">
@@ -1283,14 +1416,24 @@ function LearnPage({
         <span>Postęp zapisany na tym urządzeniu</span>
       </div>
 
-      {weatherWorkshopCatalog(import.meta.env.BASE_URL) && <section className="weather-tool-guide" aria-label="Pracownia do pełnych lekcji">
+      {pagesPreview ? <nav className="study-shortcuts" aria-label="Ćwiczenia i powtórki">
+        <a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Pracownia <ArrowRight size={17} /></a>
+        <a href="#/laboratorium">Laboratorium <Flask size={17} /></a>
+        <button onClick={() => {
+          const target = document.querySelector(".recognition-dashboard");
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ behavior: scrollBehavior() });
+        }}>Powtórki</button>
+      </nav> : weatherWorkshopCatalog(import.meta.env.BASE_URL) && <section className="weather-tool-guide" aria-label="Pracownia do pełnych lekcji">
         <div><span className="eyebrow">Pracownia pogody</span><h2>Najpierw zobacz, co się zmienia</h2><p>14 doświadczeń i ćwiczeń do dziewięciu lekcji. Każde ma przewodnik, samodzielną próbę i powrót do pełnego tematu.</p></div>
-        <div><a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wybierz doświadczenie<ArrowRight /></a></div>
+        <div><a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wybierz doświadczenie<ArrowRight /></a>
+        </div>
       </section>}
 
       <div className="learning-path">
         {learningModules.map((module) => {
           const done = completed.includes(module.id);
+          const chapter = pagesPreview && Math.min(loadLessonPosition(module.id), lessons[module.id].chapters.length - 1);
           return (
             <button
               className="learning-card"
@@ -1300,14 +1443,19 @@ function LearnPage({
                 onSelectModule(module.id);
               }}
             >
-              <span className={`learning-number ${done ? "done" : ""}`}>{done ? <Check size={20} /> : module.number}</span>
+              {pagesPreview ? <LessonSymbol module={module} /> :
+                <span className={`learning-number ${done ? "done" : ""}`}>{done ? <Check size={20} /> : module.number}</span>}
               <span className="learning-card-content">
-                <span className="eyebrow">{module.level} · {module.minutes} min</span>
+                <span className="eyebrow">{pagesPreview ? module.number + " · " : ""}{module.level} · {module.minutes} min</span>
                 <strong>{module.title}</strong>
-                <span>{module.summary}</span>
-                <span className="tag-row">
+                {pagesPreview && (done || chapter > 0) && <small className="lesson-bookmark">
+                  {done ? <><Check size={16} /> Ukończono</> :
+                    <>Rozdział {chapter + 1} z {lessons[module.id].chapters.length}</>}
+                </small>}
+                <span className="learning-abstract">{module.summary}</span>
+                {!pagesPreview && <span className="tag-row">
                   {module.outcomes.slice(0, 3).map((item) => <i key={item}>{item}</i>)}
-                </span>
+                </span>}
               </span>
               <CaretRight size={21} />
             </button>
@@ -1315,7 +1463,7 @@ function LearnPage({
         })}
       </div>
 
-      <section className="recognition-dashboard">
+      <section className="recognition-dashboard" tabIndex={-1}>
         <div className="recognition-dashboard-heading">
           <div>
             <span className="eyebrow">Ćwiczenia ze zdjęciami</span>
@@ -1368,29 +1516,31 @@ function LearnPage({
         <div>
           <span className="eyebrow">Przekrojowy sprawdzian</span>
           <h2>Trzy pytania, bez rankingu</h2>
-          <p>Po każdym pytaniu zobaczysz poprawną odpowiedź i jej wyjaśnienie.</p>
+          <p>{pagesPreview ? "Za każdym razem losujesz pytania z trzech dziedzin. Po odpowiedzi sprawdzisz wyjaśnienie, a na końcu wrócisz do tematów do powtórki." : "Po każdym pytaniu zobaczysz poprawną odpowiedź i jej wyjaśnienie."}</p>
         </div>
         <button className="button button--primary" onClick={() => setQuizOpen(true)}>
           Otwórz quiz <ArrowRight size={18} />
         </button>
       </section>
-      {quizOpen && <QuizModal onClose={() => setQuizOpen(false)} />}
+      {quizOpen && <QuizModal onClose={() => setQuizOpen(false)} onSelectModule={onSelectModule} />}
     </main>
   );
 }
 
-function QuizModal({ onClose }) {
+function QuizModal({ onClose, onSelectModule }) {
+  const [questions, setQuestions] = useState(() => pagesPreview ? studyQuiz() : quizQuestions);
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState(null);
-  const [score, setScore] = useState(0);
-  const question = quizQuestions[step];
-  const finished = step === quizQuestions.length;
+  const [missed, setMissed] = useState([]);
+  const question = questions[step];
+  const finished = step === questions.length;
   const dialogRef = useDialogFocus(onClose);
+  const feedback = useQuestionFocus(dialogRef, step, answer !== null);
 
   const select = (index) => {
     if (answer !== null) return;
     setAnswer(index);
-    if (index === question.correct) setScore(score + 1);
+    if (index !== question.correct) setMissed(items => [...items, question.lesson]);
   };
 
   const next = () => {
@@ -1405,20 +1555,20 @@ function QuizModal({ onClose }) {
         className="quiz-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Przekrojowy sprawdzian"
+        aria-labelledby="study-question"
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="icon-button placement-close" onClick={onClose} aria-label="Zamknij quiz"><X size={22} /></button>
         {!finished ? (
           <>
-            <span className="eyebrow">Pytanie {step + 1} / {quizQuestions.length}</span>
-            <h2>{question.prompt}</h2>
+            <span className="eyebrow">Pytanie {step + 1} / {questions.length}</span>
+            <h2 id="study-question">{question.prompt}</h2>
             <div className="answer-list">
               {question.options.map((option, index) => {
                 const state = answer === null ? "" : index === question.correct ? "correct" : answer === index ? "wrong" : "";
                 return (
-                  <button className={state} key={option} onClick={() => select(index)}>
+                  <button className={state} key={option} onClick={() => select(index)} disabled={answer !== null}>
                     <span>{option}</span>
                     {state === "correct" && <Check size={19} />}
                     {state === "wrong" && <X size={19} />}
@@ -1427,10 +1577,10 @@ function QuizModal({ onClose }) {
               })}
             </div>
             {answer !== null && (
-              <div className="quiz-explanation">
+              <div className="quiz-explanation" tabIndex={-1} ref={feedback} role="status">
                 <Info size={20} />
-                <p>{question.explanation}</p>
-                <button className="button button--primary" onClick={next}>Dalej <ArrowRight size={17} /></button>
+                <p><strong>{answer === question.correct ? "Trafnie." : "Poprawna odpowiedź: " + question.options[question.correct].replace(/\.?$/, ".")}</strong>{" "}{question.explanation}</p>
+                <button className="button button--primary" onClick={next}>{step + 1 === questions.length ? "Zobacz wynik" : "Dalej"} <ArrowRight size={17} /></button>
               </div>
             )}
           </>
@@ -1438,8 +1588,18 @@ function QuizModal({ onClose }) {
           <div className="placement-result">
             <span className="result-icon"><GraduationCap size={34} /></span>
             <span className="eyebrow">Poprawne odpowiedzi</span>
-            <h2>{score} / {quizQuestions.length}</h2>
-            <p>Wszystkie lekcje pozostają dostępne niezależnie od wyniku. Możesz wrócić do wybranego tematu i spróbować ponownie.</p>
+            <h2 id="study-question">{questions.length - missed.length} / {questions.length}</h2>
+            {pagesPreview ? <>
+              {missed.length > 0 ? <div className="quiz-review">
+                <p>Te lekcje pomogą Ci zrozumieć pomyłki:</p>
+                {missed.map(id => <button key={id} onClick={() => { onClose(); onSelectModule(id); }}>
+                  {learningModules.find(item => item.id === id).title}<ArrowRight size={18} />
+                </button>)}
+              </div> : <p>Wszystkie trzy odpowiedzi są poprawne.</p>}
+              <button className="button button--secondary" onClick={() => {
+                setQuestions(studyQuiz()); setStep(0); setMissed([]);
+              }}>Losuj ponownie</button>
+            </> : <p>Wszystkie lekcje pozostają dostępne niezależnie od wyniku. Możesz wrócić do wybranego tematu i spróbować ponownie.</p>}
             <button className="button button--primary" onClick={onClose}>Wróć do nauki</button>
           </div>
         )}
@@ -1457,9 +1617,12 @@ function AtlasPage({
   initialComparisonIds = null,
 }) {
   const [tab, setTab] = useState(initialTab);
+  const tabStrip = useTabStrip(tab);
   const [level, setLevel] = useState("wszystkie");
   const [query, setQuery] = useState("");
   const [offlineState, setOfflineState] = useState("idle");
+  const [cachedCount, setCachedCount] = useState(null);
+  const photoCount = clouds.reduce((count, item) => count + item.images.length, 0);
   const [selected, setSelected] = useState(initialCloudId);
   const [selectedTerm, setSelectedTerm] = useState(null);
   const [comparisonIds, setComparisonIds] = useState(
@@ -1495,25 +1658,43 @@ function AtlasPage({
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return undefined;
     const receive = (event) => {
-      if (event.data?.type === "CHMURNIK_ATLAS_CACHED") setOfflineState("ready");
+      if (event.data?.type === "CHMURNIK_ATLAS_CACHED") {
+        setCachedCount(photoCount);
+        setOfflineState("ready");
+      }
+      if (event.data?.type === "CHMURNIK_ATLAS_STATUS" && Number.isInteger(event.data.count)) {
+        setCachedCount(event.data.count);
+        setOfflineState(current => current === "loading" ? current : event.data.count === photoCount ? "ready" : "idle");
+      }
       if (event.data?.type === "CHMURNIK_ATLAS_CACHE_FAILED") setOfflineState("error");
     };
     navigator.serviceWorker.addEventListener("message", receive);
     return () => navigator.serviceWorker.removeEventListener("message", receive);
-  }, []);
+  }, [photoCount]);
 
-  const cacheAtlas = async () => {
-    if (!("serviceWorker" in navigator)) return;
-    setOfflineState("loading");
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const worker = registration.active || registration.waiting;
-      if (!worker) throw new Error("Service worker unavailable");
-      worker.postMessage({ type: "CACHE_ATLAS" });
-    } catch {
-      setOfflineState("error");
-    }
-  };
+  useEffect(() => {
+    if (!pagesPreview || tab !== "atlas" || selected || !("serviceWorker" in navigator)) return;
+    let active = true;
+    const requestCount = () => navigator.serviceWorker.ready.then(registration => {
+      if (active) registration.active?.postMessage({ type: "ATLAS_STATUS" });
+    }).catch(() => {});
+    requestCount();
+    window.addEventListener("focus", requestCount);
+    return () => { active = false; window.removeEventListener("focus", requestCount); };
+  }, [tab, selected]);
+
+  useEffect(() => {
+    if (offlineState !== "loading") return;
+    let active = true;
+    const failed = () => { if (active) setOfflineState("error"); };
+    const timer = window.setTimeout(failed, 60_000);
+    navigator.serviceWorker.ready.then(registration => {
+      if (!active) return;
+      if (!registration.active) return failed();
+      registration.active.postMessage({ type: "CACHE_ATLAS" });
+    }).catch(failed);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [offlineState]);
 
   const openObserver = () => {
     setSelected(null);
@@ -1539,7 +1720,7 @@ function AtlasPage({
         <SourceButton ids={["wmoAtlas", "wmoSummary", "wmoPrinciples", "wmoUpperAtmosphere"]} onOpen={onSources} />
       </header>
 
-      <div className="segmented-control" role="tablist">
+      <div className="segmented-control" role="tablist" aria-label="Widok atlasu" ref={tabStrip} onKeyDown={moveTab}>
         {[
           ["atlas", "Rodzaje · 10"],
           ["observer", "Obserwator"],
@@ -1550,6 +1731,7 @@ function AtlasPage({
           <button
             key={id}
             role="tab"
+            tabIndex={tab === id ? 0 : -1}
             aria-selected={tab === id}
             className={tab === id ? "active" : ""}
             onClick={() => navigate(id === "atlas" ? "atlas" : id === "compare" ? `atlas/compare/${comparisonIds.join(",")}` : `atlas/${id}`)}
@@ -1628,9 +1810,11 @@ function AtlasPage({
                 <aside className="atlas-offline">
                   <div>
                     <strong>Atlas pod ręką</strong>
-                    <span>Zachowaj prawdziwe fotografie do oglądania bez internetu.</span>
+                    <span role="status">{pagesPreview && cachedCount !== null
+                      ? "Zdjęcia dostępne bez internetu: " + cachedCount + " z " + photoCount + "."
+                      : "Zachowaj prawdziwe fotografie do oglądania bez internetu."}</span>
                   </div>
-                  <button type="button" onClick={cacheAtlas} disabled={offlineState === "loading" || offlineState === "ready"}>
+                  <button type="button" onClick={() => setOfflineState("loading")} disabled={offlineState === "loading" || offlineState === "ready"}>
                     {offlineState === "ready" ? <Check size={18} /> : <DownloadSimple size={18} />}
                     {offlineState === "ready" ? "Gotowy offline" : offlineState === "loading" ? "Pobieram zdjęcia…" : "Pobierz atlas"}
                   </button>
@@ -2012,7 +2196,7 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
 
   return (
     <section className="field-observer">
-      <aside className="field-method">
+      <section className="field-method">
         <span className="eyebrow">Pięć pytań o chmurę</span>
         <h2>Przyjrzyj się jej cechom</h2>
         <p>Możesz zmienić odpowiedź lub wybrać „Nie wiem”.</p>
@@ -2024,7 +2208,7 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
           {fieldPrinciples.map((item) => <li key={item}><Eye size={17} />{item}</li>)}
         </ul></details>
         <SourceButton ids={["wmoObservation", "wmoAtlas"]} onOpen={onSources} />
-      </aside>
+      </section>
 
       <div className="field-question-panel">
         <div className="field-stepper" aria-label={`Krok ${step + 1} z ${fieldQuestions.length}`}>
@@ -2112,7 +2296,7 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
       && preset.cloudIds.every((id) => selectedIds.includes(id)),
   );
   const nextEvidence = selectedIds.length === 2
-    ? pairDiscriminator(selectedIds[0], selectedIds[1])
+    ? (pagesPreview ? photoContrast : pairDiscriminator)(selectedIds[0], selectedIds[1])
     : "Przy trzech hipotezach najpierw odrzuć tę, której poziom, skala elementów albo rodzaj opadu najmniej pasuje. Potem porównaj pozostałą parę przez 10–15 minut.";
 
   useEffect(() => {
@@ -2130,6 +2314,7 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
 
   return (
     <section className="cloud-comparison" aria-label="Porównanie rodzajów">
+      <h2 className="sr-only">Porównanie rodzajów</h2>
       <div
         className="comparison-cloud-strip"
         style={{ "--comparison-count": selectedClouds.length }}
@@ -2164,7 +2349,7 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
       </div>
 
       <section className="comparison-next-evidence">
-        <span className="eyebrow">Co jeszcze zaobserwować</span>
+        <span className="eyebrow">{pagesPreview ? "Na co spojrzeć na zdjęciach" : "Co jeszcze zaobserwować"}</span>
         <p>{nextEvidence}</p>
       </section>
 
@@ -2224,6 +2409,9 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
             </header>
             <div
               className="comparison-values"
+              tabIndex={0}
+              role="group"
+              aria-label={dimension.title}
               style={{ "--comparison-count": selectedClouds.length }}
             >
               {selectedClouds.map((record) => (
@@ -2530,7 +2718,7 @@ function NomenclatureWorkshop({ onSources }) {
           </fieldset>
         </div>
 
-        <aside className={`nomenclature-result is-${result.status}`} aria-live="polite">
+        <div className={`nomenclature-result is-${result.status}`} aria-live="polite">
           <span className="eyebrow">Pełna nazwa robocza</span>
           <h4>{result.name}</h4>
           <div className="nomenclature-verdict">
@@ -2566,7 +2754,7 @@ function NomenclatureWorkshop({ onSources }) {
           >
             Zacznij od nowa
           </button>
-        </aside>
+        </div>
       </div>
     </section>
   );
@@ -2595,11 +2783,11 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources }) {
             warstwę osobno oraz rodzaje, z którymi może występować.
           </p>
         </div>
-        <aside className="naming-formula">
+        <div className="naming-formula">
           <span>Kolejność określeń</span>
           <strong>rodzaj + gatunek + odmiana + cecha + pochodzenie</strong>
           <small>Nie każda kombinacja jest dopuszczalna. Zgodność wynika z tabel WMO.</small>
-        </aside>
+        </div>
       </div>
 
       <NomenclatureWorkshop onSources={onSources} />
@@ -2722,16 +2910,19 @@ function DiagnosticPhotoGallery({ cloud }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const image = cloud.images[activeIndex];
+  const inspection = useAtlasFocus(image, pagesPreview && revealed, publicAsset);
   const galleryTitleId = `diagnostic-gallery-${cloud.id}`;
 
   useEffect(() => {
     setActiveIndex(0);
     setRevealed(false);
+    inspection.reset();
   }, [cloud.id]);
 
   const selectFrame = (index) => {
     setActiveIndex(index);
     setRevealed(false);
+    inspection.reset();
   };
 
   const moveFrame = (offset) => {
@@ -2753,11 +2944,15 @@ function DiagnosticPhotoGallery({ cloud }) {
 
       <div className="diagnostic-gallery__stage">
         <figure>
+          {Laboratory ? <PhotoLoupe key={image.id} src={publicAsset(image.src)}
+            alt={`${cloud.name}, kadr diagnostyczny ${activeIndex + 1} z ${cloud.images.length}`}
+            {...inspection.lens} number={`${activeIndex + 1} / ${cloud.images.length}`} /> : <>
           <img
             src={publicAsset(image.src)}
             alt={`${cloud.name}, kadr diagnostyczny ${activeIndex + 1} z ${cloud.images.length}`}
           />
           <span>{String(activeIndex + 1).padStart(2, "0")} / {String(cloud.images.length).padStart(2, "0")}</span>
+          </>}
         </figure>
 
         <div className="diagnostic-gallery__analysis">
@@ -2781,20 +2976,21 @@ function DiagnosticPhotoGallery({ cloud }) {
               <>
                 <span className="eyebrow">Cechy widoczne na zdjęciu</span>
                 <h4>{image.diagnostic}</h4>
+                {inspection.comparison}
                 <p>{image.note}</p>
-                <div className="diagnostic-gallery__credit">
-                  <span>Fot. <strong>{image.author}</strong> · {image.license}</span>
-                  <a href={image.page} target="_blank" rel="noreferrer">
-                    Plik i licencja <ArrowSquareOut size={14} />
-                  </a>
-                </div>
               </>
             )}
+            {(Laboratory || revealed) && <div className="diagnostic-gallery__credit">
+              <span>Fot. <strong>{image.author}</strong> · {image.license}</span>
+              <a href={image.page} target="_blank" rel="noreferrer">
+                Plik i licencja <ArrowSquareOut size={14} />
+              </a>
+            </div>}
           </div>
           <button
             type="button"
             className={revealed ? "text-button" : "button button--coral"}
-            onClick={() => setRevealed(!revealed)}
+            onClick={() => { inspection.closeExample(); setRevealed(!revealed); }}
             aria-expanded={revealed}
             aria-controls={`${galleryTitleId}-analysis`}
           >
@@ -2819,7 +3015,7 @@ function DiagnosticPhotoGallery({ cloud }) {
               key={candidate.id}
               className={index === activeIndex ? "active" : ""}
               onClick={() => selectFrame(index)}
-              aria-label={`Pokaż kadr ${index + 1} z ${cloud.images.length}: ${candidate.note}`}
+              aria-label={`Pokaż kadr ${index + 1} z ${cloud.images.length}${Laboratory ? "" : ": " + candidate.note}`}
               aria-pressed={index === activeIndex}
             >
               <img src={publicAsset(candidate.src)} alt="" loading="lazy" decoding="async" />
@@ -2854,7 +3050,7 @@ function CloudDetail({
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <article
+      <section
         ref={dialogRef}
         className="cloud-detail"
         role="dialog"
@@ -2978,7 +3174,7 @@ function CloudDetail({
           </section>
           <SourceButton ids={[...cloud.sourceIds, "wmoPrinciples", "wmoMotherClouds", "wmoMotherNames", "faaWeather", "commons"]} onOpen={onSources} />
         </div>
-      </article>
+      </section>
     </div>
   );
 }
@@ -3003,7 +3199,7 @@ function TermDetail({ term, onClose, onOpenCloud, onSources }) {
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <article
+      <section
         ref={dialogRef}
         className="term-detail"
         role="dialog"
@@ -3060,7 +3256,7 @@ function TermDetail({ term, onClose, onOpenCloud, onSources }) {
           </section>
           <SourceButton ids={term.sourceIds} onOpen={onSources} />
         </div>
-      </article>
+      </section>
     </div>
   );
 }
@@ -3246,18 +3442,18 @@ function WindyDecoderPanel({
             </ol>
           </section>
 
-          <aside className="decoder-trap">
+          <div className="decoder-trap" role="note">
             <Warning size={24} />
             <div>
               <strong>Najczęstsza pułapka</strong>
               <p>{layer.trap}</p>
             </div>
-          </aside>
+          </div>
 
           <SourceButton ids={layer.sourceIds} onOpen={onSources} />
         </article>
 
-        <aside className="decoder-check">
+        <section className="decoder-check">
           <span className="eyebrow">Sprawdź się</span>
           <h2>Która odpowiedź pasuje do mapy?</h2>
           <p>{layer.check.prompt}</p>
@@ -3296,7 +3492,7 @@ function WindyDecoderPanel({
               </button>
             </section>
           )}
-        </aside>
+        </section>
       </div>
     </section>
   );
@@ -3304,6 +3500,7 @@ function WindyDecoderPanel({
 
 function LayersPage({ onSources, initialTab = "decoder", navigate }) {
   const tab = ["decoder", "lab", "wind", "metar", "hazards", "sounding"].includes(initialTab) ? initialTab : "decoder";
+  const tabStrip = useTabStrip(tab);
   const [terrain, setTerrain] = useState(300);
   const [pressure, setPressure] = useState(850);
   const heading = layersHeadings[tab];
@@ -3331,15 +3528,18 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         />
       </header>
 
-      <div className="segmented-control layers-tabs">
+      <div className="segmented-control layers-tabs" ref={tabStrip} role="group" aria-label="Narzędzia atmosferyczne">
         {[["decoder", "Czytnik Windy"], ["lab", "Wysokość"], ["wind", "Wiatr z nieba"], ["metar", "METAR / TAF"], ["hazards", "Zagrożenia"], ["sounding", "Sondaż i Skew-T"]].map(([id, label]) => (
-          <button key={id} className={tab === id ? "active" : ""} onClick={() => navigate(`layers/${id}`)}>{label}</button>
+          <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined}
+            onClick={() => navigate(`layers/${id}`)}>{label}</button>
         ))}
       </div>
 
       {weatherWorkshopCatalog(import.meta.env.BASE_URL) && <details className="layer-guide">
         <summary>Ćwiczenia z przewodnikiem</summary>
-        <div>{previewActivities.map(item => <a key={item.href} href={item.href}>{item.title}<ArrowRight /></a>)}<a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wszystkie 14 doświadczeń i ćwiczeń<ArrowRight /></a></div>
+        <div>{previewActivities.map(item => <a key={item.href} href={item.href}>{item.title}<ArrowRight /></a>)}<a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wszystkie 14 doświadczeń i ćwiczeń<ArrowRight /></a>
+          {Laboratory && <a href="#/laboratorium">Laboratorium: światło i opad<ArrowRight /></a>}
+        </div>
       </details>}
 
       {nativeLayout && <section className="native-layer-shortcuts" aria-label="Pogoda w praktyce">
@@ -3460,6 +3660,7 @@ function WindPanel({ onSources }) {
 }
 
 const METAR_SPRINT_SECONDS = 30;
+const emptyScore = { correct: 0, attempts: 0, seconds: 0, timedAttempts: 0 };
 
 function ReportRibbon({ report, focusTokens = [], revealed = false }) {
   return (
@@ -3493,10 +3694,10 @@ function BriefingReportGrid({ briefing, question, revealed = false }) {
             className={`briefing-report-card ${isFocused ? "is-focus" : ""}`}
           >
             <header>
-              <span>{briefingReport.role}</span>
+              {revealed && <span>{briefingReport.role}</span>}
               <strong>{scenario.station}</strong>
             </header>
-            <p>{briefingReport.note}</p>
+            {revealed && <p>{briefingReport.note}</p>}
             <div className="briefing-report-code" aria-label={`Depesza ${scenario.station}`}>
               {scenario.report.split(" ").map((token, index) => (
                 <span
@@ -3566,6 +3767,10 @@ function TrainingQuestion({
   nextLabel,
 }) {
   const answered = answerIndex !== null || timedOut;
+  const order = useMemo(() => {
+    const indexes = Array.from(question.options.keys());
+    return pagesPreview ? shuffle(indexes) : indexes;
+  }, [question]);
   const feedbackRef = useRef(null);
   const result = answerIndex !== null
     ? evaluateTrainingAnswer(question, answerIndex)
@@ -3586,7 +3791,8 @@ function TrainingQuestion({
       <span className="metar-question__stage">{question.stage}</span>
       <h3 ref={headingRef} tabIndex="-1">{question.prompt}</h3>
       <div className="metar-options" role="group" aria-label="Wybierz jedną odpowiedź">
-        {question.options.map((option, index) => {
+        {order.map((index, slot) => {
+          const option = question.options[index];
           const isCorrect = answered && index === question.correct;
           const isWrong = answered && index === answerIndex && index !== question.correct;
           return (
@@ -3596,7 +3802,7 @@ function TrainingQuestion({
               disabled={answered}
               onClick={() => onAnswer(index)}
             >
-              <span>{String.fromCharCode(65 + index)}</span>
+              <span>{String.fromCharCode(65 + slot)}</span>
               {option}
             </button>
           );
@@ -3627,6 +3833,23 @@ function TrainingQuestion({
   );
 }
 
+function MetarInvite({ from }) {
+  return <a className="met-invite" href={"#/laboratorium/metar/" + from}>
+    <img src={labArt("stacja")} alt="" width="1160" height="652" />
+    <span><strong>Trening METAR</strong>
+      <span>Ustaw przyrządy na lotnisku lub znajdź błąd w depeszy.</span></span>
+    <ArrowRight weight="bold" />
+  </a>;
+}
+
+function MetarReference({ children }) {
+  if (!pagesPreview) return children;
+  return <details className="metar-reference">
+    <summary>Budowa depeszy i skrót CAVOK</summary>
+    {children}
+  </details>;
+}
+
 function MetarPanel({ onSources }) {
   const [mode, setMode] = useState("decode");
   const [scenarioIndex, setScenarioIndex] = useState(0);
@@ -3636,12 +3859,9 @@ function MetarPanel({ onSources }) {
   const [answerIndex, setAnswerIndex] = useState(null);
   const [timedOut, setTimedOut] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(METAR_SPRINT_SECONDS);
-  const [score, setScore] = useState({
-    correct: 0,
-    attempts: 0,
-    seconds: 0,
-    timedAttempts: 0,
-  });
+  const [score, setScore] = useState(emptyScore);
+  const [sprintPaused, setSprintPaused] = useState(false);
+  const [reviewWarning, setReviewWarning] = useState("");
   const [tafIndex, setTafIndex] = useState(0);
   const [tafQuestionIndex, setTafQuestionIndex] = useState(0);
   const [tafAnswerIndex, setTafAnswerIndex] = useState(null);
@@ -3654,6 +3874,8 @@ function MetarPanel({ onSources }) {
   const [reviewAnswerIndex, setReviewAnswerIndex] = useState(null);
   const [reviewResetArmed, setReviewResetArmed] = useState(false);
   const trainingHeadingRef = useRef(null);
+  const practiceStart = useRef(null);
+  const decodeAnswer = useRef(null);
   const hasTrainingNavigatedRef = useRef(false);
 
   const questionBank = useMemo(() => createAviationQuestionBank(
@@ -3712,16 +3934,16 @@ function MetarPanel({ onSources }) {
 
   const recordAviationAnswer = (item, correct) => {
     if (!item) return;
-    setAviationReviewRecords((current) => {
-      const next = updateAviationReview(current, item, correct);
-      saveAviationReview(next);
-      return next;
-    });
+    const next = updateAviationReview(aviationReviewRecords, item, correct);
+    setAviationReviewRecords(next);
+    setReviewWarning(saveAviationReview(next) ? "" : "Nie udało się zapisać powtórek na później. Wynik jest widoczny w tej sesji.");
   };
 
   useEffect(() => {
     if (!hasTrainingNavigatedRef.current || mode === "decode") return;
-    trainingHeadingRef.current?.focus();
+    const anchor = pagesPreview && practiceStart.current;
+    trainingHeadingRef.current?.focus({ preventScroll: Boolean(anchor) });
+    if (anchor) anchor.scrollIntoView({ block: "start", behavior: "instant" });
   }, [
     mode,
     questionIndex,
@@ -3730,11 +3952,19 @@ function MetarPanel({ onSources }) {
     scenarioIndex,
     tafIndex,
     briefingIndex,
-    activeReviewItem?.key,
+    mode === "review" && activeReviewItem?.key,
   ]);
 
   useEffect(() => {
-    if (!isSprint || questionAnswered) return undefined;
+    if (!isSprint || questionAnswered || sprintPaused) return undefined;
+    const pauseHidden = () => { if (document.hidden) setSprintPaused(true); };
+    document.addEventListener("visibilitychange", pauseHidden);
+    pauseHidden();
+    return () => document.removeEventListener("visibilitychange", pauseHidden);
+  }, [isSprint, questionAnswered, sprintPaused]);
+
+  useEffect(() => {
+    if (!isSprint || questionAnswered || sprintPaused) return undefined;
     if (secondsLeft <= 0) {
       setTimedOut(true);
       recordAviationAnswer(metarReviewItem, false);
@@ -3749,9 +3979,15 @@ function MetarPanel({ onSources }) {
 
     const timer = window.setTimeout(() => setSecondsLeft((current) => current - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [isSprint, questionAnswered, secondsLeft, metarReviewItem]);
+  }, [isSprint, questionAnswered, secondsLeft, metarReviewItem, sprintPaused]);
 
   const startMode = (nextMode) => {
+    if (mode === nextMode) return;
+    if (pagesPreview && (nextMode === "sprint" || nextMode === "practice")) {
+      setScenarioIndex(current => chooseDifferentScenario(current, metarTrainingScenarios.length));
+    }
+    setScore(emptyScore);
+    setSprintPaused(false);
     hasTrainingNavigatedRef.current = nextMode !== "decode";
     setMode(nextMode);
     setQuestionIndex(0);
@@ -3772,6 +4008,8 @@ function MetarPanel({ onSources }) {
 
   const chooseScenario = (index) => {
     hasTrainingNavigatedRef.current = mode !== "decode";
+    setScore(emptyScore);
+    setSprintPaused(false);
     setScenarioIndex(index);
     setQuestionIndex(0);
     setAnswerIndex(null);
@@ -3781,8 +4019,19 @@ function MetarPanel({ onSources }) {
     setGuideSectionId(null);
   };
 
+  const explain = (section, token = null) => {
+    setSelectedToken(token);
+    setGuideSectionId(section);
+    if (!pagesPreview) return;
+    window.requestAnimationFrame(() => {
+      const answer = decodeAnswer.current;
+      if (!answer || answer.getBoundingClientRect().top + 176 < window.innerHeight - 80) return;
+      answer.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  };
+
   const chooseAnswer = (index) => {
-    if (questionAnswered) return;
+    if (questionAnswered || sprintPaused || (isSprint && secondsLeft <= 0)) return;
     const result = evaluateTrainingAnswer(question, index);
     setAnswerIndex(index);
     recordAviationAnswer(metarReviewItem, result.isCorrect);
@@ -3799,6 +4048,7 @@ function MetarPanel({ onSources }) {
     if (questionIndex < scenario.questions.length - 1) {
       setQuestionIndex((current) => current + 1);
     } else {
+      setScore(emptyScore);
       setScenarioIndex((current) => chooseDifferentScenario(
         current,
         metarTrainingScenarios.length,
@@ -3876,7 +4126,11 @@ function MetarPanel({ onSources }) {
   };
 
   const resetAviationReview = () => {
-    clearAviationReview();
+    if (!clearAviationReview()) {
+      setReviewWarning("Nie udało się usunąć wyników z pamięci przeglądarki. Spróbuj ponownie.");
+      return;
+    }
+    setReviewWarning("");
     setAviationReviewRecords({});
     setReviewSeenKeys([]);
     setReviewQuestionKey(null);
@@ -3890,7 +4144,10 @@ function MetarPanel({ onSources }) {
 
   return (
     <section className="knowledge-panel metar-workshop">
-      <div className="panel-heading">
+      {pagesPreview ? <>
+        <MetarInvite from="warstwy" />
+        <p className="met-training-note">Przykłady szkoleniowe, nie bieżąca pogoda.</p>
+      </> : <div className="panel-heading">
         <span className="panel-icon"><AirplaneTilt size={27} /></span>
         <div>
           <span className="eyebrow">Ćwiczenia METAR i TAF</span>
@@ -3901,11 +4158,11 @@ function MetarPanel({ onSources }) {
             godzinach. Wszystkie depesze tutaj są przykładami szkoleniowymi.
           </p>
         </div>
-      </div>
+      </div>}
 
-      <div className="metar-mode-switch" aria-label="Tryb pracowni">
+      <div className="metar-mode-switch" role="group" aria-label="Tryb pracowni">
         <button aria-pressed={mode === "decode"} className={mode === "decode" ? "active" : ""} onClick={() => startMode("decode")}>Odczytaj METAR</button>
-        <button aria-pressed={mode === "practice"} className={mode === "practice" ? "active" : ""} onClick={() => startMode("practice")}>Trening METAR</button>
+        <button aria-pressed={mode === "practice"} className={mode === "practice" ? "active" : ""} onClick={() => startMode("practice")}>{pagesPreview ? "Pytania METAR" : "Trening METAR"}</button>
         <button aria-pressed={mode === "sprint"} className={mode === "sprint" ? "active" : ""} onClick={() => startMode("sprint")}>Trening 30 s</button>
         <button aria-pressed={mode === "taf"} className={mode === "taf" ? "active" : ""} onClick={() => startMode("taf")}>Oś czasu TAF</button>
         <button aria-pressed={mode === "briefing"} className={mode === "briefing" ? "active" : ""} onClick={() => startMode("briefing")}>Porównaj 3 stacje</button>
@@ -3914,11 +4171,12 @@ function MetarPanel({ onSources }) {
         </button>
       </div>
 
+      {reviewWarning && <p role="status">{reviewWarning}</p>}
       {["decode", "practice", "sprint"].includes(mode) && (
         <div className="metar-scenario-nav">
           <div>
             <span>Depesza edukacyjna {scenarioIndex + 1}/{metarTrainingScenarios.length}</span>
-            <strong>{scenario.station} · {scenario.title}</strong>
+            <strong>{scenario.station}{mode === "decode" && " · " + scenario.title}</strong>
           </div>
           <button
             className="button button--secondary"
@@ -3934,6 +4192,7 @@ function MetarPanel({ onSources }) {
 
       {mode === "decode" && (
         <div className="metar-decode">
+          <MetarReference>
           <section className="metar-anatomy" aria-labelledby="metar-anatomy-title">
             <div className="metar-anatomy__heading">
               <div>
@@ -3967,15 +4226,13 @@ function MetarPanel({ onSources }) {
               </div>
               <button
                 className="button button--secondary"
-                onClick={() => {
-                  setSelectedToken(null);
-                  setGuideSectionId("visibility");
-                }}
+                onClick={() => explain("visibility")}
               >
                 Wyjaśnij dokładnie
               </button>
             </div>
           </section>
+          </MetarReference>
 
           <div className="metar-section-index" role="group" aria-label="Słownik sekcji METAR">
             {metarDecodeSections.map((section) => (
@@ -3983,10 +4240,7 @@ function MetarPanel({ onSources }) {
                 key={section.id}
                 aria-pressed={guideSectionId === section.id && !selectedToken}
                 className={guideSectionId === section.id && !selectedToken ? "active" : ""}
-                onClick={() => {
-                  setSelectedToken(null);
-                  setGuideSectionId(section.id);
-                }}
+                onClick={() => explain(section.id)}
               >
                 {section.shortLabel}
               </button>
@@ -3994,9 +4248,7 @@ function MetarPanel({ onSources }) {
           </div>
 
           <p className="metar-instruction">
-            Spróbuj odczytać fragment depeszy własnymi słowami, a następnie
-            wybierz go, żeby zobaczyć wyjaśnienie. W słowniku znajdziesz również
-            inne warianty tej samej części raportu.
+            Spróbuj odczytać grupę kodu, a potem wybierz ją, żeby sprawdzić znaczenie.
           </p>
           <div className="metar-token-board">
             {scenario.groups.map((group) => (
@@ -4004,16 +4256,13 @@ function MetarPanel({ onSources }) {
                 key={group.token}
                 className={selectedToken === group.token ? "active" : ""}
                 aria-pressed={selectedToken === group.token}
-                onClick={() => {
-                  setSelectedToken(group.token);
-                  setGuideSectionId(metarSectionByGroupLabel[group.label]);
-                }}
+                onClick={() => explain(metarSectionByGroupLabel[group.label], group.token)}
               >
                 {group.token}
               </button>
             ))}
           </div>
-          <div className="metar-group-answer" aria-live="polite">
+          <div className="metar-group-answer" ref={decodeAnswer} aria-live="polite">
             {selectedGroup || selectedGuide ? (
               <>
                 <div className="metar-guide-layout">
@@ -4079,15 +4328,15 @@ function MetarPanel({ onSources }) {
       )}
 
       {(mode === "practice" || mode === "sprint") && (
-        <div className="metar-practice">
+        <div className="metar-practice" ref={practiceStart}>
           <div className="metar-practice__topline">
             <span>Pytanie {questionIndex + 1}/{scenario.questions.length}</span>
             <div className="metar-score">
               <strong>{score.correct}/{score.attempts}</strong>
               <span>poprawne</span>
-              {averageSeconds && <span>· średnio {averageSeconds} s</span>}
+              {averageSeconds !== null && <span>· średnio {averageSeconds || "< 1"} s</span>}
             </div>
-            {isSprint && (
+            {isSprint && !questionAnswered && (
               <div
                 className={`metar-timer ${secondsLeft <= 8 ? "is-urgent" : ""}`}
                 role="timer"
@@ -4097,7 +4346,11 @@ function MetarPanel({ onSources }) {
                 <strong>{secondsLeft}s</strong>
               </div>
             )}
+            {isSprint && !questionAnswered && <button className="sprint-pause" aria-pressed={sprintPaused}
+              onClick={() => setSprintPaused(value => !value)}>{sprintPaused ? "Wznów" : "Pauza"}</button>}
           </div>
+          {sprintPaused && <p className="sprint-hold" role="status">Czas zatrzymany. Wznów, gdy chcesz wrócić do depeszy.</p>}
+          <div className="metar-attempt" hidden={sprintPaused}>
           <ReportRibbon
             report={scenario.report}
             focusTokens={question.focusTokens}
@@ -4108,10 +4361,17 @@ function MetarPanel({ onSources }) {
             answerIndex={answerIndex}
             timedOut={timedOut}
             headingRef={trainingHeadingRef}
+            feedbackDetail={questionIndex === scenario.questions.length - 1 && <div className="metar-round-result">
+              <strong>Depesza {scenario.station} · {score.correct} z {score.attempts} poprawnych odpowiedzi</strong>
+              {score.correct < score.attempts && <button className="button button--secondary" onClick={() => startMode("review")}>
+                Przejdź do powtórek <ArrowRight size={17} />
+              </button>}
+            </div>}
             onAnswer={chooseAnswer}
             onNext={nextMetarQuestion}
             nextLabel={questionIndex < scenario.questions.length - 1 ? "Następne pytanie" : "Następna depesza"}
           />
+          </div>
         </div>
       )}
 
@@ -4120,7 +4380,7 @@ function MetarPanel({ onSources }) {
           <div className="metar-scenario-nav">
             <div>
               <span>Prognoza edukacyjna {tafIndex + 1}/{tafTrainingScenarios.length}</span>
-              <strong>{tafScenario.station} · {tafScenario.title}</strong>
+              <strong>{tafScenario.station}{tafAnswerIndex !== null && " · " + tafScenario.title}</strong>
             </div>
           </div>
           <ReportRibbon
@@ -4162,8 +4422,8 @@ function MetarPanel({ onSources }) {
           <div className="briefing-heading">
             <div>
               <span className="eyebrow">{briefing.kicker}</span>
-              <h3>{briefing.title}</h3>
-              <p>{briefing.context}</p>
+              <h3>{briefingAnswerIndex === null ? "Trzy stacje, trzy obserwacje" : briefing.title}</h3>
+              {briefingAnswerIndex !== null && <p>{briefing.context}</p>}
             </div>
             <span className="briefing-progress">
               Pytanie {briefingQuestionIndex + 1}/{briefing.questions.length}
@@ -4219,8 +4479,10 @@ function MetarPanel({ onSources }) {
             <section className="review-session" aria-label="Aktywna powtórka">
               <div className="review-session__meta">
                 <span>{reviewKindLabels[activeReviewItem.kind]}</span>
-                <strong>{activeReviewItem.topic}</strong>
-                <small>{activeReviewItem.title}</small>
+                {reviewAnswerIndex !== null && <>
+                  <strong>{activeReviewItem.topic}</strong>
+                  <small>{activeReviewItem.title}</small>
+                </>}
               </div>
               <ReviewEvidence
                 item={activeReviewItem}
@@ -4280,7 +4542,7 @@ function MetarPanel({ onSources }) {
                 </p>
                 <div>
                   <button className="button button--primary" onClick={() => startMode("practice")}>
-                    Trening METAR <ArrowRight size={17} />
+                    {pagesPreview ? "Pytania METAR" : "Trening METAR"} <ArrowRight size={17} />
                   </button>
                   <button className="button button--secondary" onClick={() => startMode("briefing")}>
                     Porównaj 3 stacje
@@ -4304,8 +4566,10 @@ function MetarPanel({ onSources }) {
                   {reviewRecords.map((record) => (
                     <article key={record.key}>
                       <div>
-                        <span>{reviewKindLabels[record.kind]} · {record.topic}</span>
-                        <strong>{record.title}</strong>
+                        <span>{reviewKindLabels[record.kind]}</span>
+                        {activeReviewItem && reviewAnswerIndex === null ?
+                          <strong>Temat zobaczysz po odpowiedzi</strong> :
+                          <strong>{record.topic} · {record.title}</strong>}
                       </div>
                       <dl>
                         <div><dt>dobrze</dt><dd>{record.correct}</dd></div>
@@ -4374,6 +4638,14 @@ function HazardsPanel({ onSources }) {
   );
 }
 
+function SoundingPrimer({ children }) {
+  if (!pagesPreview) return children;
+  return <details className="profile-primer">
+    <summary>Jak czytać wykres i skąd są dane?</summary>
+    {children}
+  </details>;
+}
+
 function SoundingPanel({ onSources }) {
   const [scenarioId, setScenarioId] = useState(soundingScenarios[0].id);
   const [visible, setVisible] = useState({
@@ -4390,10 +4662,6 @@ function SoundingPanel({ onSources }) {
   const answerIsCorrect = answerIndex === scenario.check.correct;
 
   useEffect(() => {
-    setAnswerIndex(null);
-  }, [scenarioId]);
-
-  useEffect(() => {
     if (answered) feedbackRef.current?.focus();
   }, [answered]);
 
@@ -4401,8 +4669,32 @@ function SoundingPanel({ onSources }) {
     setVisible((current) => ({ ...current, [id]: !current[id] }));
   };
 
+  const scenarios = <nav className="sounding-scenarios" aria-label="Wybierz profil szkoleniowy">
+    {soundingScenarios.map(item => (
+      <button type="button" key={item.id} className={item.id === scenarioId ? "active" : ""}
+        aria-pressed={item.id === scenarioId} onClick={() => {
+          if (item.id === scenarioId) return;
+          setAnswerIndex(null);
+          setScenarioId(item.id);
+        }}>
+        <span>{item.number}</span>
+        <div>
+          <small>{item.label}</small>
+          <strong>{item.title}</strong>
+          <p>{item.short}</p>
+        </div>
+      </button>
+    ))}
+  </nav>;
+
   return (
     <section className="sounding-lab">
+      {pagesPreview && <div className="profile-intro">
+        <h2>Odczytaj profil</h2>
+        <p>Wybierz przykład i dotknij wykresu. Im wyżej, tym niższe ciśnienie.
+          Dane szkoleniowe, nie bieżąca pogoda.</p>
+      </div>}
+      <SoundingPrimer>
       <header className="sounding-intro">
         <div>
           <span className="eyebrow">Czytanie profilu atmosfery</span>
@@ -4442,24 +4734,7 @@ function SoundingPanel({ onSources }) {
         </article>
       </section>
 
-      <nav className="sounding-scenarios" aria-label="Wybierz profil szkoleniowy">
-        {soundingScenarios.map((item) => (
-          <button
-            type="button"
-            key={item.id}
-            className={item.id === scenarioId ? "active" : ""}
-            aria-pressed={item.id === scenarioId}
-            onClick={() => setScenarioId(item.id)}
-          >
-            <span>{item.number}</span>
-            <div>
-              <small>{item.label}</small>
-              <strong>{item.title}</strong>
-              <p>{item.short}</p>
-            </div>
-          </button>
-        ))}
-      </nav>
+      {!pagesPreview && scenarios}
 
       <section className="sounding-protocol" aria-label="Kolejność czytania profilu">
         <div>
@@ -4475,8 +4750,14 @@ function SoundingPanel({ onSources }) {
         ))}
       </section>
 
+      </SoundingPrimer>
+      {pagesPreview && scenarios}
       <div className="sounding-workbench">
         <div className="sounding-visual-column">
+          {pagesPreview && <div className="profile-title">
+            <h3>{scenario.title}</h3>
+            <p>Przesuń fioletowy uchwyt lub użyj przycisków pod wykresem.</p>
+          </div>}
           <div className="sounding-toolbar" role="group" aria-label="Warstwy diagramu">
             {[
               ["environment", "Temperatura i punkt rosy"],
@@ -4497,7 +4778,7 @@ function SoundingPanel({ onSources }) {
             ))}
           </div>
 
-          <SoundingDiagram scenario={scenario} visible={visible} />
+          <SoundingDiagram key={scenario.id} scenario={scenario} visible={visible} />
 
           <div className="sounding-legend">
             <span><i className="temperature" /> T · temperatura otoczenia</span>
@@ -4505,13 +4786,14 @@ function SoundingPanel({ onSources }) {
             <span><i className="parcel" /> temperatura unoszonej porcji powietrza</span>
           </div>
           <p className="sounding-plot-note">
+            {pagesPreview && <>Strzałka pokazuje, dokąd wieje wiatr. Liczba w stopniach mówi, skąd wieje.{" "}</>}
             Schemat zachowuje logarytmiczną oś ciśnienia i skośne izotermy.
             Linie profili są idealizowane; nie odczytuj z nich wartości operacyjnych.
             Zacienienie przedstawia rozważaną warstwę chmur, nie pomiar jej granic.
           </p>
         </div>
 
-        <aside className="sounding-analysis">
+        <section className="sounding-analysis">
           <span className="eyebrow">{scenario.sourceType}</span>
           <h3>{scenario.reading.verdict}</h3>
           <p className="sounding-analysis__lead">{scenario.short}</p>
@@ -4542,7 +4824,7 @@ function SoundingPanel({ onSources }) {
               <dd>{summary.surfaceSpread}°C</dd>
             </div>
           </dl>
-        </aside>
+        </section>
 
         <section className="sounding-interpretation">
           <header>
@@ -4563,19 +4845,19 @@ function SoundingPanel({ onSources }) {
             ))}
           </div>
 
-          <aside className="sounding-uncertainty">
+          <div className="sounding-uncertainty" role="note">
             <Warning size={21} />
             <div>
               <strong>Czego ten profil nie dowodzi</strong>
               <p>{scenario.reading.uncertainty}</p>
             </div>
-          </aside>
+          </div>
         </section>
       </div>
 
       <section className="sounding-check">
         <div className="sounding-check__heading">
-          <span className="eyebrow">Sprawdź się</span>
+          <span className="eyebrow">{pagesPreview ? "Pytanie do przykładu" : "Sprawdź się"}</span>
           <h3>Który wniosek pasuje do tego przykładu?</h3>
           <p>{scenario.check.prompt}</p>
         </div>
@@ -4642,6 +4924,9 @@ const soundingChartLayout = {
 };
 
 function SoundingDiagram({ scenario, visible }) {
+  const [index, onIndex] = useState(0);
+  const [fixed, onFixed] = useState(null);
+  const probe = { profile: scenario.profile, index, fixed, onIndex, onFixed };
   const titleId = `sounding-${scenario.id}-title`;
   const descriptionId = `sounding-${scenario.id}-description`;
   const pressureY = (pressure) => soundingPoint(0, pressure, soundingChartLayout).y;
@@ -4661,11 +4946,20 @@ function SoundingDiagram({ scenario, visible }) {
   const windLevels = soundingPressureGrid
     .map((pressure) => scenario.profile.find((level) => level.pressure === pressure))
     .filter(Boolean);
+  const layerY = layer => pressureY(Math.sqrt(layer.bottom * layer.top));
+  // Only move the captions. The lines and coloured bands always stay at their data coordinates.
+  const layerLabelY = layer => {
+    const y = layerY(layer);
+    if (!pagesPreview || !scenario.inversion) return y;
+    const inversionY = layerY(scenario.inversion);
+    return y <= inversionY ? Math.min(y, inversionY - 19) : Math.max(y, inversionY + 19);
+  };
 
   return (
     <figure className="sounding-diagram">
+      <ProfileViewport enabled={pagesPreview}>
       <svg
-        viewBox="0 0 820 620"
+        viewBox={pagesPreview ? "-13 -12 848 640" : "0 0 820 620"}
         role="img"
         aria-labelledby={`${titleId} ${descriptionId}`}
       >
@@ -4691,7 +4985,7 @@ function SoundingDiagram({ scenario, visible }) {
             refY="3"
             orient="auto"
           >
-            <path d="M0,0 L6,3 L0,6 Z" />
+            <path d="M0,0 L6,3 L0,6 Z" fill={pagesPreview ? "#fff7c7" : undefined} />
           </marker>
         </defs>
 
@@ -4800,7 +5094,7 @@ function SoundingDiagram({ scenario, visible }) {
             </text>
           </g>
         ))}
-        <text className="sounding-axis-title" x="7" y="18">hPa · log P</text>
+        <text className="sounding-axis-title" x="7" y={pagesPreview ? 8 : 18}>hPa · log P</text>
 
         {soundingTemperatureGrid.filter((temperature) => temperature % 20 === 0).map((temperature) => {
           const point = soundingPoint(temperature, 1000, soundingChartLayout);
@@ -4809,7 +5103,7 @@ function SoundingDiagram({ scenario, visible }) {
               key={temperature}
               className="sounding-axis-label sounding-axis-label--temperature"
               x={point.x}
-              y={soundingChartLayout.top + soundingChartLayout.height + 20}
+              y={soundingChartLayout.top + soundingChartLayout.height + (pagesPreview ? 34 : 20)}
               textAnchor="middle"
             >
               {temperature}°
@@ -4817,8 +5111,10 @@ function SoundingDiagram({ scenario, visible }) {
           );
         })}
 
-        {visible.layers && levelMarkers.map(([label, pressure, type]) => (
-          <g key={label} className={`sounding-level-label ${type}`}>
+        {visible.layers && levelMarkers.map(([label, pressure, type], index) => (
+          <g key={label} className={`sounding-level-label ${type}`}
+            transform={pagesPreview && levelMarkers.slice(0, index).some(([, other]) =>
+              Math.abs(pressureY(other) - pressureY(pressure)) < 20) ? "translate(45 0)" : undefined}>
             <rect
               x={soundingChartLayout.left + 5}
               y={pressureY(pressure) - 10}
@@ -4832,8 +5128,8 @@ function SoundingDiagram({ scenario, visible }) {
         {visible.layers && scenario.inversion && (
           <text
             className="sounding-layer-label inversion"
-            x={soundingChartLayout.left + soundingChartLayout.width - 8}
-            y={pressureY(Math.sqrt(scenario.inversion.bottom * scenario.inversion.top))}
+            x={soundingChartLayout.left + soundingChartLayout.width - (pagesPreview ? 30 : 8)}
+            y={layerY(scenario.inversion)}
             textAnchor="end"
           >
             {scenario.inversion.label}
@@ -4844,8 +5140,8 @@ function SoundingDiagram({ scenario, visible }) {
           <text
             key={layer.label}
             className="sounding-layer-label cloud"
-            x={soundingChartLayout.left + soundingChartLayout.width - 8}
-            y={pressureY(Math.sqrt(layer.bottom * layer.top))}
+            x={soundingChartLayout.left + soundingChartLayout.width - (pagesPreview ? 30 : 8)}
+            y={layerLabelY(layer)}
             textAnchor="end"
           >
             {layer.label}
@@ -4853,7 +5149,7 @@ function SoundingDiagram({ scenario, visible }) {
         ))}
 
         <g className={`sounding-wind-profile ${visible.wind ? "" : "hidden"}`}>
-          <text x="648" y="25">wiatr z kierunku · kt</text>
+          <text x="648" y={pagesPreview ? 8 : 25}>wiatr z kierunku · kt</text>
           {windLevels.map((level) => {
             const y = pressureY(level.pressure);
             const rotation = level.windDirection + 90;
@@ -4875,7 +5171,10 @@ function SoundingDiagram({ scenario, visible }) {
             );
           })}
         </g>
+        {pagesPreview && <ProfileCursor {...probe} layout={soundingChartLayout} visible={visible} />}
       </svg>
+      </ProfileViewport>
+      {pagesPreview && <ProfileReadout {...probe} />}
     </figure>
   );
 }
@@ -5247,60 +5546,152 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
   );
 }
 
+function FramePair({ row, onClose }) {
+  const ref = useDialogFocus(onClose);
+  return <div className="modal-backdrop modal-backdrop--center" onMouseDown={onClose}>
+    <section ref={ref} className="frame-pair" role="dialog" aria-modal="true" tabIndex={-1}
+      aria-label="Porównanie zdjęć" onMouseDown={event => event.stopPropagation()}>
+      <button className="text-button" onClick={onClose}><ArrowLeft size={17} /> Wróć do serii</button>
+      <div>
+        {[row.cloudId, row.choice].map(id => {
+          const item = getCloud(id);
+          const actual = id === row.cloudId;
+          const photo = getCloudImage(item, actual ? row.imageId : undefined);
+          return <figure key={id}>
+            <span className="eyebrow">{actual ? "Zdjęcie z testu" : "Twój wybór"}</span>
+            <h3><CloudName>{item.name}</CloudName></h3>
+            <img src={publicAsset(photo.src)} alt={item.polish} />
+            <figcaption>{photo.diagnostic}
+              <a href={photo.page} target="_blank" rel="noreferrer">Fot. {photo.author} · {photo.license} <ArrowSquareOut size={14} /></a>
+              <a href={genusSource(id)} target="_blank" rel="noreferrer">WMO: {item.name} <ArrowSquareOut size={14} /></a>
+            </figcaption>
+          </figure>;
+        })}
+      </div>
+      <p>{photoContrast(row.choice, row.cloudId)}</p>
+      <a className="text-button" href={"#/atlas/compare/" + row.choice + "," + row.cloudId} target="_blank" rel="noreferrer">
+        Pełne porównanie w nowej karcie <ArrowSquareOut size={16} />
+      </a>
+    </section>
+  </div>;
+}
+
+function FrameResults({ rows, onCompare, onRestart, onClose }) {
+  const correct = rows.filter(row => row.choice === row.cloudId).length;
+  return <section className="frame-results" aria-label="Wynik serii">
+    <h3>Trafne odpowiedzi: {correct} z {rows.length}</h3>
+    <p>{correct === rows.length ? "W kolejnej serii zobaczysz inne zdjęcia." :
+      "Porównaj zdjęcia obok siebie. W następnej serii pomylone rodzaje wrócą na innych zdjęciach."}</p>
+    <ol>{rows.map(row => {
+      const cloud = getCloud(row.cloudId);
+      const photo = getCloudImage(cloud, row.imageId);
+      const right = row.choice === row.cloudId;
+      return <li key={row.imageId}>
+        <img src={publicAsset(photo.src)} width="82" height="66" alt="" />
+        <span><strong><CloudName>{cloud.name}</CloudName></strong>
+          <small>{right ? "Trafnie" : "Twój wybór: " + getCloud(row.choice).name}</small>
+          <a href={photo.page} target="_blank" rel="noreferrer">Fot. {photo.author} · {photo.license} <ArrowSquareOut size={14} /></a>
+        </span>
+        {!right && <button className="text-button" onClick={() => onCompare(row)}
+          aria-label={"Porównaj " + getCloud(row.choice).name + " i " + cloud.name}>Porównaj <ArrowRight size={16} /></button>}
+      </li>;
+    })}</ol>
+    <div><button className="button button--primary" onClick={onRestart}>Nowa seria <ArrowRight size={17} /></button>
+      <button className="text-button" onClick={onClose}>Zakończ</button></div>
+  </section>;
+}
+
+function RecognitionNotes({ children }) {
+  return pagesPreview ? <details className="frame-notes"><summary>Cechy rodzaju i typowa pułapka</summary>{children}</details> : children;
+}
+
 function RecognitionTest({
   stats,
   initialCloudId,
+  initialImageId,
   onUpdateStats,
   onClose,
   onCompare,
   onSources,
 }) {
   const cloudIds = clouds.map((cloud) => cloud.id);
-  const lastImageByCloud = useRef({});
-  const buildQuestion = (id) => {
+  const lastImageByCloud = useRef(pagesPreview && initialImageId ? { [initialCloudId]: initialImageId } : {});
+  const [queue, setQueue] = useState(() => pagesPreview ? recognitionSeries(cloudIds, stats, initialCloudId) : []);
+  const buildQuestion = (id, focus) => {
     const questionCloud = getCloud(id);
     return createRecognitionQuestion(id, {
+      focus,
       imageIds: questionCloud.images.map((image) => image.id),
       previousImageId: lastImageByCloud.current[id],
     });
   };
   const [question, setQuestion] = useState(() => {
+    if (queue.length) return buildQuestion(queue[0].cloudId, queue[0].focus);
     const id = cloudIds.includes(initialCloudId)
       ? initialCloudId
       : selectRecognitionCloud(cloudIds, stats);
     return buildQuestion(id);
   });
   const [answer, setAnswer] = useState(null);
+  const [round, setRound] = useState([]);
+  const [reviewing, setReviewing] = useState(false);
+  const [pair, setPair] = useState(null);
+  const [sources, setSources] = useState(null);
+  const [photo, setPhoto] = useState("loading");
+  const [recorded, setRecorded] = useState(true);
   useEffect(() => {
     lastImageByCloud.current[question.cloudId] = question.imageId;
   }, [question.cloudId, question.imageId]);
   const cloud = getCloud(question.cloudId);
   const image = getCloudImage(cloud, question.imageId);
+  const inspection = useAtlasFocus(image, pagesPreview && !!answer, publicAsset);
   const chosenCloud = answer ? getCloud(answer) : null;
   const summary = recognitionSummary(stats);
   const dialogRef = useDialogFocus(onClose);
+  const feedback = useQuestionFocus(dialogRef, reviewing ? null : question, Boolean(answer));
+  const last = round.length === recognitionRoundSize;
   const discriminator = answer && answer !== question.cloudId
-    ? pairDiscriminator(answer, question.cloudId)
+    ? (pagesPreview ? photoContrast : pairDiscriminator)(answer, question.cloudId)
     : null;
 
   const choose = (id) => {
-    if (answer) return;
+    if (answer || photo !== "ready") return;
     const correct = id === question.cloudId;
     setAnswer(id);
-    onUpdateStats(updateRecognitionStats(stats, question.cloudId, correct));
+    if (pagesPreview) setRound(rows => [...rows, { cloudId: question.cloudId, imageId: question.imageId, choice: id }]);
+    setRecorded(onUpdateStats(updateRecognitionStats(stats, question.cloudId, correct)) !== false);
   };
 
   const next = () => {
-    const id = selectRecognitionCloud(cloudIds, stats, question.cloudId);
-    setQuestion(buildQuestion(id));
+    if (last && !reviewing) {
+      setReviewing(true);
+      return;
+    }
+    if (reviewing) {
+      setRound([]);
+      setReviewing(false);
+    }
+    if (pagesPreview) {
+      const upcoming = reviewing ? recognitionSeries(cloudIds, stats, null, round) : queue.slice(1);
+      if (photo === "failed") {
+        const cloudId = nextRecognitionCloud(cloudIds, stats, [...round, ...queue], question.cloudId);
+        upcoming.push({ cloudId });
+      }
+      setQueue(upcoming);
+      setQuestion(buildQuestion(upcoming[0].cloudId, upcoming[0].focus));
+    } else {
+      setQuestion(buildQuestion(selectRecognitionCloud(cloudIds, stats, question.cloudId)));
+    }
     setAnswer(null);
+    setPhoto("loading");
+    inspection.reset();
   };
 
-  return (
+  return <>
     <div className="modal-backdrop modal-backdrop--center" onMouseDown={onClose}>
       <section
         ref={dialogRef}
-        className="recognition-test"
+        className={pagesPreview ? "recognition-test recognition-test--inspect" : "recognition-test"}
         role="dialog"
         aria-modal="true"
         aria-label="Test rozpoznawania chmur"
@@ -5309,15 +5700,31 @@ function RecognitionTest({
       >
         <div className="recognition-header">
           <div>
-            <span className="eyebrow">Test wyrywkowy · cztery prawdopodobne odpowiedzi</span>
-            <h2>Co widzisz?</h2>
+            <span className="eyebrow">{pagesPreview ? reviewing ? "Test rozpoznawania" :
+              "Kadr " + (round.length + (answer ? 0 : 1)) + " z " + recognitionRoundSize :
+              "Test wyrywkowy · cztery prawdopodobne odpowiedzi"}</span>
+            <h2>{reviewing ? "Twoja seria" : pagesPreview && answer ? cloud.name : "Co widzisz?"}</h2>
           </div>
+          {pagesPreview && answer && !reviewing && <button className="frame-next" onClick={next}
+            aria-label={last ? "Wynik serii" : "Następna chmura · Dalej"}>{last ? "Wynik" : "Dalej"} <ArrowRight size={16} /></button>}
           <button className="icon-button" onClick={onClose} aria-label="Zamknij test"><X size={22} /></button>
         </div>
-        <div className="recognition-photo">
-          <img src={publicAsset(image.src)} alt="Chmura do rozpoznania" />
-          {answer && <span>{cloud.level}</span>}
+        {reviewing ? <FrameResults rows={round} onCompare={setPair} onRestart={next} onClose={onClose} /> : <>
+        <div className="recognition-photo" aria-busy={photo === "loading"}>
+          {photo === "failed" ? <div className="recognition-unavailable" role="status">
+            <p>Zdjęcie się nie wczytało. Możesz je pominąć bez wpływu na wynik.</p>
+            {pagesPreview && <button className="button button--secondary" onClick={() => setPhoto("loading")}>Wczytaj ponownie</button>}
+            <button className="button button--secondary" onClick={next}>Pomiń zdjęcie</button>
+          </div> : pagesPreview
+            ? <PhotoLoupe key={question.imageId} src={publicAsset(image.src)} alt="Chmura do rozpoznania"
+              onStatus={setPhoto} {...inspection.lens} />
+            : <img key={question.imageId} src={publicAsset(image.src)} alt="Chmura do rozpoznania"
+              onLoad={() => setPhoto("ready")} onError={() => setPhoto("failed")} />}
+          {photo === "loading" && <span role="status">Wczytuję zdjęcie…</span>}
+          {!pagesPreview && answer && <span>{cloud.level}</span>}
         </div>
+        {pagesPreview && photo === "ready" && photoSubjects[image.id] &&
+          <p className="frame-subject">{photoSubjects[image.id]}</p>}
         <div className="recognition-options">
           {question.choices.map((id) => {
             const option = getCloud(id);
@@ -5325,7 +5732,7 @@ function RecognitionTest({
             if (answer && id === question.cloudId) state = "correct";
             if (answer === id && id !== question.cloudId) state = "wrong";
             return (
-              <button key={id} className={state} onClick={() => choose(id)}>
+              <button key={id} className={state} onClick={() => choose(id)} disabled={Boolean(answer) || photo !== "ready"}>
                 <span>{option.code}</span>
                 <div><strong><CloudName>{option.name}</CloudName></strong><small>{option.polish}</small></div>
                 {state === "correct" && <Check size={20} />}
@@ -5337,22 +5744,33 @@ function RecognitionTest({
         {answer && (
           <div
             className={`recognition-feedback ${answer === question.cloudId ? "is-correct" : "is-wrong"}`}
+            ref={feedback}
+            tabIndex={-1}
             aria-live="polite"
           >
-            <span className="eyebrow">{answer === question.cloudId ? "Trafnie" : `Poprawna odpowiedź: ${cloud.name}`}</span>
+            <span className="eyebrow">{answer === question.cloudId ? "Trafnie" : pagesPreview
+              ? "Twój wybór: " + chosenCloud.name + ". Na zdjęciu: " + cloud.name : `Poprawna odpowiedź: ${cloud.name}`}</span>
+            {!recorded && <p role="status">Nie udało się zapisać wyniku. Jest dostępny do odświeżenia strony.</p>}
             <h3>{cloud.headline}</h3>
+            {inspection.comparison}
+            <RecognitionNotes>
+            {pagesPreview && <p><strong>Piętro:</strong> {cloud.level}</p>}
             <ul>{cloud.observe.map((item) => <li key={item}><Eye size={16} />{item}</li>)}</ul>
             <p><strong>Pułapka:</strong> {cloud.trap}</p>
+            </RecognitionNotes>
             {discriminator && (
-              <aside className="recognition-discriminator">
-                <span>Dlaczego nie <CloudName>{chosenCloud.name}</CloudName>?</span>
+              <aside className="recognition-discriminator" aria-label="Porównanie cech chmur">
+                <span>{pagesPreview ? "Jak je odróżnić?" : <>Dlaczego nie <CloudName>{chosenCloud.name}</CloudName>?</>}</span>
                 <strong>
                   <CloudName>{chosenCloud.name}</CloudName> ↔ <CloudName>{cloud.name}</CloudName>
                 </strong>
                 <p>{discriminator}</p>
+                {pagesPreview && <button className="button button--secondary" onClick={() => setPair(round.at(-1))}>
+                  Porównaj tę parę
+                </button>}
               </aside>
             )}
-            <aside className="recognition-provenance">
+            <aside className="recognition-provenance" aria-label="Dowód w tym kadrze">
               <span className="eyebrow">Dowód w tym kadrze</span>
               <strong>{image.diagnostic}</strong>
               <p>{image.note}</p>
@@ -5364,8 +5782,8 @@ function RecognitionTest({
               </small>
             </aside>
             <div className="recognition-feedback-actions">
-              <SourceButton ids={cloud.sourceIds} onOpen={onSources} compact />
-              {discriminator && (
+              <SourceButton ids={cloud.sourceIds} onOpen={pagesPreview ? setSources : onSources} compact />
+              {!pagesPreview && discriminator && (
                 <button
                   className="button button--secondary"
                   onClick={() => onCompare([answer, question.cloudId])}
@@ -5373,23 +5791,26 @@ function RecognitionTest({
                   Porównaj tę parę
                 </button>
               )}
-              <button className="button button--primary" onClick={next}>Następna chmura <ArrowRight size={17} /></button>
+              {!pagesPreview && <button className="button button--primary" onClick={next}>Następna chmura <ArrowRight size={17} /></button>}
             </div>
           </div>
         )}
-        <footer className="recognition-method">
+        </>}
+        <div className="recognition-method">
           <div>
             <strong>{summary.correct + summary.wrong}</strong>
             <span>odpowiedzi lokalnie</span>
           </div>
           <p>
             Porównujesz podobne chmury. Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach.
-            Częściej wracają te, które zdarza Ci się pomylić. Wynik zostaje na tym urządzeniu.
+            Częściej wracają te, które zdarza Ci się pomylić. {recorded && "Wynik zostaje na tym urządzeniu."}
           </p>
-        </footer>
+        </div>
       </section>
     </div>
-  );
+    {pair && <FramePair row={pair} onClose={() => setPair(null)} />}
+    {sources && <SourceDrawer ids={sources} onClose={() => setSources(null)} />}
+  </>;
 }
 
 function Footer({ navigate }) {
@@ -5414,14 +5835,20 @@ function Footer({ navigate }) {
 export function App() {
   const [route, navigate] = useRoute();
   const localDay = useLocalDay();
-  const [profile, setProfile] = useState(loadProfile);
-  const [completed, setCompleted] = useState(loadProgress);
+  const [profile, setProfile] = useState(() => {
+    const saved = loadProfile();
+    return learningModules.some(module => module.id === saved?.moduleId) ? saved : null;
+  });
+  const [completed, setCompleted] = useState(() => {
+    const records = loadProgress();
+    return Array.isArray(records) ? learningModules.filter(item => records.includes(item.id)).map(item => item.id) : [];
+  });
   const [placementOpen, setPlacementOpen] = useState(false);
   const [sourceIds, setSourceIds] = useState(null);
   const [entryModule, setEntryModule] = useState(null);
   const [recognitionOpen, setRecognitionOpen] = useState(false);
   const [recognitionTarget, setRecognitionTarget] = useState(null);
-  const [recognitionStats, setRecognitionStats] = useState(loadRecognitionStats);
+  const [recognitionStats, setRecognitionStats] = useState(() => loadRecognitionStats(clouds.map(cloud => cloud.id)));
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [photoPaused, setPhotoPaused] = useState(false);
   const [photoRecognitionOpen, setPhotoRecognitionOpen] = useState(
@@ -5447,7 +5874,8 @@ export function App() {
   }, [navigate]);
 
   useEffect(() => {
-    if (import.meta.env.VITE_QA_NO_ONBOARDING === "1" || loadOnboarding().completed) return undefined;
+    if (import.meta.env.VITE_QA_NO_ONBOARDING === "1" || loadOnboarding().completed
+      || (pagesPreview && route !== "home")) return undefined;
     const frame = window.requestAnimationFrame(() => setOnboardingOpen(true));
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -5466,10 +5894,11 @@ export function App() {
 
   const [routeName, routeDetail, routePayload] = route.split("/");
   const validRoute = useMemo(
-    () => [...navItems.map((item) => item.id), "sources", "practice", "support", "privacy"].includes(routeName) ? routeName : "home",
+    () => (Laboratory && routeName === "laboratorium") || [...navItems.map((item) => item.id), "sources", "practice", "support", "privacy"].includes(routeName) ? routeName : "home",
     [routeName],
   );
   const atlasTarget = atlasDestination(routeDetail, routePayload, clouds.map((cloud) => cloud.id));
+  const labStation = validRoute === "laboratorium" && stationFor(routeDetail);
 
   const chooseProfile = (result) => {
     setProfile(result);
@@ -5493,11 +5922,11 @@ export function App() {
 
   const updateRecognition = (stats) => {
     setRecognitionStats(stats);
-    saveRecognitionStats(stats);
+    return saveRecognitionStats(stats);
   };
 
-  const openRecognition = (cloudId = null) => {
-    setRecognitionTarget(cloudId);
+  const openRecognition = (cloudId = null, imageId = null) => {
+    setRecognitionTarget({ cloudId, imageId });
     setRecognitionOpen(true);
   };
 
@@ -5531,7 +5960,7 @@ export function App() {
   const pageProps = { navigate, onSources: setSourceIds };
 
   return (
-    <div className={`app-shell${nativeLayout ? " native-field-layout" : ""}`}>
+    <div className={`app-shell${nativeLayout ? " native-field-layout" : ""}`} data-pages={pagesPreview || undefined}>
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault();
         document.getElementById("main-content")?.focus();
@@ -5542,7 +5971,7 @@ export function App() {
           <button type="button" onClick={installUpdate}>Odśwież <ArrowRight size={16} /></button>
         </aside>
       )}
-      <AppHeader route={validRoute} navigate={navigate} />
+      {!labStation && <AppHeader route={validRoute} navigate={navigate} />}
       {nativeLayout && <aside className="native-workspace-sidebar">
         <span className="eyebrow">Chmury i pogoda</span>
         <nav aria-label="Pracownia">
@@ -5559,9 +5988,16 @@ export function App() {
         <button className="field-source" onClick={() => navigate("support")}><Info size={17} /> Pomoc i prywatność</button>
       </aside>}
       <div id="main-content" tabIndex={-1}>
+        {Laboratory && validRoute === "laboratorium" && (
+          <Suspense fallback={<p role="status">Otwieram laboratorium…</p>}>
+            <Laboratory key={labStation?.id || "catalog"} station={labStation} from={routePayload} />
+          </Suspense>
+        )}
         {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay} onLibrary={() => openPhoto("photos")} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} onRecognition={openRecognition} />}
         {validRoute === "home" && !nativeLayout && (
           <HomePage
+            key={localDateKey(localDay)}
+            day={localDay}
             {...pageProps}
             profile={profile}
             completed={completed}
@@ -5602,18 +6038,16 @@ export function App() {
           />
           </>
         )}
-        {validRoute === "practice" && <FieldPractice key={routeDetail} track={routeDetail} {...pageProps} />}
+        {validRoute === "practice" && <FieldPractice key={routeDetail} track={routeDetail}
+          metarInvite={pagesPreview && <MetarInvite from="teren" />} {...pageProps} />}
         {validRoute === "layers" && <LayersPage key={routeDetail} initialTab={routeDetail} {...pageProps} />}
         {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} />}
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}
       </div>
-      <Footer navigate={navigate} />
-      <BottomNav
-        route={validRoute}
-        navigate={navigate}
-      />
-      {!nativeLayout && !["home", "journal", "practice", "support", "privacy"].includes(validRoute) && (
+      {!labStation && <Footer navigate={navigate} />}
+      {!labStation && <BottomNav route={validRoute} navigate={navigate} />}
+      {!nativeLayout && !["home", "journal", "practice", "support", "privacy", "laboratorium"].includes(validRoute) && (
         <button className="quick-test-button" onClick={() => openRecognition()}>
           <Eye size={20} weight="bold" />
           <span>Sprawdź się</span>
@@ -5644,7 +6078,8 @@ export function App() {
       {recognitionOpen && (
         <RecognitionTest
           stats={recognitionStats}
-          initialCloudId={recognitionTarget}
+          initialCloudId={recognitionTarget?.cloudId}
+          initialImageId={recognitionTarget?.imageId}
           onUpdateStats={updateRecognition}
           onClose={closeRecognition}
           onCompare={(ids) => {

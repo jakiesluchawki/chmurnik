@@ -277,10 +277,10 @@ export const metarTrainingScenarios = [
   },
   {
     id: "epgd-low",
-    title: "Mgła i widzialność pionowa",
+    title: "Zamglenie i widzialność pionowa",
     station: "EPGD",
     report: "EPGD 160530Z 09006KT 1200 BR VV002 07/07 Q1018",
-    context: "Niska warstwa niewidoczna z ziemi, ograniczona widzialność i nasycone powietrze.",
+    context: "Niebo zasłonięte, ograniczona widzialność i powietrze bliskie nasycenia.",
     groups: [
       { token: "EPGD", label: "Miejsce", meaning: "Port lotniczy Gdańsk — identyfikator ICAO stacji." },
       { token: "160530Z", label: "Czas", meaning: "16. dzień miesiąca, 05:30 UTC." },

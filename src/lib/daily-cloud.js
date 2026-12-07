@@ -26,6 +26,33 @@ export function dailyIndex(date, length) {
   return (hash >>> 0) % length;
 }
 
+// Alternate cloud families and heights, with a different example for each
+// pass through the genera. Keep the 7 December cutover frame from the old draw.
+const rotation = ["Ac", "Sc", "Cb", "Cs", "Ns", "Cu", "Cc", "As", "St", "Ci"];
+const rotationStart = Date.UTC(2026, 11, 7);
+
+export function selectDailyPractice(cloudList, date = new Date()) {
+  const rank = code => rotation.includes(code) ? rotation.indexOf(code) : rotation.length;
+  const groups = cloudList.filter(cloud => cloud.images?.length)
+    .sort((a, b) => rank(a.code) - rank(b.code));
+  if (!groups.length) return null;
+  const passes = Math.max(...groups.map(cloud => cloud.images.length));
+  const deck = [];
+  for (let pass = 0; pass < passes; pass++) {
+    groups.forEach((cloud, i) => {
+      const { images } = cloud;
+      if (pass < images.length) {
+        deck.push({ cloud, image: images[(pass + i + 2) % images.length] });
+      }
+    });
+  }
+  // Only the local calendar fields matter. Elapsed local hours vary around DST.
+  const [year, month, day] = localDateParts(date);
+  const days = (Date.UTC(year, month - 1, day) - rotationStart) / 86_400_000;
+  const index = ((days % deck.length) + deck.length) % deck.length;
+  return { ...deck[index], dateKey: localDateKey(date), index, total: deck.length };
+}
+
 export function selectDailyCloud(cloudList, date = new Date()) {
   const candidates = cloudList.flatMap((cloud) =>
     (cloud.images || []).map((image) => ({ cloud, image })),

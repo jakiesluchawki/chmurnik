@@ -47,7 +47,9 @@ try {
         assert.ok(text.includes(value), `${cloud.id}: ${value}`);
       }
       for (const [index, photo] of cloud.images.entries()) {
-        await dialog.getByRole("button", { name: `Pokaż kadr ${index + 1} z ${cloud.images.length}: ${photo.note}`, exact: true }).click();
+        const label = `Pokaż kadr ${index + 1} z ${cloud.images.length}`;
+        const pages = server.config.base === "/chmurnik/" && !values.native;
+        await dialog.getByRole("button", { name: pages ? label : label + ": " + photo.note, exact: true }).click();
         const reveal = dialog.getByRole("button", { name: "Pokaż opis zdjęcia", exact: true });
         await reveal.waitFor();
         assert.equal(await reveal.getAttribute("aria-expanded"), "false");

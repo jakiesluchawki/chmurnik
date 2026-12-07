@@ -28,6 +28,9 @@ function createWorkerHarness({ base = "/chmurnik/", online = true, photoHashes =
       if (!stores.has(name)) stores.set(name, new Map());
       const store = stores.get(name);
       return {
+        async keys() {
+          return [...store.keys()].map(path => ({ url: new URL(path, origin).href }));
+        },
         async addAll(paths) {
           for (const path of paths) {
             if (!connected) throw new Error("offline");
@@ -135,6 +138,53 @@ test("offline navigation returns the app while missing scripts never receive HTM
   assert.match(await navigation.text(), /CHMURNIK/);
   assert.match(await runtime.text(), /export const ready/);
   assert.equal(missing.type, "error");
+});
+
+test("offline visits from a shared lab link use this build's shell, including responsive home artwork", async () => {
+  const worker = createWorkerHarness();
+  const file = "/chmurnik/assets/app-test123.js";
+  worker.stores.set("unrelated", new Map([[file, new Response("wrong version")]]));
+  await worker.dispatch("install");
+  worker.setOnline(false);
+  const request = path => worker.dispatch("fetch", {
+    request: { url: "https://example.test" + path, method: "GET", mode: "cors" },
+  });
+  assert.match(await (await request(file)).text(), /export const ready/);
+  assert.equal(await request("/another-project/file.js"), undefined);
+  for (const name of ["convection-still-life", "wind-profile-still-life", "upper-atmosphere/noctilucent-clouds-laboe"]) {
+    for (const suffix of ["720.avif", "720.webp", "1280.avif", "1280.webp"]) {
+      const path = "/chmurnik/assets/" + name + "-" + suffix;
+      assert.equal(await (await request(path)).text(), path);
+    }
+  }
+  assert.equal(await (await request("/chmurnik/assets/clouds/cumulus.jpg")).type, "error");
+});
+
+test("atlas inventory uses only the local cache; revisiting a complete atlas needs no network", async () => {
+  const worker = createWorkerHarness();
+  await worker.dispatch("install");
+  const source = { postMessage: message => worker.messages.push(message) };
+  const inventory = async count => {
+    await worker.dispatch("message", { data: { type: "ATLAS_STATUS" }, source });
+    assert.equal(worker.messages.at(-1).type, "CHMURNIK_ATLAS_STATUS");
+    assert.equal(worker.messages.at(-1).count, count);
+  };
+  await inventory(0);
+  const file = "/chmurnik/assets/clouds/cumulus.jpg";
+  const cache = worker.stores.get("chmurnik-test-build");
+  cache.set(file, new Response("already available"));
+  await inventory(1);
+  await worker.dispatch("message", { data: { type: "CACHE_ATLAS" }, source });
+  assert.equal(await cache.get(file).clone().text(), "already available");
+  worker.setOnline(false);
+  await inventory(30);
+  await worker.dispatch("message", { data: { type: "CACHE_ATLAS" }, source });
+  assert.equal(worker.messages.at(-1).type, "CHMURNIK_ATLAS_CACHED");
+  cache.delete(file);
+  await inventory(29);
+  await worker.dispatch("message", { data: { type: "CACHE_ATLAS" }, source });
+  assert.equal(worker.messages.at(-1).type, "CHMURNIK_ATLAS_CACHE_FAILED");
+  await inventory(29);
 });
 
 test("complete atlas photographs download only after explicit consent", async () => {

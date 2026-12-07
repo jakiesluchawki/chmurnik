@@ -41,8 +41,14 @@ const APP_SHELL = [
   BASE,
   `${BASE}manifest.webmanifest`,
   `${BASE}assets/atmosphere-still-life-960.avif`,
+  `${BASE}assets/atmosphere-still-life-960.webp`,
+  `${BASE}assets/atmosphere-still-life-1536.avif`,
+  `${BASE}assets/atmosphere-still-life-1536.webp`,
   `${BASE}assets/observer-guide-still-life-720.avif`,
   `${BASE}assets/observer-guide-still-life-720.webp`,
+  ...["convection-still-life", "wind-profile-still-life", "upper-atmosphere/noctilucent-clouds-laboe"]
+    .flatMap(name => ["720.avif", "720.webp", "1280.avif", "1280.webp"]
+      .map(size => `${BASE}assets/${name}-${size}`)),
   `${BASE}fonts/Roobert-Regular.woff2`,
   `${BASE}fonts/Roobert-Bold.woff2`,
   `${BASE}fonts/Roobert-RegularItalic.woff2`,
@@ -51,6 +57,7 @@ const APP_SHELL = [
   `${BASE}icons/icon-192.png`,
   ...RUNTIME_ASSETS.map((file) => `${BASE}${file}`),
 ];
+const shellPaths = new Set(APP_SHELL);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(APP_SHELL)));
@@ -87,23 +94,36 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(activateVersion());
 });
 
+async function updateAtlas(source, download) {
+  const cache = await caches.open(VERSION);
+  const known = new Set((await cache.keys()).map(request => request.url));
+  // Some full-size photographs are already in the workshop shell. Count
+  // these aliases once, without fetching or decoding any images on a visit.
+  const missing = CLOUD_PHOTOS.map(file => BASE + (ATLAS_ALIASES[file] || "assets/clouds/" + file))
+    .filter(path => !known.has(new URL(path, self.location.href).href));
+  if (!download) {
+    source?.postMessage({ type: "CHMURNIK_ATLAS_STATUS", count: CLOUD_PHOTOS.length - missing.length });
+    return;
+  }
+  if (missing.length) await cache.addAll(missing);
+  source?.postMessage({ type: "CHMURNIK_ATLAS_CACHED" });
+}
+
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") {
     self.skipWaiting();
     return;
   }
-  if (event.data?.type !== "CACHE_ATLAS") return;
-
-  event.waitUntil(
-    caches.open(VERSION)
-      .then((cache) => cache.addAll(CLOUD_PHOTOS.filter(file => !ATLAS_ALIASES[file]).map((file) => `${BASE}assets/clouds/${file}`)))
-      .then(() => event.source?.postMessage({ type: "CHMURNIK_ATLAS_CACHED" }))
-      .catch(() => event.source?.postMessage({ type: "CHMURNIK_ATLAS_CACHE_FAILED" })),
-  );
+  const download = event.data?.type === "CACHE_ATLAS";
+  if (!download && event.data?.type !== "ATLAS_STATUS") return;
+  event.waitUntil(updateAtlas(event.source, download).catch(() => {
+    if (download) event.source?.postMessage({ type: "CHMURNIK_ATLAS_CACHE_FAILED" });
+  }));
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) {
     return;
   }
 
@@ -112,11 +132,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const path = new URL(event.request.url).pathname;
+  const path = url.pathname;
   const prefix = `${BASE}assets/clouds/`;
   const alias = path.startsWith(prefix) && Object.hasOwn(ATLAS_ALIASES, path.slice(prefix.length))
     ? ATLAS_ALIASES[path.slice(prefix.length)] : null;
-  const match = alias ? caches.open(VERSION).then(cache => cache.match(`${BASE}${alias}`)) : caches.match(event.request);
+  // Match only the static shell using the same bare keys as cache.addAll.
+  // Module and preload requests can otherwise miss the cache on Vary: Origin.
+  const key = alias ? `${BASE}${alias}` : !url.search && shellPaths.has(path) ? path : event.request;
+  const match = caches.open(VERSION).then(cache => cache.match(key));
   event.respondWith(match.then((cached) => {
     if (cached) return cached;
     return fetch(event.request)

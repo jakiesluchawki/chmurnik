@@ -9,6 +9,9 @@ import "./styles.css";
 import "./zgrywa.css";
 import "./field.css";
 import "./recognition.css";
+import "./laboratory/legibility.css";
+import "./laboratory/profile.css";
+import "./laboratory/links.css";
 
 const isNative = Capacitor.isNativePlatform();
 

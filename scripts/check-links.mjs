@@ -1,5 +1,8 @@
 import { clouds } from "../src/data/clouds.js";
 import { sourceList } from "../src/data/sources.js";
+import { notebook } from "../src/laboratory/notebook.js";
+import { references } from "../src/laboratory/metar/reports.js";
+import { genusSource } from "../src/laboratory/photo-pairs.js";
 
 const TIMEOUT_MS = 20_000;
 const RETRIES = 2;
@@ -10,6 +13,9 @@ const ERROR_MARKERS = [
 ];
 
 const links = [
+  ...clouds.map(cloud => ({ label: "WMO: " + cloud.name, url: genusSource(cloud.id), expectedText: cloud.name })),
+  ...[...Object.values(notebook).flatMap(entry => entry.sources), ...references]
+    .map(([label, url]) => ({ label, url })),
   ...sourceList.map((source) => ({
     label: `${source.organization}: ${source.title}`,
     url: source.url,

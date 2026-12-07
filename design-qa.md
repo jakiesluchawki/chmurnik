@@ -1,5 +1,50 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-07: Laboratory and METAR, GitHub Pages preview
+
+Scope: the Pages build at `/chmurnik/`. No upload to the separate domain,
+native build, model change or Apple submission. Reference for the visual
+review: `design/approved/chmurnik-mobile-density-v1.png`.
+
+- Retained the pink canvas, olive display type, violet actions, Romie and
+  Roobert, five-item mobile navigation and tactile illustrations. Compared
+  phone and wide views of Start, Nauka, Atlas, Warstwy, Pracownia and the
+  METAR exercises. The catalog now shows the first three illustrated
+  starting points at 390 px instead of spending the screen on its preamble.
+  Detail views put the active scene or instrument above the explanation.
+- 18 original WebP illustrations (1,451,750 bytes) provide covers, scenery,
+  lesson miniatures and game artwork. Model output, anchors, dials and
+  changes between A and B are drawn separately. The new lab chunk and its
+  15 illustrations are absent from the root build. All photographs for
+  identification remain credited real images. The 30 atlas points are
+  manually chosen examples, not masks, ground truth or scored answers.
+- Exercise both engines after `npm run build:pages` with
+  `npm run check:laboratory -- --engine chromium` and `--engine webkit`
+  (supply `--playwright-path` for an external installation). Passed at
+  320, 390, 768 and 1440 px, including reduced motion, concealed tests,
+  predictions, evidence, comparisons, METAR guide/solo/retry, finding
+  and fixing a mismatch, the handover, sounding levels and old workshops.
+  Checked keyboard, pointer cancellation and narrow-screen touch separately.
+- Verified 9,240 synthetic report indices against the existing decoder,
+  including answer ranges and the replacement cases. Assistance, corrections,
+  first and best independent results and the two extra games are distinct.
+  The reports are fictional; no live aviation data or competence rating.
+- Separate browser runs covered 42 route/size visits, 156 lesson chapter
+  checks, 177 atlas checks, all 30 locator points and the daily rotation
+  across a year change. Automated accessibility scans of 34 route profiles
+  at phone and desktop widths and 40 additional states were clean after
+  repairs. These are not a physical-device or screen-reader certification.
+- Simulated offline upgrade from Pages commit `9530d07` in Chromium and
+  WebKit retained the journal entry, favourite and 30 downloaded photos.
+  Tested missing photo, blocked storage, offline reload and recovery. No
+  device network setting was changed. A first online visit is still needed
+  for offline access, and a complete atlas download is opt-in.
+- Local preflight: 993 node tests passed, one packaged-app-only check
+  skipped; nine lessons, 84 source URLs, root and Pages builds passed.
+  No voice feature or web photo classification added. Native-only inference,
+  camera behaviour, real-life identification accuracy and operational
+  meteorology are outside these tests.
+
 ## 2026-09-06: Daily Exercise Answer
 
 - The answer-specific training button is absent until explicit reveal, and

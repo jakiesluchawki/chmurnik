@@ -2571,9 +2571,9 @@ Pułap tworzy najniższa warstwa BKN, OVC albo widzialność pionowa VV. Tutaj p
 
 Trzeba połączyć trzy osobne grupy: 9999, BKN018CB i zasadę najniższej warstwy tworzącej pułap.
 
-### EPGD: Mgła i widzialność pionowa
+### EPGD: Zamglenie i widzialność pionowa
 
-Niska warstwa niewidoczna z ziemi, ograniczona widzialność i nasycone powietrze.
+Niebo zasłonięte, ograniczona widzialność i powietrze bliskie nasycenia.
 
 `EPGD 160530Z 09006KT 1200 BR VV002 07/07 Q1018`
 

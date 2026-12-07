@@ -103,9 +103,6 @@
 .foundation-retry { margin-top: 15px; }
 .foundation-retry > p { font-size: 12px; max-width: 85ch; }
 .foundation-free-controls { display: grid; gap: 20px; }
-.foundation-snapshot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.foundation-snapshot-actions > div { display: grid; gap: 6px; }
-.foundation-snapshot-actions button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; font-size: 13px; }
 .foundation-limits { margin-top: 20px; font-size: 13px; }
 .foundation-limits summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
 .foundation-limits p { max-width: 85ch; }

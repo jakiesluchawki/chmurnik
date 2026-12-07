@@ -10,6 +10,7 @@
     "weather:preview": "vite preview --config weather-preview/vite.config.mjs --host 127.0.0.1 --port 4188",
     "test": "node --test tests/*.test.mjs",
     "check:lessons": "node .codex/skills/build-quality-lesson/scripts/audit-lessons.mjs",
+    "check:laboratory": "node scripts/check-laboratory.mjs",
     "check:links": "node scripts/check-links.mjs",
     "prebuild": "npm run weather:bundle",
     "build": "vite build",

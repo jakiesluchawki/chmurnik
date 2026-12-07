@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useRef, useState } from "react";
 import { ArrowUp, ArrowDown, ArrowRight, Drop, Snowflake, Sun, Wind, Cloud, Clock, Check, Question } from "@phosphor-icons/react";
 import { clouds } from "../../src/data/clouds.js";
+import { PhotoLoupe } from "../../src/components/PhotoLoupe.jsx";
 import { skyReport, tafAt, tafExample, forcedLift, icingConditions, heightReference,
   selectedSounding, stormIngredients, windFromCloudMotion, soundingScenarios, soundingCoordinates } from "./science.mjs";
 
@@ -22,10 +23,24 @@ export function draggedSceneValue(value, displacement, travel, min, max, step) {
 }
 function DragHandle({ label, value, min, max, step, travel, onChange, style }) {
   const drag = useRef(null);
+  function move(event, finished = false, cancelled = false) {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId) return;
+    onChange(cancelled ? start.value : draggedSceneValue(start.value, event.clientY - start.y, start.travel, min, max, step));
+    if (finished) {
+      drag.current = null;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
   return <button type="button" role="slider" className="lab-manipulator" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-orientation="vertical" style={style}
-    onPointerDown={event => { event.preventDefault(); const rect = event.currentTarget.parentElement.getBoundingClientRect(); drag.current = { y: event.clientY, value, travel: rect.height * travel }; event.currentTarget.setPointerCapture(event.pointerId); }}
-    onPointerMove={event => { if (drag.current) onChange(draggedSceneValue(drag.current.value, event.clientY - drag.current.y, drag.current.travel, min, max, step)); }}
-    onPointerUp={event => { drag.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}
+    onPointerDown={event => {
+      if (!event.isPrimary || event.button !== 0 || drag.current) return;
+      const rect = event.currentTarget.parentElement.getBoundingClientRect();
+      drag.current = { id: event.pointerId, y: event.clientY, value, travel: rect.height * travel };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }}
+    onPointerMove={event => move(event)} onPointerUp={event => move(event, true)}
+    onPointerCancel={event => move(event, true, true)} onLostPointerCapture={event => move(event, true, true)}
     onKeyDown={event => { const next = ({ArrowUp:value+step,ArrowRight:value+step,ArrowDown:value-step,ArrowLeft:value-step,PageUp:value+step*5,PageDown:value-step*5,Home:min,End:max})[event.key]; if (next !== undefined) { event.preventDefault(); onChange(Math.max(min,Math.min(max,next))); } }}><ArrowUp aria-hidden="true" /></button>;
 }
 
@@ -49,7 +64,8 @@ function PhotoScene({ id, state, conceal, compareState, annotate, describePhotos
   const photo = <img src={id === "obserwacja" ? "./photos/observation.jpg" : photoPath(image)} alt={hidden ? "Pełny kadr nieba nad polem i drzewami. Obejrzyj budowę chmur przed odsłonięciem porównania." : `${genus.name}: ${image.diagnostic}`} />;
   return <>
     <figure className="lab-photo">
-      {annotate ? <><button className="lab-photo-pick" aria-label="Zaznacz fragment fotografii; klawiatura zaznaczy środek" onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); setMark(event.detail === 0 ? {x:50,y:50} : {x:(event.clientX-rect.left)/rect.width*100,y:(event.clientY-rect.top)/rect.height*100}); }}>{photo}{mark && <span className="lab-photo-mark" style={{left:`${mark.x}%`,top:`${mark.y}%`}} />}</button><div className="lab-photo-mark-buttons"><button onClick={() => setMark({x:50,y:22})}>Zaznacz górną część</button><button onClick={() => setMark({x:50,y:72})}>Zaznacz dolną część</button>{mark && <button onClick={() => setMark(null)}>Usuń znacznik</button>}</div></> : mark ? <div className="lab-photo-pick">{photo}<span className="lab-photo-mark" style={{left:`${mark.x}%`,top:`${mark.y}%`}} /></div> : photo}
+      {annotate || mark ? <PhotoLoupe key={image.id} src={photo.props.src} alt={photo.props.alt}
+        mark={mark} onChange={annotate ? setMark : undefined} quick /> : photo}
       <figcaption>Fot. {image.author} · {image.license} · prawdziwa fotografia, pełny kadr
         {!hidden && <> · <a href={image.page} target="_blank" rel="noreferrer">Oryginał i licencja</a></>}
       </figcaption>

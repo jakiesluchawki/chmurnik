@@ -6,6 +6,7 @@ import { LIMITS, cleanInputs, timeLabel, directionLabel } from "../model.mjs";
 import { useSceneMotion } from "../motion.jsx";
 import { returnLesson } from "../tutorial.mjs";
 import { TransferTrial } from "./TransferTrial.jsx";
+import { VariantPair } from "./VariantPair.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
 import {
   foundationWorkshops, foundationSources, foundationSnapshot, foundationReadout,
@@ -207,24 +208,26 @@ function GuidedTrial({ id, state, dispatch, reduced, onExplore, onTransfer }) {
   </section>;
 }
 
-function FreeExploration({ id, reduced }) {
+function FreeExploration({ id, reduced, input, setInput }) {
   const workshop = foundationWorkshops[id];
-  const [input, setInput] = useState(() => ({ ...workshop.trials[0].from }));
-  const [saved, setSaved] = useState([null, null]);
+  const apparatus = useRef(null);
+  const fields = Object.entries(LIMITS[workshop.scene]).map(([key, [min, max]]) =>
+    ({ key, min, max, ...controlConfig[key] }));
   return <section className="foundation-explore" aria-label="Swobodna eksploracja">
     <div className="foundation-brief"><p className="foundation-kicker">Swobodnie · bez oceny</p><h1>{workshop.title}</h1><p>{workshop.explore}</p></div>
-    <div className="foundation-bench"><section className="foundation-apparatus" aria-label="Scena i bieżące dane">
+    <div className="foundation-bench"><section className="foundation-apparatus" aria-label="Scena i bieżące dane" ref={apparatus} tabIndex={-1}>
       <div className="foundation-apparatus-heading"><InputsLabel id={id} input={input} /><span>Dane syntetyczne · nie prognoza</span></div>
       <FoundationScene id={id} input={input} reduced={reduced}
         onHeightChange={id === "chmura" ? value => setInput(old => cleanInputs(workshop.scene, { ...old, height: value })) : undefined} />
     </section><section className="foundation-free-controls" aria-label="Warunki doświadczenia">
       {Object.keys(LIMITS[workshop.scene]).map(name => <FoundationControl key={name} id={id} name={name} input={input} onChange={value => setInput(old => cleanInputs(workshop.scene, { ...old, [name]: value }))} />)}
-      <div className="foundation-snapshot-actions">{["A", "B"].map((label, index) => <div key={label}>
-        <button onClick={() => setSaved(old => old.map((value, position) => position === index ? { ...input } : value))}>Zapisz {label}</button>
-        <button disabled={!saved[index]} onClick={() => setInput({ ...saved[index] })}>Odtwórz {label}</button>
-      </div>)}</div><p className="foundation-note">Zapis A/B dotyczy dokładnych warunków, nie pośredniej klatki animacji. Pozostaje tutaj do wyjścia z eksploracji.</p>
+      <p className="foundation-note">Zapisujesz wybrane warunki, nie pośrednią klatkę animacji.</p>
     </section></div>
-    {saved.every(Boolean) && <Comparison id={id} before={saved[0]} after={saved[1]} ordered={false} />}
+    <VariantPair id={id} initial={workshop.trials[0].from} input={input} fields={fields} onRestore={sample => {
+      setInput(sample);
+      apparatus.current?.focus({ preventScroll: true });
+      apparatus.current?.scrollIntoView({ block: "start" });
+    }}>{(a, b) => <Comparison id={id} before={a} after={b} ordered={false} />}</VariantPair>
     <details className="foundation-limits"><summary>Założenia i źródła</summary><p>{workshop.limits}</p><SourceLinks workshop={workshop} /></details>
   </section>;
 }
@@ -232,6 +235,7 @@ function FreeExploration({ id, reduced }) {
 function FoundationSession({ id, mainSite }) {
   const workshop = foundationWorkshops[id];
   const [state, setState] = useState(() => loadFoundationState(id));
+  const [input, setInput] = useState(() => ({ ...workshop.trials[0].from }));
   const current = useRef(state);
   const [durable, setDurable] = useState(true), [motionOff, setMotionOff] = useState(false);
   const mode = state.mode;
@@ -284,7 +288,7 @@ function FoundationSession({ id, mainSite }) {
       <nav className="foundation-modes" aria-label="Tryb pracowni">{[["guide", "Z przewodnikiem"], ["explore", "Swobodnie"], ["transfer", "Sprawdź się"]].map(([value, label]) =>
         <button key={value} aria-pressed={mode === value} onClick={() => navigate(value)}>{label}</button>)}</nav>
       {mode === "guide" ? <GuidedTrial key={`${state.index}-${state.trials[state.index].length}`} id={id} state={state} dispatch={dispatch} reduced={reduced || motionOff} onExplore={() => navigate("explore")} onTransfer={() => navigate("transfer")} /> :
-        mode === "explore" ? <FreeExploration id={id} reduced={reduced || motionOff} /> : <TransferTrial key={id} activityId={id} />}
+        mode === "explore" ? <FreeExploration id={id} input={input} setInput={setInput} reduced={reduced || motionOff} /> : <TransferTrial key={id} activityId={id} />}
       <footer className="foundation-footer">
         {!durable && <p role="status">Trwały zapis jest niedostępny. Odpowiedzi pozostają tylko w otwartej stronie.</p>}
         <button aria-pressed={reduced || motionOff} disabled={reduced} onClick={() => setMotionOff(value => !value)}>{reduced ? "Ruch ograniczony przez system" : motionOff ? "Włącz płynne przejścia" : "Wyłącz płynne przejścia"}</button>
