@@ -29,13 +29,15 @@ const before = path.resolve(values["before-dir"]), after = path.resolve(values["
 const output = path.resolve(values.output);
 await mkdir(output, { recursive: true });
 const hash = (value) => createHash("sha256").update(value).digest("hex");
-const receipt = async (dir) => ({
+const receipt = async dir => ({
   html: hash(await readFile(path.join(dir, "index.html"))),
   worker: hash(await readFile(path.join(dir, "service-worker.js"))),
 });
 const report = { before: await receipt(before), after: await receipt(after), engine: values.engine,
   profile: values.persistent ? "fresh temporary persistent" : "fresh private", checks: {} };
 report.offlineMethod = values["offline-method"];
+report.after.workshop = hash(await readFile(path.join(after, "pogoda-preview/index.html")));
+report.after.workshopManifest = hash(await readFile(path.join(after, "pogoda-preview/bundle-manifest.json")));
 assert.notEqual(report.before.worker, report.after.worker, "Actual different service workers required");
 const expectedPhotos = {};
 for (const file of new Set(clouds.flatMap(cloud => cloud.images.map(image => image.src.replace(/^\//, ""))))) {
@@ -69,7 +71,9 @@ const serve = async (req, res) => {
     const file = path.resolve(directory, `.${requested === "/" ? "/index.html" : requested}`);
     if (!file.startsWith(`${directory}${path.sep}`) || requested.includes("..")) { res.writeHead(403).end(); return; }
     const body = await readFile(file);
-    res.writeHead(200, { ...headers.get(directory), "Content-Type": mime[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
+    // As on Pages, the browser may still have the previous HTML in its HTTP cache.
+    const policy = prefix === "/chmurnik/" ? "max-age=600" : "no-store";
+    res.writeHead(200, { ...headers.get(directory), "Content-Type": mime[path.extname(file)] || "application/octet-stream", "Cache-Control": policy });
     res.end(body);
   } catch { res.writeHead(404).end(); }
 };
@@ -193,13 +197,33 @@ try {
   assert.deepEqual(await page.evaluate(() => [...document.scripts].map(s => s.src).filter(Boolean)), oldScripts,
     "Waiting update does not replace the running app without acceptance");
   report.checks.notice = true;
+  const pending = await page.evaluate(async ({ prefix, oldKeys }) => {
+    const names = (await caches.keys()).filter(key => key.startsWith("chmurnik-") && !oldKeys.includes(key));
+    if (names.length !== 1) throw new Error("Missing or ambiguous waiting version");
+    const cache = await caches.open(names[0]);
+    const read = async file => (await cache.match(prefix + file)).text();
+    return {
+      html: await read(""),
+      workshop: await read("pogoda-preview/index.html"),
+      workshopManifest: await read("pogoda-preview/bundle-manifest.json"),
+    };
+  }, { prefix, oldKeys: report.beforeCaches });
+  report.installation = Object.fromEntries(Object.entries(pending).map(([key, text]) => [key, hash(text)]));
+  for (const [file, digest] of Object.entries(report.installation)) {
+    assert.equal(digest, report.after[file], `Waiting worker must contain the new ${file}`);
+  }
+  report.checks.currentDocuments = true;
   await offline(true);
   phase = "upgrade";
   await Promise.all([page.waitForEvent("load"),
     page.locator(".app-update-notice").getByRole("button", { name: "Odśwież" }).click()]);
   await ready();
-  assert.notDeepEqual(await page.evaluate(() => [...document.scripts].map(s => s.src).filter(Boolean)), oldScripts,
-    "The accepted update loads the new app bundle");
+  const scripts = await page.evaluate(html => {
+    const sources = doc => [...doc.scripts].map(script => script.getAttribute("src")).filter(Boolean);
+    return { loaded: sources(document), expected: sources(new DOMParser().parseFromString(html, "text/html")) };
+  }, pending.html);
+  assert.ok(scripts.expected.length);
+  assert.deepEqual(scripts.loaded, scripts.expected, "The accepted update loads the exact new app bundle");
   assert.equal(hash(await page.evaluate(async key => (await caches.match(key)).text(), prefix)), report.after.html,
     "Offline navigation is backed by the exact new release HTML");
   await page.getByRole("button", { name: "Zapisz zmiany", exact: true }).waitFor();

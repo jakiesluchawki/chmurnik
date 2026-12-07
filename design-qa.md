@@ -46,7 +46,16 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   Tested missing photo, blocked storage, offline reload and recovery. No
   device network setting was changed. A first online visit is still needed
   for offline access, and a complete atlas download is opt-in.
-- Local preflight: 993 node tests passed, one packaged-app-only check
+- A live warm update uncovered a stale entry document on the next offline
+  visit. Reproduced for both HTML files and the workshop manifest by
+  simulating the Pages ten-minute HTTP cache in
+  `scripts/check-offline-upgrade.mjs`. The test now compares all three
+  waiting entries to the build before activating it while offline.
+  Upgrades from `9530d07` passed in Chromium and WebKit. Both also rejected
+  a deliberately mismatched document and kept the existing offline app.
+  Accepting a release in one tab leaves the other tab's exercise alone;
+  verified that its own refresh button still works in both engines.
+- Local preflight: 996 node tests passed, one packaged-app-only check
   skipped; nine lessons, 84 source URLs, root and Pages builds passed.
   No voice feature or web photo classification added. Native-only inference,
   camera behaviour, real-life identification accuracy and operational

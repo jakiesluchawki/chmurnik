@@ -85,16 +85,6 @@ export function bundledWorkshops({ directory = process.env.CHMURNIK_WORKSHOP_BUN
   };
 }
 
-function offlineWorkshopNavigation(source) {
-  const fallback = "fetch(event.request).catch(() => caches.match(BASE))";
-  if (!source.includes(fallback)) throw new Error("Missing offline navigation fallback; review workshop routing before building.");
-  return source.replace(fallback, `fetch(event.request).catch(() => {
-      const path = new URL(event.request.url).pathname;
-      const workshop = path === \`\${BASE}pogoda-preview/index.html\` || path === \`\${BASE}pogoda-preview/\`;
-      return caches.match(workshop ? \`\${BASE}pogoda-preview/index.html\` : BASE);
-    })`);
-}
-
 export function completeOfflineManifest() {
   return {
     name: "chmurnik-offline-manifest",
@@ -104,11 +94,17 @@ export function completeOfflineManifest() {
         .sort();
       const directory = options.dir || "dist";
       const workerPath = resolve(directory, "service-worker.js");
-      const template = await readFile(workerPath, "utf8");
+      const source = await readFile(workerPath, "utf8");
       const workshopAssets = runtimeAssets.filter(file => file.startsWith(workshopPrefix));
-      const source = workshopAssets.length ? offlineWorkshopNavigation(template) : template;
-      for (const marker of ['"__CHMURNIK_BUILD_VERSION__"', "/* __CHMURNIK_RUNTIME_ASSETS__ */ []", "/* __CHMURNIK_ATLAS_HASHES__ */ {}"]) {
+      for (const marker of ['"__CHMURNIK_BUILD_VERSION__"', "/* __CHMURNIK_RUNTIME_ASSETS__ */ []", "/* __CHMURNIK_ATLAS_HASHES__ */ {}", "/* __CHMURNIK_ENTRY_INTEGRITY__ */ {}"]) {
         if (!source.includes(marker)) throw new Error(`Missing offline build marker: ${marker}`);
+      }
+      const entries = ["index.html", ...workshopAssets.filter(file =>
+        file === `${workshopPrefix}index.html` || file === `${workshopPrefix}bundle-manifest.json`)];
+      const entryIntegrity = {};
+      for (const file of entries) {
+        const digest = createHash("sha256").update(await readFile(resolve(directory, file))).digest("base64");
+        entryIntegrity[file] = `sha256-${digest}`;
       }
       const photoPaths = [...new Set(clouds.flatMap(cloud => cloud.images.map(image => image.src.replace(/^\//, ""))))].sort();
       const atlasHashes = {};
@@ -128,6 +124,7 @@ export function completeOfflineManifest() {
       const version = createHash("sha256")
         .update(runtimeAssets.join("\n"))
         .update(source)
+        .update(JSON.stringify(entryIntegrity))
         .update(JSON.stringify(atlasHashes))
         .update(JSON.stringify(workshopHashes))
         .digest("hex")
@@ -135,9 +132,10 @@ export function completeOfflineManifest() {
       const prepared = source
         .replace('"__CHMURNIK_BUILD_VERSION__"', JSON.stringify(version))
         .replace("/* __CHMURNIK_RUNTIME_ASSETS__ */ []", JSON.stringify(runtimeAssets))
+        .replace("/* __CHMURNIK_ENTRY_INTEGRITY__ */ {}", JSON.stringify(entryIntegrity))
         .replace("/* __CHMURNIK_ATLAS_ALIASES__ */ {}", JSON.stringify(aliases))
         .replace("/* __CHMURNIK_ATLAS_HASHES__ */ {}", JSON.stringify(atlasHashes));
-      if (prepared === source || /__CHMURNIK_(?:BUILD_VERSION|RUNTIME_ASSETS|ATLAS_HASHES)__/.test(prepared)) {
+      if (prepared === source || /__CHMURNIK_(?:BUILD_VERSION|RUNTIME_ASSETS|ATLAS_HASHES|ENTRY_INTEGRITY)__/.test(prepared)) {
         throw new Error("The service worker runtime manifest could not be generated.");
       }
       await writeFile(workerPath, prepared);

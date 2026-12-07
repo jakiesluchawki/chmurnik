@@ -153,6 +153,7 @@ async function writeOutput(output, emitted) {
     const file = join(output, photo.src.replace(/^\//, "")); await mkdir(dirname(file), { recursive: true }); await writeFile(file, `atlas:${photo.src}`);
   }
   await writeFile(join(output, "service-worker.js"), await read("public/service-worker.js"));
+  await writeFile(join(output, "index.html"), "<main>Atlas</main>");
   await completeOfflineManifest().writeBundle({ dir: output }, Object.fromEntries([
     ["assets/root.js", {}], ...[...emitted].map(([file, source]) => [file, { source }]),
   ]));
@@ -162,7 +163,8 @@ async function writeOutput(output, emitted) {
 function worker(source, base = "/") {
   const events = {}, context = {
     URL, self: { location: { href: `https://example.test${base}service-worker.js`, origin: "https://example.test" }, addEventListener: (type, callback) => { events[type] = callback; } },
-    fetch: async () => { throw new Error("offline"); }, caches: { match: async path => path },
+    fetch: async () => { throw new Error("offline"); },
+    caches: { open: async () => ({ match: async path => path }) },
   };
   vm.runInNewContext(`${source}\nthis.result = { assets: RUNTIME_ASSETS, shell: APP_SHELL, version: VERSION, atlas: ATLAS_HASHES };`, context);
   return { events, result: JSON.parse(JSON.stringify(context.result)) };

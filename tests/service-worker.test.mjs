@@ -10,6 +10,7 @@ function createWorkerHarness({ base = "/chmurnik/", online = true, photoHashes =
   const origin = "https://example.test";
   const listeners = new Map();
   const stores = new Map();
+  const requests = new Map();
   const messages = [];
   let connected = online;
 
@@ -34,6 +35,7 @@ function createWorkerHarness({ base = "/chmurnik/", online = true, photoHashes =
         async addAll(paths) {
           for (const path of paths) {
             if (!connected) throw new Error("offline");
+            requests.set(key(path), path);
             store.set(key(path), content(key(path)));
           }
         },
@@ -70,12 +72,17 @@ function createWorkerHarness({ base = "/chmurnik/", online = true, photoHashes =
     .replace('"__CHMURNIK_BUILD_VERSION__"', '"test-build"')
     .replace(
       "/* __CHMURNIK_RUNTIME_ASSETS__ */ []",
-      '["assets/app-test123.js","assets/app-test123.css"]',
-    ).replace("/* __CHMURNIK_ATLAS_HASHES__ */ {}", JSON.stringify(photoHashes));
+      '["assets/app-test123.js","assets/app-test123.css","pogoda-preview/index.html","pogoda-preview/bundle-manifest.json"]',
+    ).replace("/* __CHMURNIK_ATLAS_HASHES__ */ {}", JSON.stringify(photoHashes))
+    .replace("/* __CHMURNIK_ENTRY_INTEGRITY__ */ {}", JSON.stringify({
+      "index.html": "sha256-main", "pogoda-preview/index.html": "sha256-workshop",
+      "pogoda-preview/bundle-manifest.json": "sha256-manifest",
+    }));
   vm.runInNewContext(source, {
     self,
     caches,
     URL,
+    Request,
     Response,
     crypto: webcrypto,
     Uint8Array,
@@ -101,6 +108,7 @@ function createWorkerHarness({ base = "/chmurnik/", online = true, photoHashes =
 
   return {
     stores,
+    requests,
     messages,
     dispatch,
     setOnline(value) { connected = value; },
@@ -118,6 +126,30 @@ test("offline installation precaches the hashed JavaScript and CSS runtime", asy
   assert.ok(stored.has("/chmurnik/fonts/Roobert-RegularItalic.woff2"));
   assert.ok(stored.has("/chmurnik/brand/chmurnik-wordmark.png"));
   assert.equal([...stored.keys()].filter((path) => path.includes("/assets/clouds/")).length, 0);
+});
+
+test("install refreshes only stable entry URLs and pins them to the new release", async () => {
+  for (const base of ["/", "/chmurnik/"]) {
+    const worker = createWorkerHarness({ base });
+    await worker.dispatch("install");
+    const reloaded = [...worker.requests].filter(([, request]) => request.cache === "reload");
+    assert.deepEqual(reloaded.map(([path, request]) => [path, request.integrity]), [
+      [base, "sha256-main"],
+      [base + "pogoda-preview/index.html", "sha256-workshop"],
+      [base + "pogoda-preview/bundle-manifest.json", "sha256-manifest"],
+    ]);
+  }
+});
+
+test("offline navigation ignores HTML from a different cache on the same origin", async () => {
+  const worker = createWorkerHarness();
+  worker.stores.set("other-app", new Map([["/chmurnik/", new Response("wrong version")]]));
+  await worker.dispatch("install");
+  worker.setOnline(false);
+  const html = await worker.dispatch("fetch", {
+    request: { url: "https://example.test/chmurnik/", method: "GET", mode: "navigate" },
+  });
+  assert.match(await html.text(), /CHMURNIK/);
 });
 
 test("offline navigation returns the app while missing scripts never receive HTML", async () => {

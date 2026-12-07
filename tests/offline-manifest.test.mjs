@@ -14,6 +14,7 @@ async function fixture(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "chmurnik-offline-manifest-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(path.join(dir, "assets/clouds"), { recursive: true });
+  await writeFile(path.join(dir, "index.html"), "<main>First release</main>");
   const expected = {};
   for (const image of clouds.flatMap(cloud => cloud.images)) {
     const file = image.src.replace(/^\//, "");
@@ -26,7 +27,7 @@ async function fixture(t) {
     await completeOfflineManifest().writeBundle({ dir }, { "assets/app-123.js": {}, "assets/app-456.css": {} });
     const text = await readFile(path.join(dir, "service-worker.js"), "utf8");
     const context = { URL, self: { location: { href: "https://example.test/chmurnik/service-worker.js" }, addEventListener() {} } };
-    vm.runInNewContext(`${text}\nthis.result = {version: VERSION, hashes: ATLAS_HASHES, names: CLOUD_PHOTOS, runtime: RUNTIME_ASSETS};`, context);
+    vm.runInNewContext(`${text}\nthis.result = {version: VERSION, hashes: ATLAS_HASHES, names: CLOUD_PHOTOS, runtime: RUNTIME_ASSETS, entries: ENTRY_INTEGRITY};`, context);
     return JSON.parse(JSON.stringify(context.result));
   };
   return { dir, build, expected };
@@ -43,6 +44,16 @@ test("offline manifest binds every atlas photograph and runtime asset to the gen
   assert.deepEqual(await build(), result, "Identical inputs produce an identical cache version");
 });
 
+test("a change to HTML alone invalidates the offline version and updates its integrity", async t => {
+  const { dir, build } = await fixture(t);
+  const original = await build();
+  const updated = "<main>Nowe wydanie</main>";
+  await writeFile(path.join(dir, "index.html"), updated);
+  const result = await build();
+  assert.notEqual(result.version, original.version);
+  assert.deepEqual(result.entries, { "index.html": "sha256-" + createHash("sha256").update(updated).digest("base64") });
+});
+
 test("changing only worker source or atlas bytes changes the cache version", async t => {
   const { dir, build } = await fixture(t);
   const before = await build();
@@ -57,4 +68,5 @@ test("changing only worker source or atlas bytes changes the cache version", asy
 test("incomplete offline templates fail the build instead of disabling photo migration", async t => {
   const { build } = await fixture(t);
   await assert.rejects(build(source.replace("/* __CHMURNIK_ATLAS_HASHES__ */ {}", "{}")), /Missing offline build marker/);
+  await assert.rejects(build(source.replace("/* __CHMURNIK_ENTRY_INTEGRITY__ */ {}", "{}")), /Missing offline build marker/);
 });

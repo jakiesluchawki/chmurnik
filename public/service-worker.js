@@ -3,6 +3,7 @@ const BUILD_VERSION = "__CHMURNIK_BUILD_VERSION__";
 const VERSION = `${CACHE_PREFIX}${BUILD_VERSION.includes("__CHMURNIK") ? "development" : BUILD_VERSION}`;
 const BASE = new URL("./", self.location.href).pathname;
 const RUNTIME_ASSETS = /* __CHMURNIK_RUNTIME_ASSETS__ */ [];
+const ENTRY_INTEGRITY = /* __CHMURNIK_ENTRY_INTEGRITY__ */ {};
 const ATLAS_HASHES = /* __CHMURNIK_ATLAS_HASHES__ */ {};
 const ATLAS_ALIASES = /* __CHMURNIK_ATLAS_ALIASES__ */ {};
 const CLOUD_PHOTOS = [
@@ -60,7 +61,14 @@ const APP_SHELL = [
 const shellPaths = new Set(APP_SHELL);
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(APP_SHELL)));
+  // A new release may arrive before the previous HTML expires in the HTTP
+  // cache. Keep addAll atomic and reject mixed releases during CDN propagation.
+  const requests = APP_SHELL.map(path => {
+    const file = path === BASE ? "index.html" : path.slice(BASE.length);
+    if (!Object.hasOwn(ENTRY_INTEGRITY, file)) return path;
+    return new Request(new URL(path, self.location.href), { cache: "reload", integrity: ENTRY_INTEGRITY[file] });
+  });
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(requests)));
 });
 
 async function activateVersion() {
@@ -128,7 +136,13 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).catch(() => caches.match(BASE)));
+    const workshop = `${BASE}pogoda-preview/index.html`;
+    const useWorkshop = shellPaths.has(workshop)
+      && (url.pathname === workshop || url.pathname === `${BASE}pogoda-preview/`);
+    event.respondWith(fetch(event.request, { cache: "no-cache" }).catch(async () => {
+      const cache = await caches.open(VERSION);
+      return cache.match(useWorkshop ? workshop : BASE);
+    }));
     return;
   }
 

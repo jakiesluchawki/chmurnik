@@ -5887,7 +5887,12 @@ export function App() {
   }, []);
 
   const installUpdate = () => {
-    if (!availableUpdate?.waiting) return;
+    if (!availableUpdate) return;
+    // Another tab may already have activated the waiting worker.
+    if (!availableUpdate.waiting) {
+      window.location.reload();
+      return;
+    }
     window.__chmurnikReloadAfterUpdate = true;
     availableUpdate.waiting.postMessage({ type: "SKIP_WAITING" });
   };
