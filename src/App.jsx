@@ -164,6 +164,7 @@ import {
 } from "./lib/metar-training.js";
 import { searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-search.js";
 import { atlasDestination } from "./lib/atlas-navigation.js";
+import { downloadAtlas } from "./lib/offline-atlas.js";
 import {
   pressureSurfaceContext,
   weatherLayerReading,
@@ -202,6 +203,8 @@ const nativeNavigation = [
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
 // This collection is being compared on Pages. The 14 existing workshops stay universal.
 const pagesPreview = import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout;
+const offlineScript = import.meta.env.PROD && !Capacitor.isNativePlatform() && "serviceWorker" in navigator
+  ? new URL(import.meta.env.BASE_URL + "service-worker.js", window.location.href).href : null;
 const scrollBehavior = () => nativeLayout || window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ? "instant" : "smooth";
 const Laboratory = pagesPreview
@@ -1664,15 +1667,20 @@ function AtlasPage({
   });
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return undefined;
+    if (!offlineScript) return undefined;
     const receive = (event) => {
+      if (event.source?.scriptURL !== offlineScript) return;
       if (event.data?.type === "CHMURNIK_ATLAS_CACHED") {
         setCachedCount(photoCount);
         setOfflineState("ready");
       }
       if (event.data?.type === "CHMURNIK_ATLAS_STATUS" && Number.isInteger(event.data.count)) {
         setCachedCount(event.data.count);
-        setOfflineState(current => current === "loading" ? current : event.data.count === photoCount ? "ready" : "idle");
+        setOfflineState(current => {
+          if (current === "loading") return current;
+          if (event.data.count === photoCount) return "ready";
+          return current === "error" ? "error" : "idle";
+        });
       }
       if (event.data?.type === "CHMURNIK_ATLAS_CACHE_FAILED") setOfflineState("error");
     };
@@ -1681,27 +1689,30 @@ function AtlasPage({
   }, [photoCount]);
 
   useEffect(() => {
-    if (!pagesPreview || tab !== "atlas" || selected || !("serviceWorker" in navigator)) return;
-    let active = true;
-    const requestCount = () => navigator.serviceWorker.ready.then(registration => {
-      if (active) registration.active?.postMessage({ type: "ATLAS_STATUS" });
-    }).catch(() => {});
+    if (!pagesPreview || tab !== "atlas" || selected || !offlineScript) return;
+    const requestCount = () => {
+      const worker = navigator.serviceWorker.controller;
+      if (worker?.scriptURL === offlineScript) worker.postMessage({ type: "ATLAS_STATUS" });
+    };
     requestCount();
+    navigator.serviceWorker.addEventListener("controllerchange", requestCount);
     window.addEventListener("focus", requestCount);
-    return () => { active = false; window.removeEventListener("focus", requestCount); };
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", requestCount);
+      window.removeEventListener("focus", requestCount);
+    };
   }, [tab, selected]);
 
   useEffect(() => {
-    if (offlineState !== "loading") return;
-    let active = true;
-    const failed = () => { if (active) setOfflineState("error"); };
+    if (offlineState !== "loading" || !offlineScript) return;
+    const attempt = new AbortController();
+    const failed = () => {
+      if (!attempt.signal.aborted) setOfflineState("error");
+      attempt.abort();
+    };
     const timer = window.setTimeout(failed, 60_000);
-    navigator.serviceWorker.ready.then(registration => {
-      if (!active) return;
-      if (!registration.active) return failed();
-      registration.active.postMessage({ type: "CACHE_ATLAS" });
-    }).catch(failed);
-    return () => { active = false; window.clearTimeout(timer); };
+    downloadAtlas(navigator.serviceWorker, offlineScript, attempt.signal).catch(failed);
+    return () => { attempt.abort(); window.clearTimeout(timer); };
   }, [offlineState]);
 
   const openObserver = () => {
@@ -1814,7 +1825,7 @@ function AtlasPage({
                 </div>
               </div>
               <CloudCardGrid items={filtered} onSelect={setSelected} />
-              {"serviceWorker" in navigator && (
+              {offlineScript && (
                 <aside className="atlas-offline">
                   <div>
                     <strong>Atlas pod ręką</strong>
@@ -1824,9 +1835,10 @@ function AtlasPage({
                   </div>
                   <button type="button" onClick={() => setOfflineState("loading")} disabled={offlineState === "loading" || offlineState === "ready"}>
                     {offlineState === "ready" ? <Check size={18} /> : <DownloadSimple size={18} />}
-                    {offlineState === "ready" ? "Gotowy offline" : offlineState === "loading" ? "Pobieram zdjęcia…" : "Pobierz atlas"}
+                    {offlineState === "ready" ? "Gotowy offline" : offlineState === "loading" ? "Pobieram zdjęcia…"
+                      : offlineState === "error" ? "Ponów pobieranie" : "Pobierz atlas"}
                   </button>
-                  {offlineState === "error" && <small role="alert">Nie udało się pobrać fotografii. Sprawdź połączenie.</small>}
+                  {offlineState === "error" && <small role="alert">Nie udało się zapisać całego atlasu. Sprawdź połączenie i ilość wolnego miejsca na urządzeniu.</small>}
                 </aside>
               )}
               <div className="encyclopedia-stats" aria-label="Zakres encyklopedii">

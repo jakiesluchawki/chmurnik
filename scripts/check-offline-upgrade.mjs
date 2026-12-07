@@ -77,9 +77,11 @@ const serve = async (req, res) => {
     res.end(body);
   } catch { res.writeHead(404).end(); }
 };
-const server = values["tls-key"] ? createSecureServer({
+const tls = values["tls-key"] ? {
   key: await readFile(values["tls-key"]), cert: await readFile(values["tls-cert"]),
-}, serve) : createServer(serve);
+} : null;
+const loopback = handler => tls ? createSecureServer(tls, handler) : createServer(handler);
+const server = loopback(serve);
 await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
 const base = `${values["tls-key"] ? "https" : "http"}://127.0.0.1:${server.address().port}${prefix}`;
 report.prefix = prefix;
@@ -264,6 +266,43 @@ try {
     await page.locator(".met-welcome .lab-primary").click();
     await page.locator(".met-round .met-face").waitFor();
     report.checks.offlineStation = true;
+
+    // A different local origin has neither an installed shell nor the album.
+    // Refuse a required file until the user gets a chance to retry in place.
+    await offline(false);
+    let blocked = true, refused = 0;
+    const fresh = loopback((req, res) => {
+      if (blocked && req.url === prefix + "icons/icon-192.png") {
+        refused++;
+        res.writeHead(503, { "Cache-Control": "no-store" }).end();
+      } else serve(req, res);
+    });
+    await new Promise((resolve, reject) => {
+      fresh.once("error", reject);
+      fresh.listen(0, "127.0.0.1", resolve);
+    });
+    try {
+      const url = new URL(base);
+      url.port = fresh.address().port;
+      await page.goto(url.href + "#/atlas");
+      await ready();
+      const lifetime = await page.evaluate(() => performance.timeOrigin);
+      const atlas = page.locator(".atlas-offline");
+      await atlas.getByRole("button", { name: "Pobierz atlas" }).click();
+      await atlas.getByRole("alert").waitFor();
+      assert.ok(refused, "Interrupted the initial offline installation");
+      blocked = false;
+      await atlas.getByRole("button", { name: "Ponów pobieranie" }).click();
+      await atlas.getByRole("button", { name: "Gotowy offline" }).waitFor();
+      assert.equal(await page.evaluate(() => performance.timeOrigin), lifetime);
+      await offline(true);
+      await page.reload();
+      await atlas.getByRole("button", { name: "Gotowy offline" }).waitFor();
+      assert.match(await atlas.getByRole("status").innerText(), /30 z 30/);
+      report.checks.retryFailedFirstInstall = true;
+    } finally {
+      await new Promise(resolve => fresh.close(resolve));
+    }
   }
   report.baselineErrors = errors.filter(error => error.phase === "baseline");
   report.candidateErrors = errors.filter(error => error.phase === "upgrade");

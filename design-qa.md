@@ -95,7 +95,14 @@ review: `design/approved/chmurnik-mobile-density-v1.png`.
   favourite, its note, its photograph and all 30 atlas images in Chromium
   and persistent WebKit. Used a disconnected loopback test server for
   WebKit; no system network change.
-- Local preflight: 1,020 node tests passed, one packaged-app-only check
+- Interrupted the first offline installation on a second local origin with
+  an HTTP 503. Previously an Atlas download could wait indefinitely for
+  a registration that no longer existed. Retrying now fetches all 30 photos
+  without a page refresh. Verified the count again after an offline reload
+  in Chromium and persistent WebKit, in the same suite as upgrades from
+  `9530d07` and `73438a8`. A separate Pages test covered 47 offline routes
+  on `73438a8` after the opt-in download.
+- Local preflight: 1,025 node tests passed, one packaged-app-only check
   skipped; nine lessons, 88 source URLs, root and Pages builds passed.
   No voice feature or web photo classification added. Native-only inference,
   camera behaviour, real-life identification accuracy and operational
