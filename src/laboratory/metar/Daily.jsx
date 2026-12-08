@@ -4,13 +4,14 @@ import {
 } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import { skillNames } from "./reports.js";
-import { choices, compareResult } from "./comparisons.js";
+import { choices, compareResult, comparisonReason } from "./comparisons.js";
 import {
   dailyCount, dailyKey, dailyRows, dailyScore, dailyTask, dailyUpdate, dutyFocus,
   getDaily, keepDaily, topicHistory, weekOf,
 } from "./daily.js";
 import { symbols } from "./Instruments.jsx";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
+import ReadingExample from "./ReadingExample.jsx";
 import { usePractice } from "./usePractice.js";
 import "./daily.css";
 
@@ -56,7 +57,7 @@ export function DailyInvite({ compact, today, onClick }) {
     <img width="144" height="202" alt="" src={labArt("balon")} />
     <div><span className="lab-kicker">{displayDay(book.day)} · {status}</span>
       <h2>Depesze dnia</h2>
-      <p>Porównaj dwa meldunki. Znajdź dowód w każdym z nich.</p>
+      <p>Porównaj dwa raporty o pogodzie. Wybierz po jednym kodzie z każdego i odpowiedz na pytanie.</p>
     </div>
     <Week book={book} today={today} />
     <ArrowRight weight="bold" />
@@ -81,39 +82,60 @@ function Messages({ task, draft, dispatch, result }) {
               data-wrong={!matches && draft[side] === code}>{code}</span>)}
           </div>
           <p><b>{name}: {token}</b> · {text}</p>
-          <small>{matches ? "Trafny dowód" : "Twój wybór: " + pickedCode(task[side], draft[side])}</small>
-        </div> : <ReportChoices codes={codes} label={"Dowód z depeszy " + name} selected={draft[side]}
+          <small>{matches ? "Właściwy kod" : "Twój wybór: " + pickedCode(task[side], draft[side])}</small>
+        </div> : <ReportChoices codes={codes} label={"Kod z raportu " + name} selected={draft[side]}
           onChange={value => dispatch(side, value)} />}
       </div>;
     })}
   </div>;
 }
 
-function Decision({ task, draft, dispatch }) {
-  const name = useId();
-  const missing = !draft.a ? "Wskaż dowód w A" : !draft.b ? "Wskaż dowód w B" : !draft.pick ? "Wybierz odpowiedź" : "";
+function Instructions({ task, helped, dispatch }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const show = helped && !collapsed;
   return <>
+    {task.cue && <p className="daily-cue">{task.cue}</p>}
+    <div className="daily-guide">
+      <p className="met-step"><b>1</b>{task.find}</p>
+      <button className="lab-text" aria-expanded={show} onClick={() => {
+        if (!helped) dispatch("hint");
+        setCollapsed(show);
+      }}>
+        <Lightbulb weight="duotone" /> {show ? "Schowaj przykład" : "Pokaż przykład · bez punktu"}
+      </button>
+    </div>
+    {show && <div role="status" className="daily-hint">
+      <ReadingExample topic={task.topic}>{task.rule}{task.example && " " + task.example}</ReadingExample>
+    </div>}
+  </>;
+}
+
+function Decision({ draft, dispatch }) {
+  const name = useId();
+  const missing = !draft.a ? "Wybierz kod w A" : !draft.b ? "Wybierz kod w B" : !draft.pick ? "Wybierz odpowiedź" : "";
+  return <>
+    <p className="met-step"><b>2</b>Porównaj i wybierz odpowiedź.</p>
     <div className="daily-options" role="radiogroup" aria-label="Twoja odpowiedź">
       {Object.entries(choices).map(([key, label]) => <Choice key={key} name={name} value={key}
         checked={draft.pick === key} onChange={value => dispatch("pick", value)}>{label}</Choice>)}
     </div>
+    <small>Remis: tyle samo. Nie wiadomo: za mało danych.</small>
     <div className="daily-submit">
       <button className="lab-primary" disabled={!!missing} onClick={() => dispatch("commit")}>
         {missing || "Sprawdź porównanie"} <ArrowRight weight="bold" />
       </button>
-      {draft.helped ? <p role="status" className="daily-hint"><b>Z podpowiedzią.</b> {task.rule}</p> :
-        <button className="lab-text" onClick={() => dispatch("hint")}><Lightbulb /> Podpowiedź · bez punktu</button>}
+      {draft.helped && <small>Z przykładem ćwiczysz bez punktu w tym pytaniu.</small>}
     </div>
   </>;
 }
 
 function Explanation({ task, result, entry, last, dispatch }) {
   const title = result.solo ? "Trafnie! +1" : result.correct ? "Trafnie z podpowiedzią"
-    : result.decision ? "Dobra odpowiedź, sprawdź dowody" : "Spójrz na odczyty";
+    : result.decision ? "Dobra odpowiedź, sprawdź kody" : "Porównaj te liczby";
   return <div className="daily-explanation">
     <h2 tabIndex={-1}>{title}</h2>
     <p>{!result.decision && <>Twój wybór: {choices[entry.pick]}. </>}
-      <b>Odpowiedź: {choices[task.answer]}.</b> {task.rule}</p>
+      <b>Odpowiedź: {choices[task.answer]}.</b> {comparisonReason(task)} {task.rule}</p>
     <button className="lab-primary" onClick={() => dispatch("next")}>
       {last ? "Zobacz wynik" : "Następne porównanie"} <ArrowRight weight="bold" />
     </button>
@@ -133,7 +155,7 @@ function Review({ row, onPractice }) {
       {sides.map(side => <p key={side}>{side.toUpperCase()}: <b>{task[side].token}</b> · {task[side].text}</p>)}
       <p>Twój wybór: {choices[entry.pick]}. A: {pickedCode(task.a, entry.a)}, B: {pickedCode(task.b, entry.b)}.
         {entry.helped && " Z podpowiedzią."}</p>
-      <p><b>Odpowiedź: {choices[task.answer]}.</b> {task.rule}</p>
+      <p><b>Odpowiedź: {choices[task.answer]}.</b> {comparisonReason(task)} {task.rule}</p>
       {onPractice && <button className="met-quiet" onClick={onPractice}>Zacznij serię od tego tematu <ArrowRight /></button>}
     </div>
   </details></li>;
@@ -141,7 +163,7 @@ function Review({ row, onPractice }) {
 
 const labels = {
   solo: "Samodzielnie", hint: "Z podpowiedzią", decision: "Sprawdź wniosek",
-  evidence: "Sprawdź dowody", both: "Do powtórki",
+  evidence: "Sprawdź kody", both: "Do powtórki",
 };
 
 function TopicPicker({ history, dispatch }) {
@@ -232,12 +254,12 @@ export default function Daily({ today, children }) {
         </div>
         {day !== today && <small>Dokończ tę serię. Czekają już dzisiejsze depesze.</small>}
         <h1 tabIndex={-1}>{task.question}</h1>
-        {!entry && <p>Zaznacz po jednym dowodzie w A i B. Potem wybierz odpowiedź.</p>}
+        {!entry && <Instructions task={task} helped={draft.helped} dispatch={dispatch} />}
         <Messages task={task} draft={entry || draft} dispatch={dispatch} result={result} />
         {entry ? <Explanation task={task} result={result} entry={entry} last={index === dailyCount - 1} dispatch={dispatch} />
-          : <Decision task={task} draft={draft} dispatch={dispatch} />}
-        {!entry && <small className="daily-notice">Fragmenty szkoleniowe{task.skill === "time" ? " z tego samego miesiąca" : ""}.
-          {" "}{series ? "Wynik dnia zostaje bez zmian." : "Punkt za odpowiedź i oba dowody bez podpowiedzi."}</small>}
+          : <Decision draft={draft} dispatch={dispatch} />}
+        {!entry && <small className="daily-notice">Raporty szkoleniowe.
+          {" "}{series ? "Wynik dnia zostaje bez zmian." : "Punkt za oba kody i odpowiedź bez pomocy."}</small>}
       </div>}
     {(entry || done) && children}
   </main>;

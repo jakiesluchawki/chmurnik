@@ -15,7 +15,7 @@ import { activeCards, deal, stampKey, verdicts } from "../src/laboratory/metar/s
 import { dutyKey, score } from "../src/laboratory/metar/duty.js";
 import { handoverFor } from "../src/laboratory/metar/handover.js";
 import { angle, positionFor } from "../src/laboratory/metar/geometry.js";
-import { reportFor, readingParts, scales, skills } from "../src/laboratory/metar/reports.js";
+import { reportFor, readout, readingParts, scales, skills } from "../src/laboratory/metar/reports.js";
 import { soundingScenarios } from "../src/data/soundings.js";
 import { soundingPoint } from "../src/lib/sounding.js";
 import { clouds } from "../src/data/clouds.js";
@@ -286,9 +286,16 @@ async function checkRepair(p, original, token, value, open = true) {
 }
 async function handover(p, miss) {
   const before = await book(p);
-  const { answer } = handoverFor(before[before.active].number);
+  const { number, deck, lesson } = before[before.active];
+  const { answer } = handoverFor(number, deck, lesson);
   await p.locator(".hand-start").click();
   const submit = p.locator(".hand-play .lab-primary");
+  await p.locator(".hand-round .met-key summary").click();
+  await button(p.locator(".hand-round .met-key"), "Widzialność").click();
+  await p.locator(".hand-round .met-example").waitFor();
+  assert.equal(await p.locator(".hand-field [aria-pressed=true]").count(), 0);
+  await p.locator(".hand-round .met-key summary").click();
+  await snapshot(p, "handover-start");
   await submit.waitFor();
   assert.ok(await submit.isDisabled());
   assert.equal(await p.locator(".hand-evidence, .hand-scene, .hand-reports [data-active=true]").count(), 0);
@@ -319,9 +326,12 @@ async function handover(p, miss) {
 }
 async function guide(p) {
   await p.locator(".met-welcome button").first().click();
-  const report = reportFor(0);
-  for (const id of skills) {
+  const run = (await book(p)).guide;
+  const report = reportFor(0, run.deck, run.lesson);
+  for (const id of run.order) {
     const { token, value } = report.question[id];
+    const wrongCode = id === "visibility" || id === "sky";
+    await choice(p, wrongCode ? report.decoded.clouds[0].code : token).check();
     const index = scales[id].values.indexOf(value);
     const radians = angle(id, index) * Math.PI / 180;
     const position = scales[id].vertical || id === "visibility" ? positionFor(id, index)
@@ -337,23 +347,22 @@ async function guide(p) {
     // has just over one CSS pixel per tick, so target the nearest pixel.
     await p.mouse.click(Math.round(x), Math.round(y));
     assert.equal(Number(await p.locator(".met-face input").inputValue()), index, id);
-    await textZoom(p, ".met-precise, .met-reading button");
-    const wrongCode = id === "visibility" || id === "sky";
-    await choice(p, wrongCode ? report.decoded.clouds[0].code : token).check();
+    await textZoom(p, ".met-presets button, .met-example, .met-equation");
     if (id === "sky") {
-      await p.locator(".met-precise select").selectOption(String(scales.sky.values.indexOf(report.decoded.clouds[0].height)));
+      await button(p, readout(id, report.decoded.clouds[0].height)).click();
     }
     const reverse = id === "direction" && p.viewportSize().width === 390;
     if (reverse) {
       const opposite = value > 180 ? value - 180 : value + 180;
-      await p.locator(".met-precise select").selectOption(String(scales.direction.values.indexOf(opposite)));
+      await button(p, readout(id, opposite)).click();
     }
     await finishPair(p, !reverse && !wrongCode);
     if (wrongCode) {
       const saved = await book(p);
-      await button(p, id === "sky" ? "Popraw odczyt i fragment" : "Popraw fragment depeszy").click();
+      await button(p, id === "sky" ? "Popraw krok po kroku" : "Popraw kod").click();
       const repair = p.locator(".met-repair");
       await repair.locator("p[data-correct=false]").waitFor();
+      assert.equal(await repair.locator(".met-instrument").count(), 0, "Fix the code before changing a number");
       await snapshot(p, "repair-" + id);
       await textZoom(p, ".met-repair .met-tokens label, .met-repair p, .met-repair button");
       await choice(p, token).check();
@@ -366,9 +375,9 @@ async function guide(p) {
         await button(p, "Stacja METAR").click();
         await button(p, "Korekta z przewodnikiem").click();
         assert.ok(await choice(p, token).isChecked());
-        await repair.locator(".met-precise select").selectOption(String(index));
+        await button(repair, readout(id, value)).click();
       } else {
-        assert.equal(await repair.locator(".met-precise").count(), 0);
+        assert.equal(await repair.locator(".met-instrument").count(), 0);
       }
       await repair.locator("p[data-correct=true]").waitFor();
       await snapshot(p, "fixed-" + id);
@@ -390,7 +399,7 @@ async function guide(p) {
       assert.deepEqual(await book(p), before, "the compass is a separate example, not a rescore");
     }
     await fit(p, "guided " + id);
-    await p.locator(".met-result .lab-primary").click();
+    await p.getByRole("button", { name: /^(Następne pytanie|Zakończ dyżur)$/ }).click();
   }
   await p.locator(".met-summary").waitFor();
   assert.equal(await p.locator(".met-award").count(), 0, "No badge for assisted work");
@@ -411,7 +420,7 @@ async function solo(p, mistakes = false) {
     assert.ok(await commit.isDisabled());
     assert.equal(await p.locator(".met-tip, .met-solution").count(), 0);
     if (hint) {
-      await button(p, "Podpowiedź").click();
+      await button(p, "Pokaż przykład · bez punktu").click();
       await p.locator(".met-tip").waitFor();
       await p.reload();
       await p.locator(".met-prompt button").waitFor();
@@ -439,7 +448,7 @@ async function solo(p, mistakes = false) {
     if (wrong) {
       assert.match(await p.locator(".met-contrast").innerText(), /średnia/);
       const saved = await book(p);
-      await button(p, "Popraw odczyt na przyrządzie").click();
+      await button(p, "Popraw odpowiedź").click();
       await read(question.value);
       await p.locator(".met-repair [data-correct=true]").waitFor();
       await checkRepair(p, saved, question.token, question.value);
@@ -458,7 +467,7 @@ async function solo(p, mistakes = false) {
       await checkRepair(p, saved, question.token, question.value, false);
     }
     await fit(p, "solo " + id);
-    await p.locator(".met-result .lab-primary").click();
+    await p.getByRole("button", { name: /^(Następne pytanie|Zakończ dyżur)$/ }).click();
   }
   await p.locator(".met-summary").waitFor();
   await fit(p, "station summary");
@@ -521,15 +530,38 @@ async function station(p, base) {
     const puzzle = caseFor(i);
     const target = i === 0 ? puzzle.notes.find(n => n.id !== puzzle.fault.id) : puzzle.fault;
     const reply = i === 2 ? target.answer : target.options.find(option => option !== target.answer);
+    if (!i) {
+      const key = p.locator(".det-note .met-key");
+      await snapshot(p, "detective-start");
+      assert.equal(await p.getByRole("radio").count(), 4);
+      assert.equal(await p.locator(".det-board").getByText(puzzle.fault.answer, { exact: true }).count(), 0);
+      for (const note of puzzle.notes) {
+        const radio = choice(p, note.given);
+        const description = await radio.evaluate(el => document.getElementById(el.getAttribute("aria-describedby")).textContent);
+        assert.equal(description, note.label + " " + note.value);
+      }
+      await key.locator("summary").press("Enter");
+      assert.equal(await key.getByRole("button").count(), 4);
+      await key.getByRole("button").first().press("Space");
+      await key.locator(".met-example").waitFor();
+      await textZoom(p, ".det-paper, .det-pairs label, .met-key, .met-key button, .met-example");
+      await key.locator("summary").press("Enter");
+      assert.equal(await p.locator(".det-board :checked, .det-patch").count(), 0);
+      await choice(p, puzzle.notes[0].given).press("End");
+      assert.ok(await choice(p, puzzle.notes.at(-1).given).isChecked());
+    }
     await choice(p, target.given).check();
     if (i === 0) {
       await choice(p, reply).waitFor();
+      await snapshot(p, "detective-fix");
       await p.reload();
     }
     await choice(p, reply).check();
     await p.locator(".det-patch .lab-primary").click();
     await p.locator(".met-result .lab-primary").waitFor();
     assert.equal(await p.locator(".met-solution strong:last-child").textContent(), puzzle.fault.answer);
+    await p.locator(".det-full summary").click();
+    assert.equal(await p.locator(".det-full p").innerText(), reportFor(i + 17).groups.join(" "));
     await fit(p, "detective " + i);
     await p.locator(".met-result .lab-primary").click();
   }

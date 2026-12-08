@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comparisonFor, compareResult } from "../src/laboratory/metar/comparisons.js";
+import { comparisonFor, compareResult, comparisonReason } from "../src/laboratory/metar/comparisons.js";
+import { examples } from "../src/laboratory/metar/examples.js";
 import {
   dailyScore, dailyTask, dailyUpdate, getDaily, keepDaily, newDaily, restoreDaily, topicHistory, weekOf,
 } from "../src/laboratory/metar/daily.js";
@@ -80,8 +81,14 @@ test("daily: every variant can be decided from both fragments, including midnigh
   for (let day = 20795; day < 20795 + 366; day++) for (const skill of skills) {
     const task = comparisonFor(day, day % 7, skill);
     const { a, b, answer: actual, question, variant } = task;
+    assert.match(task.find, /Wybierz kod .* w A i w B/);
+    assert.doesNotMatch(question, /QNH|ft\b|przeważająca/);
+    assert.doesNotMatch(task.rule, /4700|988 hPa|70° do|−5°C/, "keep example numbers out of feedback");
+    if (task.example) assert.ok(!task.rule.includes(task.example));
+    if (actual === "unknown" || actual === "equal") assert.ok(comparisonReason(task));
     assert.notDeepEqual(a.codes, b.codes);
     for (const part of [a, b]) {
+      assert.ok(!part.codes.includes(examples[task.topic].code.join("")));
       assert.equal(part.notes[part.token], undefined);
       for (const token of part.codes.filter(t => t !== part.token)) {
         assert.ok(part.notes[token]?.length > 2, "explain " + token);

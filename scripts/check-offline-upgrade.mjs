@@ -20,6 +20,7 @@ const { values } = parseArgs({ options: {
   engine: { type: "string", default: "chromium" },
   persistent: { type: "boolean", default: false },
   "legacy-metar": { type: "boolean", default: false },
+  "legacy-guide": { type: "boolean", default: false },
   "tls-key": { type: "string" }, "tls-cert": { type: "string" },
   "offline-method": { type: "string", default: "browser" },
   output: { type: "string", default: "build/offline-upgrade-qa" },
@@ -27,7 +28,9 @@ const { values } = parseArgs({ options: {
 assert(values["before-dir"] && values["after-dir"], "Two immutable build directories are required");
 const prefix = values["path-prefix"];
 const oldStation = values["legacy-metar"];
-assert.ok(!oldStation || prefix === "/chmurnik/");
+const oldGuide = values["legacy-guide"];
+assert.ok(!(oldStation && oldGuide), "One interrupted shift per upgrade");
+assert.ok(!(oldStation || oldGuide) || prefix === "/chmurnik/");
 assert(["/", "/chmurnik/"].includes(prefix), "Use root builds or the /chmurnik/ Pages build");
 assert(["chromium", "webkit"].includes(values.engine));
 assert(["browser", "server-disconnect"].includes(values["offline-method"]));
@@ -176,6 +179,23 @@ try {
     db.close(); return entries.length === 1 && entries[0].favorite === true;
   });
   const observationRoute = new URL(page.url()).hash;
+  // The old lesson asked for the dew point in the sixth step. A new
+  // lesson starts with the air temperature in that very same code.
+  if (oldGuide) {
+    const prior = await context.newPage();
+    try {
+      await prior.goto(base + "#/laboratorium/metar");
+      await prior.getByRole("button", { name: "Zacznij z przewodnikiem" }).click();
+      for (const id of ["direction", "sky", "visibility", "time", "speed", "temperature"]) {
+        const { token, value } = reportFor(0).question[id];
+        await prior.locator(".met-precise select").selectOption(String(scales[id].values.indexOf(value)));
+        await prior.getByRole("radio", { name: token, exact: true }).check();
+        if (id === "temperature") break;
+        await prior.getByRole("button", { name: "Sprawdź parę" }).click();
+        await prior.locator(".met-result[data-ok=true] .lab-primary").click();
+      }
+    } finally { await prior.close(); }
+  }
   // Only for baselines containing the original station. The old bundle,
   // not a manually constructed storage fixture, writes the partial answers.
   if (oldStation) {
@@ -349,25 +369,42 @@ try {
       await page.getByRole("link", { name: "Wróć na stację" }).click();
       report.checks.legacyMetar = true;
     }
+    if (oldGuide) {
+      await page.getByRole("heading", { name: "Ile stopni miał punkt rosy?" }).waitFor();
+      assert.ok(await page.getByRole("radio", { name: "14/09", exact: true }).isChecked());
+      assert.equal(await page.locator(".met-presets output").innerText(), "9°C");
+      await page.getByRole("button", { name: "Sprawdź odpowiedź" }).click();
+      await page.locator(".met-result[data-ok=true] .lab-primary").click();
+      await page.getByRole("radio", { name: "Q1011", exact: true }).check();
+      await page.getByRole("button", { name: "1011 hPa", exact: true }).click();
+      await page.getByRole("button", { name: "Sprawdź odpowiedź" }).click();
+      await page.locator(".met-result[data-ok=true] .lab-primary").click();
+      await page.getByText("Trafne odpowiedzi z przewodnikiem: 7 z 7.").waitFor();
+      await page.getByRole("button", { name: "Stacja METAR", exact: true }).click();
+      report.checks.legacyGuide = true;
+    }
     await page.locator(".met-art img").first().evaluate(img => img.decode());
-    await page.getByRole("button", { name: "Zacznij z przewodnikiem" }).click();
+    await page.getByRole("button", { name: oldGuide ? "Powtórz od zera" : "Zacznij od zera" }).click();
+    await page.getByRole("heading", { name: "Ile stopni jest na lotnisku?" }).waitFor();
+    await page.getByRole("radio", { name: "Q1011", exact: true }).check();
     await page.locator(".met-round .met-face").waitFor();
     report.checks.offlineStation = true;
 
-    // Interrupt a correction after just the instrument was fixed. No
+    // Interrupt a correction after just the code was fixed. No
     // network or second scored attempt should be needed to finish it.
-    const { token, value } = reportFor(0).question.direction;
-    const position = scales.direction.values.indexOf(value);
-    const precise = page.locator(".met-precise select");
-    await precise.selectOption(String(position ? 0 : 1));
-    await page.getByRole("radio", { name: reportFor(0).question.sky.token, exact: true }).check();
-    await page.getByRole("button", { name: "Sprawdź parę" }).click();
-    await page.getByRole("button", { name: "Popraw odczyt i fragment" }).click();
-    await precise.selectOption(String(position));
+    await page.getByRole("button", { name: "9°C", exact: true }).click();
+    await page.getByRole("button", { name: "Sprawdź odpowiedź", exact: true }).click();
+    await page.getByRole("button", { name: "Popraw krok po kroku" }).click();
+    const corrected = page.getByRole("button", { name: "14°C", exact: true });
+    assert.equal(await corrected.count(), 0);
+    const clue = page.getByRole("radio", { name: "14/09", exact: true });
+    await clue.check();
+    await corrected.waitFor();
     await page.reload();
     await page.locator(".met-repair h1:focus").waitFor();
-    assert.equal(await precise.inputValue(), String(position));
-    await page.getByRole("radio", { name: token, exact: true }).check();
+    assert.ok(await clue.isChecked());
+    await corrected.click();
+    assert.equal(await corrected.getAttribute("aria-pressed"), "true");
     await page.locator(".met-repair p[data-correct=true]").waitFor();
     await page.getByRole("button", { name: "Wróć do wyjaśnienia" }).click();
     await page.locator(".met-result[data-ok=false]").waitFor();

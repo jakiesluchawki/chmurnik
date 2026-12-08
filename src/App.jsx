@@ -4319,7 +4319,7 @@ function MetarInvite({ from }) {
   return <a className="met-invite" href={"#/laboratorium/metar/" + from}>
     <img src={labArt("stacja")} alt="" width="1160" height="652" />
     <span><strong>Trening METAR</strong>
-      <span>Ustaw przyrządy na lotnisku lub znajdź błąd w depeszy.</span></span>
+      <span>Zacznij od temperatury. Zobacz przykład i odczytaj pogodę krok po kroku.</span></span>
     <ArrowRight weight="bold" />
   </a>;
 }

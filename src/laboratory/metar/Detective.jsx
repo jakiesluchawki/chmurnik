@@ -1,16 +1,26 @@
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle, EnvelopeSimple, XCircle } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import {
   assess, caseCount, caseFor, caseIndex, caseKey, caseUpdate, getCases, keepCases,
 } from "./detective.js";
 import { usePractice } from "./usePractice.js";
-import ReportChoices from "./ReportChoices.jsx";
+import ReportChoices, { Choice } from "./ReportChoices.jsx";
+import Codebook from "./Codebook.jsx";
 import "./detective.css";
 
 const stationHref = "#/laboratorium/metar";
 
+function NotePaper({ puzzle, children }) {
+  return <div className="det-paper">
+    <div>Notatka ze stacji {puzzle.station}</div>
+    <img src={labArt("tropiciel")} width="104" height="104" alt="" />
+    {children}
+  </div>;
+}
+
 function CaseBoard({ puzzle, draft, dispatch }) {
+  const name = useId();
   const selected = puzzle.notes.find(note => note.given === draft.given);
   const panel = useRef(null);
   const usingKeys = useRef(false);
@@ -19,15 +29,24 @@ function CaseBoard({ puzzle, draft, dispatch }) {
       panel.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [draft.given]);
-  return <section className="det-board" aria-label="Depesza do poprawienia">
-    <p className="lab-kicker">METAR · przykład szkoleniowy</p>
-    <ReportChoices label="Wskaż niezgodną grupę" codes={puzzle.groups} selected={draft.given}
-      selectable={puzzle.notes.map(note => note.given)} onChange={(token, keyboard) => {
-        usingKeys.current = keyboard;
-        dispatch("mark", token);
-      }} />
+  function mark(token, keyboard) {
+    usingKeys.current = keyboard;
+    dispatch("mark", token);
+  }
+  return <section className="det-board" aria-label="Raport do poprawienia">
+    <p className="met-step"><b>1</b>Który kod nie pasuje do opisu?</p>
+    <NotePaper puzzle={puzzle}>
+      <section className="det-pairs" role="radiogroup" aria-label="Który kod nie pasuje?">
+        {puzzle.notes.map(note => <Choice key={note.id} name={name} value={note.given} describedBy={name + note.id}
+          checked={draft.given === note.given} onChange={mark}>
+          <span id={name + note.id}>{note.label} <strong>{note.value}</strong></span>
+          <b>{note.given}</b>
+        </Choice>)}
+      </section>
+    </NotePaper>
     {selected && <div ref={panel} className="det-patch" key={selected.id}>
-      <p role="status">Czym zastąpisz <strong>{selected.given}</strong>?</p>
+      <p role="status" className="met-step"><b>2</b><span>Czym zastąpisz <strong>{selected.given}</strong>?</span></p>
+      <p>{selected.label}: <strong>{selected.value}</strong></p>
       <ReportChoices label="Propozycje poprawki" codes={selected.options} selected={draft.replacement}
         onChange={option => dispatch("replace", option)} />
       <button className="lab-primary" disabled={!draft.replacement} onClick={() => dispatch("commit")}>
@@ -40,10 +59,14 @@ function CaseResult({ puzzle, entry, last, dispatch }) {
   const { found, fixed } = assess(puzzle, entry);
   const { fault, explanation } = puzzle;
   return <section className="met-result" data-ok={fixed}>
-    <h2 tabIndex={-1}>{fixed ? "Depesza poprawiona!" : found ? "Błąd znaleziony, ale poprawka nietrafiona" : "Ta grupa była poprawna"}</h2>
+    <h2 tabIndex={-1}>{fixed ? "Depesza poprawiona!" : found ? "Błąd znaleziony, ale poprawka nietrafiona" : "Wybrany kod był poprawny"}</h2>
     <div className="met-solution"><strong>{fault.given}</strong><ArrowRight weight="bold" /><strong>{fault.answer}</strong></div>
     <p><strong>{fault.label}: {fault.value}.</strong> {explanation}</p>
     {!fixed && <small>Twój wybór: {entry.given} → {entry.replacement}.</small>}
+    <details className="det-full">
+      <summary>Cały raport po poprawce</summary>
+      <p>{puzzle.groups.map(code => code === fault.given ? fault.answer : code).join(" ")}</p>
+    </details>
     <button className="lab-primary" onClick={() => dispatch("next")}>
       {last ? "Zobacz wynik" : "Otwórz kolejną depeszę"} <ArrowRight /></button>
   </section>;
@@ -116,14 +139,14 @@ export default function Detective({ children }) {
       <div className="met-layout" key={current}>
         <section className="det-note">
           <h1 tabIndex={-1}>Znajdź błąd</h1>
-          {!entry && <p>Porównaj cztery wyróżnione grupy z notatką. Wskaż jedyną, która się nie zgadza.</p>}
-          <div className="det-paper">
-            <div>Notatka ze stacji {puzzle.station}</div>
-            <img src={labArt("tropiciel")} width="104" height="104" alt="" />
-            <dl>{puzzle.notes.map(note => <div key={note.id} data-focus={entry && note.id === puzzle.fault.id}>
+          {!entry ? <>
+            <p>Opisy są poprawne. Jeden kod jest błędny.</p>
+            <Codebook topics={puzzle.notes.map(note => note.id)} />
+          </> : <NotePaper puzzle={puzzle}>
+            <dl>{puzzle.notes.map(note => <div key={note.id} data-focus={note.id === puzzle.fault.id}>
               <dt>{note.label}</dt><dd>{note.value}</dd>
             </div>)}</dl>
-          </div>
+          </NotePaper>}
         </section>
         {entry ? <CaseResult puzzle={puzzle} entry={entry} last={index === caseCount - 1} dispatch={dispatch} />
           : <CaseBoard puzzle={puzzle} draft={draft} dispatch={dispatch} />}

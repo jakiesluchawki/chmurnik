@@ -108,7 +108,12 @@
 .machine .machine-input input[aria-invalid=true] + small { color: #761637; font-weight: 600; }
 .machine .machine-controls .lab-primary { margin-top: 6px; min-height: 48px; }
 .machine .machine-controls .lab-primary:disabled { background: #f8edda; color: #5c4855; }
-.machine .machine-controls .lab-text { margin-top: -10px; }
+.machine .machine-controls .lab-text { justify-self: center; margin-block: -6px; min-height: 44px; }
+.machine .machine-action { font-size: 1rem; text-align: center; font-weight: 500; }
+.machine .machine-controls small { color: #5d4434; }
+.machine .machine-rule .met-example { padding: 14px; gap: 8px; }
+.machine .machine-rule .met-equation { font-size: 1.1rem; }
+.machine-rule .met-example-heading img { width: min(16%, 60px); }
 .machine-rule, .machine-meaning { font-size: 1rem; }
 .machine-feedback .machine-meaning { display: grid; gap: 9px; }
 .machine-summary .met-log summary { flex-wrap: wrap; }

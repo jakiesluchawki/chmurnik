@@ -6,6 +6,7 @@ import { labArt } from "../art.js";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import { ceilingKey, ceilingPairs, ceilingScene, ceilingSetCount, ceilingUpdate, changes, checkCeiling, getCeiling, keepCeiling, pairsFor } from "./ceiling.js";
 import { references } from "./reports.js";
+import { ceilingMeaning } from "./examples.js";
 import { usePractice } from "./usePractice.js";
 import "./ceiling.css";
 
@@ -71,21 +72,21 @@ function Example({ book, dispatch }) {
           <p>{scene.low ? "Dolna warstwa zasłania więcej niż połowę nieba. To jej podstawa wyznacza pułap."
             : "Dolna warstwa zasłania najwyżej połowę nieba. Pułap wyznacza pełna górna warstwa."}</p>
         </div>
-        <p>Przełącz między 4/8 a 5/8. Pułap zmienia się o {scene.higher - scene.base} ft, choć obie podstawy zostają na swoich wysokościach.</p>
+        <p>Użyj przycisków − i +. Między 4/8 a 5/8 pułap zmienia się o {scene.higher - scene.base} ft, choć chmury nie zmieniają wysokości.</p>
         <div className="ceiling-key" role="group" aria-label="Kody zachmurzenia">
           {Object.entries({ FEW: "1–2/8", SCT: "3–4/8", BKN: "5–7/8", OVC: "8/8" }).map(([code, range]) =>
             <span key={code} aria-current={scene.cover === code ? "true" : undefined}><b>{code}</b> {range}</span>)}
         </div>
-        <p>Trzy cyfry po kodzie to setki stóp. W grupie <b>{scene.lower}</b> liczba 012 oznacza podstawę na 1200 ft.</p>
+        <p>Po literach jest wysokość spodu chmur. Dopisz dwa zera: w kodzie <b>{scene.lower}</b> liczba 012 oznacza 1200 stóp (ft).</p>
         <small>Pierwsza prognoza: „{forecasts[prediction]}”. {prediction === 0 ? "Trafnie." : "Po dodaniu piątej ósmej pułap się obniżył."}</small>
         <button className="lab-primary" onClick={() => dispatch("practice")}>
           {book.index === count ? "Zobacz wynik" : book.entries.length || book.draft.helped ? "Wróć do prób" :
             "Sprawdź się na innych meldunkach"} <ArrowRight />
         </button>
       </> : <>
-        <p>Na {scene.base} ft chmury zasłaniają pół nieba, na {scene.higher} ft całe.</p>
+        <p>Pułap wyznacza najniższa warstwa chmur, która zasłania ponad pół nieba.</p>
         {prediction === null ? <>
-          <h2>Co z pułapem, gdy na dole zamiast 4/8 będzie 5/8?</h2>
+          <h2>Co z pułapem, gdy na dole dodasz 1/8?</h2>
           <div className="ceiling-picks" role="group" aria-label="Przewidź zmianę pułapu">
             {forecasts.map((choice, i) => {
               const Icon = arrows[i];
@@ -97,7 +98,7 @@ function Example({ book, dispatch }) {
           <h2>Obserwuj znacznik „Pułap”.</h2>
           <button className="lab-primary" onClick={() => dispatch("add")}><Plus /> Dodaj 1/8</button>
         </>}
-        <small>1/8 to jedna z ośmiu równych części nieba. Wysokości podajemy w stopach (ft) nad lotniskiem.</small>
+        <small>Podziel niebo na osiem równych części. Na dole chmury zakrywają cztery z nich (4/8), a wyżej wszystkie. Wysokość podajemy w stopach (ft) nad lotniskiem.</small>
       </>}
     </section>
   </div>;
@@ -130,12 +131,13 @@ function Practice({ book, dispatch }) {
     <section className="met-task">
       <span className="lab-kicker">{replay ? "Powtórka" : "Próba"} {index + 1} z {count} · Zestaw {book.series + 1}/{ceilingSetCount}</span>
       <h1 tabIndex={-1}>Co z pułapem?</h1>
-      <p>Dwa szkoleniowe meldunki z tego samego lotniska. Porównaj warstwy chmur.</p>
+      <p>{ceilingMeaning}</p>
+      {!entry && <p className="met-step"><b>1</b>Wybierz w B kod warstwy, która wyznacza pułap.</p>}
       <div className="ceiling-ticket">
         <div><b>A</b> Wcześniej</div>
         <div className="met-tokens">{[task.a.lower, task.a.upper].map(code =>
           <span key={code} data-correct={entry && code === task.a.token}>{code}</span>)}</div>
-        <div><b>B</b> Teraz{!entry && " · wskaż warstwę, która wyznacza pułap"}</div>
+        <div><b>B</b> Teraz</div>
         {entry ? <div className="met-tokens">{[task.b.lower, task.b.upper].map(code =>
           <span key={code} data-correct={code === task.b.token} data-wrong={!result.evidence && code === entry.token}>{code}</span>)}</div>
           : <ReportChoices label="Warstwa wyznaczająca pułap w B" codes={[task.b.lower, task.b.upper]}
@@ -152,7 +154,7 @@ function Practice({ book, dispatch }) {
         {index + 1 === count ? "Zobacz wynik" : "Kolejna para"} <ArrowRight /></button>
       <button className="lab-text" onClick={() => dispatch("explore")}>Wróć do modelu</button>
     </section> : <section className="ceiling-notes">
-      <h2>Jak zmienił się pułap od A do B?</h2>
+      <h2 className="met-step"><b>2</b>Jak zmienił się pułap od A do B?</h2>
       <div className="ceiling-picks" role="radiogroup" aria-label="Zmiana pułapu">
         {changes.map((change, i) => {
           const Icon = arrows[i];

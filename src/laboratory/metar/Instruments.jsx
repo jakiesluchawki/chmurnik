@@ -96,7 +96,7 @@ function Runway({ index }) {
   </>;
 }
 
-export default function Instrument({ skill, value, onChange }) {
+export default function Instrument({ skill, value, onChange, options }) {
   const { values, circular, vertical } = scales[skill];
   const index = values.indexOf(value);
   const contact = useRef(null);
@@ -123,7 +123,7 @@ export default function Instrument({ skill, value, onChange }) {
     contact.current = null;
   };
   const display = readout(skill, value);
-  return <div className={"met-instrument met-" + skill}>
+  return <div className={"met-instrument met-" + skill + (options ? " met-easy" : "")}>
     <div className="met-face" style={{ aspectRatio: width + " / 200" }}>
       {landscape && <img alt="" src={labArt("lotnisko")} />}
       {skill === "visibility" && <div className="met-mist" style={{ opacity: index < 0 ? .22 : .84 * (1 - value / 10000) }} />}
@@ -142,7 +142,11 @@ export default function Instrument({ skill, value, onChange }) {
           }
         }} onChange={event => tick(Number(event.target.value))} />
     </div>
-    <div className="met-reading">
+    {options ? <div className="met-presets" role="group" aria-label={skillNames[skill]}>
+      {options.map(n => <button key={n} type="button" aria-pressed={value === n}
+        onClick={event => onChange(n, event.detail > 0)}>{readout(skill, n)}</button>)}
+      <output>{value === null ? "Wybierz" : display}</output>
+    </div> : <div className="met-reading">
       <label className="met-precise">
         <span>{skillNames[skill]}</span>
         <strong aria-live="polite" aria-atomic="true">{display}<CaretDown weight="bold" aria-hidden="true" /></strong>
@@ -159,6 +163,6 @@ export default function Instrument({ skill, value, onChange }) {
           {step < 0 ? <Minus weight="bold" /> : <Plus weight="bold" />}
         </button>)}
       </div>
-    </div>
+    </div>}
   </div>;
 }

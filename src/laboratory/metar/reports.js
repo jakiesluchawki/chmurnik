@@ -1,4 +1,5 @@
 import { decodeMetar } from "../../lib/metar-reader.js";
+import { ceilingMeaning, dewMeaning, examples, guideReports } from "./examples.js";
 
 export const skillNames = {
   direction: "Kierunek wiatru", sky: "Pułap", visibility: "Widzialność",
@@ -10,7 +11,20 @@ export const references = [
   ["Met Office · grupy METAR", "https://docs.mavis.metoffice.gov.uk/guidance/metar-decode/"],
   ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", wmoGuide],
   ["EASA · definicja pułapu, SERA art. 2 pkt 50", "https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-standardised-european?erules-id=ERULES-1963177438-9812"],
+  ["National Weather Service · punkt rosy", "https://www.weather.gov/crp/weather_education"],
+  ["NIST · przeliczanie stóp i węzłów na jednostki metryczne", "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9"],
 ];
+
+// Use familiar, approximate equivalents only after checking an answer.
+// The original METAR units remain the source of truth for scoring.
+export const speedInKmh = knots => Math.round(knots * 1.852) + " km/h";
+export const heightInMetres = feet => Math.round(feet * .3048 / 10) * 10 + " m";
+
+function bearing(from) {
+  if (from % 90 === 0) return "Wiatr wieje " + ["z północy", "ze wschodu", "z południa", "z zachodu"][from / 90 % 4] + ".";
+  const quadrant = ["północą a wschodem", "wschodem a południem", "południem a zachodem", "zachodem a północą"];
+  return "To kierunek między " + quadrant[Math.floor(from / 90)] + ".";
+}
 
 // Keep the weather internally consistent. Mix only independent training fields.
 // Report 0 belongs to the guide. It is never a scored solo report.
@@ -83,7 +97,7 @@ const sites = ["EPWA", "EPGD", "EPPO", "EPWR", "EPKK", "EPKT"];
 const pad = (n, width = 2) => String(n).padStart(width, "0");
 const clock = n => pad(Math.floor(n / 60)) + ":" + pad(n % 60);
 
-export function reportFor(number, deck = 1) {
+function generateReport(number, deck) {
   const sky = number && deck === 2 ? soloSkies[(number - 1) % skyCount] : skies[number % skies.length];
   const stamp = pad(1 + (number * 5 + 13) % 28) + pad((number * 7 + 11) % 24)
     + (number % 2 ? "00" : "30") + "Z";
@@ -92,70 +106,84 @@ export function reportFor(number, deck = 1) {
   const gust = speed + 10 + (number * 3 + 4) % 9;
   const wind = pad(direction, 3) + pad(speed) + "G" + gust + "KT";
   const qnh = "Q" + pad(992 + (number * 13 + 19) % pressureCount, 4);
-  const raw = ["METAR", sites[number % sites.length], stamp, wind, sky, qnh].join(" ");
+  return ["METAR", sites[number % sites.length], stamp, wind, sky, qnh].join(" ");
+}
+
+export function reportFor(number, deck = 1, lesson = 0) {
+  const practice = number === 0 && deck === 2 ? guideReports[lesson] : null;
+  const raw = practice?.raw ?? generateReport(number, deck);
   const decoded = decodeMetar(raw);
   const { visibility, clouds, temperature, dewpoint, pressure } = decoded;
   const [hours, minutes] = decoded.time.slice(0, 5).split(":").map(Number);
   const ceiling = clouds.find(c => c.height === decoded.ceiling.height);
   const groups = decoded.groups.map(group => group.code);
-  const peak = number % 3 !== 2;
-  const dew = number % 2 === 0;
+  const [, stamp, wind] = groups;
+  const qnh = groups.at(-1);
+  const peak = practice ? practice.speed !== "mean" : number % 3 !== 2;
+  // The new guide opens with air temperature. Old guide cards asked for
+  // dew point, so they must still be scored against the other number.
+  const dew = practice ? practice.temperature === "dew" : number % 2 === 0;
   const question = {
     direction: {
-      prompt: "Skąd wieje wiatr?", cue: "Dotknij tarczy po stronie, z której wieje.",
+      prompt: "Skąd wieje wiatr?", cue: "Wybierz kierunek, z którego wieje. Na tarczy N to północ, E wschód, S południe, W zachód.",
       token: wind, value: decoded.wind.from === 0 ? 360 : decoded.wind.from,
-      hint: "Trzy pierwsze cyfry przed prędkością to kierunek, z którego wieje. W 07008KT jest to 070°, nie 250°.",
-      why: "Początek " + wind.slice(0, 3) + " wskazuje, skąd napływa powietrze. Kierunek mierzymy od północy geograficznej, zgodnie z ruchem wskazówek zegara.",
+      hint: examples.direction.how,
+      why: "Pierwsze trzy cyfry (" + wind.slice(0, 3) + ") mówią, skąd wieje. " + bearing(decoded.wind.from)
+        + " Kierunek liczymy od północy zgodnie z ruchem wskazówek zegara.",
     },
     sky: {
-      prompt: "Jak wysoko jest pułap?", cue: "Ustaw podstawę chmury na skali.",
+      prompt: "Jak wysoko jest pułap chmur?", cue: ceilingMeaning,
       token: ceiling.code, value: ceiling.height,
-      hint: "Szukaj najniższej warstwy BKN lub OVC. W SCT008 BKN019 decyduje BKN019: 19 setek stóp, czyli 1900 ft.",
+      hint: examples.sky.how,
       why: ceiling.cover + " zasłania " + (ceiling.cover === "BKN" ? "5 do 7 ósmych nieba" : "całe niebo")
         + ". " + ceiling.code.slice(3) + " × 100 = " + ceiling.height
-        + " ft nad lotniskiem. " + (clouds.length === 1 ? "To jedyna zgłoszona warstwa."
+        + " ft, czyli około " + heightInMetres(ceiling.height) + " nad lotniskiem. " + (clouds.length === 1 ? "To jedyna zgłoszona warstwa."
           : ceiling === clouds[0] ? "Wyższa warstwa nie zmienia pułapu."
           : ceiling === clouds[2] ? "Niższe warstwy FEW i SCT nie pokrywają więcej niż połowy nieba."
           : clouds[0].cover + " to " + (clouds[0].cover === "FEW" ? "1–2/8" : "3–4/8")
             + " nieba. To za mało, żeby ta warstwa wyznaczała pułap."),
     },
     visibility: {
-      prompt: "Jaka jest widzialność?", cue: "Zaznacz widzialność przeważającą.",
+      prompt: "Jak daleko widać?", cue: "Podaj widzialność w kilometrach. Chodzi o ogólną widzialność na lotnisku, nie tylko o widok wzdłuż pasa.",
       token: visibility.qualifier === "at-least" ? "9999" : pad(visibility.meters, 4),
       value: visibility.meters,
-      hint: "Cztery cyfry po wietrze to zwykle metry. 4500 to 4,5 km. Wyjątkiem jest 9999: co najmniej 10 km.",
+      hint: examples.visibility.how,
       why: visibility.qualifier === "at-least"
-        ? "9999 to próg, nie dokładny pomiar 9999 m. Wiemy tylko, że widzialność przeważająca wynosi co najmniej 10 km."
-        : "Po wietrze podano " + visibility.meters + " m. Dzielisz liczbę metrów przez 1000 i otrzymujesz "
-          + km(visibility.meters) + " widzialności przeważającej. Nie jest to zasięg widzenia wzdłuż drogi startowej.",
+        ? "9999 znaczy, że widać na co najmniej 10 km. Nie wiemy, czy to 10 km, 12 km czy jeszcze dalej."
+        : "1000 metrów to 1 kilometr. Tutaj mamy " + visibility.meters + " m, czyli "
+          + km(visibility.meters) + ". To widzialność na lotnisku, nie tylko wzdłuż pasa.",
     },
     time: {
-      prompt: "Kiedy to było?", cue: "Wskaż godzinę obserwacji w UTC.",
+      prompt: "O której sprawdzono pogodę?", cue: "Ustaw godzinę z raportu. UTC to wspólny czas dla całego świata. Nie przeliczaj go na czas w Polsce.",
       token: stamp, value: hours * 60 + minutes,
-      hint: "W 062130Z liczba 06 to dzień miesiąca, a 2130 oznacza godzinę 21:30. Z to czas UTC.",
+      hint: examples.time.how,
       why: stamp.slice(0, 2) + " oznacza dzień miesiąca. Kolejne cyfry, " + stamp.slice(2, 6)
         + ", to " + decoded.time + ". Litera Z oznacza czas UTC. Nie przeliczamy go na czas lokalny.",
     },
     speed: {
-      prompt: peak ? "Ile wyniósł poryw?" : "Jaka była średnia prędkość wiatru?", cue: "Ustaw prędkość wiatru w węzłach.",
+      topic: peak ? "gust" : "mean",
+      prompt: peak ? "Jak szybko wiało w porywie?" : "Jak szybko wiało średnio?",
+      cue: "Poryw to chwilowe przyspieszenie wiatru. Prędkość podajemy w węzłach (kt), nie w kilometrach na godzinę.",
       token: wind, value: peak ? decoded.wind.gust : decoded.wind.speed,
-      hint: "W 13010G21KT średnia prędkość wiatru to 10 węzłów, a poryw to 21 węzłów. G oddziela te dwie liczby.",
-      why: "Przed G, po kierunku, jest średnia prędkość (" + decoded.wind.speed + " kt). Po G odczytasz poryw ("
-        + decoded.wind.gust + " kt). KT oznacza węzły.",
+      hint: (peak ? examples.gust : examples.mean).how,
+      why: "Przed G jest średnia prędkość (" + decoded.wind.speed + " kt), a po G prędkość w porywie ("
+        + decoded.wind.gust + " kt). " + (peak ? "W porywie" : "Średnio") + " wiatr osiągał około "
+        + speedInKmh(peak ? decoded.wind.gust : decoded.wind.speed) + ".",
     },
     temperature: {
-      prompt: dew ? "Jaki był punkt rosy?" : "Ile stopni miało powietrze?", cue: "Ustaw temperaturę na termometrze.",
+      topic: dew ? "dew" : "air",
+      prompt: dew ? "Ile stopni miał punkt rosy?" : "Ile stopni jest na lotnisku?",
+      cue: dew ? dewMeaning : "Szukasz temperatury powietrza w stopniach Celsjusza (°C).",
       token: groups.find(token => token.includes("/")), value: dew ? dewpoint : temperature,
-      hint: "W 01/M06 przed ukośnikiem jest temperatura powietrza (1°C), po nim punkt rosy (−6°C). M znaczy minus.",
-      why: "Przed ukośnikiem odczytujesz temperaturę powietrza (" + degrees(temperature)
-        + "), a po nim punkt rosy (" + degrees(dewpoint) + "). Literę M czytamy jako minus.",
+      hint: (dew ? examples.dew : examples.air).how,
+      why: (dewpoint < 0 ? "M oznacza minus. " : "") + "Przed ukośnikiem jest temperatura powietrza ("
+        + degrees(temperature) + "), a po nim punkt rosy (" + degrees(dewpoint) + "). " + dewMeaning,
     },
     pressure: {
-      prompt: "Jakie jest QNH?", cue: "Odczytaj nastawę ciśnienia do wysokościomierza w hektopaskalach.",
+      prompt: "Jakie ciśnienie podaje raport?", cue: "Szukasz ciśnienia do ustawienia wysokościomierza (QNH). Jednostką jest hektopaskal (hPa).",
       token: qnh, value: pressure.hpa,
-      hint: "Q zapowiada wartość QNH w hPa. Odczytaj cztery cyfry za literą. Przykład: Q0995 to 995 hPa.",
-      why: "Po Q są cztery cyfry. " + qnh + " oznacza nastawę wysokościomierza " + pressure.hpa
-        + " hPa. To nie jest pomiar ciśnienia na wysokości płyty lotniska.",
+      hint: examples.pressure.how,
+      why: "Po Q czytamy " + pressure.hpa + " hPa. To QNH, czyli ciśnienie do ustawienia wysokościomierza w samolocie.",
     },
   };
   return { number, raw, station: decoded.station, groups, question, decoded };
@@ -183,6 +211,21 @@ export function contrast({ skill, question, value, token }, report) {
   const { groups, wind, temperature, dewpoint, clouds } = report.decoded;
   const goal = question.value;
   const wrong = value !== goal;
+  // When both parts are wrong, explain the selected code first. Calling
+  // 9°C "the dew point" without context can imply Q1011 encodes it.
+  if (token !== question.token) {
+    const selected = groups.find(group => group.code === token);
+    if (selected) {
+      if (skill === "sky" && selected.label === "Niebo") {
+        return clouds.find(c => c.code === token)?.height < goal
+          ? token + " jest niżej, ale zasłania za mało nieba. Szukaj pierwszej warstwy BKN lub OVC."
+          : token + " jest wyżej. Pułap wyznacza już niższa warstwa " + question.token + ".";
+      }
+      if (selected.label === "Stacja") return "Stacja " + token + " to miejsce obserwacji.";
+      const meaning = { Niebo: "chmury", Zjawiska: "zjawisko pogodowe", "Temperatura / punkt rosy": "temperaturę i punkt rosy" };
+      return "Kod " + token + " opisuje " + (meaning[selected.label] || selected.label.toLocaleLowerCase("pl")) + ".";
+    }
+  }
   if (skill === "direction" && Math.abs(goal - value) === 180) {
     return "To przeciwna strona tarczy. Twój odczyt pokazuje, dokąd wieje wiatr, a nie skąd.";
   }
@@ -196,17 +239,14 @@ export function contrast({ skill, question, value, token }, report) {
   if (skill === "visibility" && value === 9999 && goal === 10000) {
     return "Na skali wybierz próg ≥ 10 km, nie punkt 9999 m.";
   }
-  if (skill === "sky" && clouds.some(c => c.height < goal && (c.code === token || c.height === value))) {
-    return "Niższa warstwa to " + clouds[0].code + ". Sama wysokość podstawy nie wystarczy do wyznaczenia pułapu.";
+  if (skill === "sky") {
+    const lower = clouds.find(c => c.height < goal && c.height === value);
+    if (lower) return lower.code + " jest niżej, ale zasłania za mało nieba. Szukaj pierwszej warstwy BKN lub OVC.";
   }
   if (skill === "temperature" && wrong) {
     if (value === -goal && goal < 0) return "Liczba się zgadza, ale brakuje znaku minus. Spójrz na literę M.";
-    if (value === temperature) return "To temperatura powietrza. Odczytaj punkt rosy z drugiej części grupy.";
-    if (value === dewpoint) return "To punkt rosy. Odczytaj temperaturę powietrza z pierwszej części grupy.";
-  }
-  if (token !== question.token) {
-    const selected = groups.find(group => group.code === token);
-    if (selected) return "Wybrana grupa " + selected.code + " należy do sekcji „" + selected.label + "”.";
+    if (value === temperature) return degrees(value) + " to temperatura powietrza. Punkt rosy jest za ukośnikiem.";
+    if (value === dewpoint) return degrees(value) + " to punkt rosy. Temperatura powietrza jest przed ukośnikiem.";
   }
   return null;
 }

@@ -40,7 +40,7 @@ function describe(skill, task, { wind, temperature, dewpoint }) {
     case "visibility": return ["Widzialność", reading];
     case "sky": return ["Pułap nad lotniskiem", reading];
     case "temperature": return ["Powietrze i punkt rosy", readout(skill, temperature) + " · " + readout(skill, dewpoint)];
-    case "pressure": return ["QNH", reading];
+    case "pressure": return ["Ciśnienie", reading];
   }
 }
 

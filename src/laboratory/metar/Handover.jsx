@@ -2,17 +2,18 @@ import { useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import { readout } from "./reports.js";
+import Codebook from "./Codebook.jsx";
 import { completePair, handoverFor, handoverScore, signals } from "./handover.js";
 import "./handover.css";
 
 export function HandoverLink({ run, dispatch }) {
   if (run.correction) return null;
   const { handover: pair } = run;
-  const points = pair?.submitted ? handoverScore(pair, handoverFor(run.number, run.deck).answer) : null;
+  const points = pair?.submitted ? handoverScore(pair, handoverFor(run.number, run.deck, run.lesson).answer) : null;
   return <button className="hand-start" onClick={() => dispatch("compare")}>
     <img alt="" src={labArt("pulap")} />
     <span><small>Dogrywka{points !== null && " · " + points + "/2"}</small>
-      {pair?.submitted ? "Zobacz zmianę na lotnisku" : pair ? "Dokończ porównanie" : "Porównaj dwa meldunki"}</span>
+      {pair?.submitted ? "Zobacz zmianę na lotnisku" : pair ? "Dokończ porównanie" : "Co się zmieniło po pół godzinie?"}</span>
     <ArrowRight weight="bold" />
   </button>;
 }
@@ -34,7 +35,7 @@ function Reports({ frames, submitted }) {
 function SignalQuestion({ field, pair, dispatch }) {
   const { name, choices } = signals[field];
   return <fieldset className="hand-field">
-    <legend>{name}</legend>
+    <legend>{name} <span>· {field === "visibility" ? "jak daleko widać" : "jak wysoko zaczyna się warstwa zasłaniająca ponad pół nieba"}</span></legend>
     {choices.map((text, index) => <button key={text} aria-pressed={pair[field] === index}
       onClick={() => dispatch("signal", { field, index })}>{text}</button>)}
   </fieldset>;
@@ -90,7 +91,7 @@ function Explanation({ task, pair, field }) {
 }
 
 export default function Handover({ run, dispatch, children }) {
-  const task = handoverFor(run.number, run.deck);
+  const task = handoverFor(run.number, run.deck, run.lesson);
   const pair = run.handover;
   const result = handoverScore(pair, task.answer);
   return <section className="hand-round">
@@ -98,9 +99,9 @@ export default function Handover({ run, dispatch, children }) {
       <span className="lab-kicker">Dogrywka · {task.station} · 30 minut odstępu</span>
       <h1 tabIndex={-1}>{pair.submitted ? "Porównanie: " + result + "/2" : "Co się zmieniło?"}</h1>
       <p>{pair.submitted ? "Wynik dogrywki nie zmienia wyniku dyżuru." :
-        "Porównaj B z wcześniejszym A. To fragmenty szkoleniowych depesz METAR z jednego lotniska."}</p>
+        "A to pierwsza obserwacja pogody. B to to samo lotnisko pół godziny później. Porównaj widzialność i pułap."}</p>
       <Reports frames={task.frames} submitted={pair.submitted} />
-      {pair.submitted && <Replay frames={task.frames} />}
+      {pair.submitted ? <Replay frames={task.frames} /> : <Codebook topics={["visibility", "sky"]} />}
     </div>
     {pair.submitted ? <div className="hand-verdict">
       {Object.keys(signals).map(field => <Explanation key={field} field={field} pair={pair} task={task} />)}
@@ -109,7 +110,8 @@ export default function Handover({ run, dispatch, children }) {
     </div> : <div className="hand-play">
       {Object.keys(signals).map(field => <SignalQuestion key={field} field={field} pair={pair} dispatch={dispatch} />)}
       <button className="lab-primary" disabled={!completePair(pair)} onClick={() => dispatch("seal")}>
-        Sprawdź obie odpowiedzi <ArrowRight />
+        {completePair(pair) ? <>Sprawdź obie odpowiedzi <ArrowRight /></>
+          : pair.visibility === null ? "Wybierz zmianę widzialności" : "Wybierz zmianę pułapu"}
       </button>
       <small>To dodatkowe zadanie. Wynik dyżuru zostaje bez zmian.</small>
     </div>}

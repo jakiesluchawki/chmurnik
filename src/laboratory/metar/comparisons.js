@@ -1,19 +1,35 @@
 import { shuffle } from "../../lib/recognition.js";
 import { decodeMetar } from "../../lib/metar-reader.js";
 import { pressureCount, readout, reportFor, reportPeriod, skills, skyCount } from "./reports.js";
+import { ceilingMeaning, dewMeaning } from "./examples.js";
 import { seeded } from "./seeded.js";
 
 export const choices = { a: "A", b: "B", equal: "Remis", unknown: "Nie wiadomo" };
 
 // Each question compares one quantity. The numeric value determines the
 // verdict; neither the chip order nor the formatted text is used for scoring.
-const winds = ["północy", "wschodu", "południa", "zachodu"];
+const winds = ["z północy", "ze wschodu", "z południa", "z zachodu"];
 const pad = n => String(n).padStart(2, "0");
 const timeCode = n => pad(Math.floor(n / 1440)) + pad(Math.floor(n / 60) % 24) + pad(n % 60) + "Z";
+const codesToFind = {
+  direction: "kierunkiem wiatru", speed: "prędkością wiatru", time: "godziną",
+  temperature: "temperaturą", pressure: "ciśnieniem", sky: "pułapem chmur", visibility: "widzialnością",
+};
+const cues = {
+  time: "Oba raporty są z tego samego miesiąca. Używają tego samego czasu (UTC).",
+  speed: "Poryw to chwilowe przyspieszenie wiatru. Prędkość podajemy w węzłach (kt).",
+  dew: dewMeaning, spread: dewMeaning,
+  pressure: "QNH to ciśnienie do ustawienia wysokościomierza. Podajemy je w hektopaskalach (hPa).",
+  sky: ceilingMeaning + " Wysokość podajemy w stopach (ft).",
+};
 const variants = {
   direction: winds.map((pole, i) => ({
-    question: "Gdzie kierunek wiatru jest bliższy " + pole + "?",
-    rule: "Wiatr wieje z podanego kierunku. Porównaj krótsze łuki na tarczy względem " + (i * 90 || 360) + "°. VRB nie daje jednego kierunku.",
+    question: "Gdzie wiatr wieje bardziej " + pole + "?",
+    cue: ["Północ to 360° lub 0°.", "Wschód to 90°.", "Południe to 180°.", "Zachód to 270°."][i]
+      + " Szukasz mniejszej różnicy na tarczy.",
+    rule: "W kodzie z KT pierwsze trzy cyfry mówią, skąd wieje. Do " + (i * 90 || 360)
+      + "° licz krótszą drogą po tarczy. VRB oznacza zmienny kierunek.",
+    example: "Od 70° do " + (i * 90 || 360) + "° jest " + Math.min(Math.abs(70 - i * 90), 360 - Math.abs(70 - i * 90)) + "°.",
     lower: true,
     read: ({ wind }) => {
       if (wind.variable) return [null, "zmienny kierunek"];
@@ -23,58 +39,65 @@ const variants = {
     },
   })),
   time: [{
-    question: "Która obserwacja była później?",
-    rule: "W tym samym miesiącu najpierw porównaj dzień, potem godzinę i minuty w UTC.",
+    question: "Gdzie później sprawdzono pogodę?",
+    rule: "W kodzie zakończonym literą Z pierwsze dwie cyfry to dzień miesiąca. Jeśli dzień jest ten sam, porównaj godzinę i minuty.",
     read: ({ day, time }) => [+day * 1440 + +time.slice(0, 2) * 60 + +time.slice(3, 5), day + ". dzień, " + time],
   }],
   speed: [
-    { question: "Gdzie średnia prędkość wiatru była większa?",
-      rule: "Szukaj prędkości między kierunkiem wiatru a literą G. Nie porównuj porywów.",
+    { topic: "mean", question: "Gdzie średnio wiało mocniej?",
+      rule: "W kodzie z KT porównaj dwie cyfry tuż przed G. To średnia prędkość wiatru.",
       read: ({ wind }) => [wind.speed, "średnia " + wind.speed + " kt"] },
-    { question: "Gdzie odnotowano silniejszy poryw?",
-      rule: "Prędkość porywu to liczba po G, a nie średnia prędkość przed G.",
+    { topic: "gust", question: "Gdzie poryw wiatru był silniejszy?",
+      rule: "Porównaj liczby po G. To prędkość w porywie. Liczba tuż przed G to średnia.",
       read: ({ wind }) => [wind.gust, "poryw " + wind.gust + " kt"] },
-    { question: "Gdzie poryw bardziej przewyższał średnią?",
-      rule: "W każdej grupie wiatru odejmij średnią prędkość od prędkości porywu. Porównaj różnice.",
+    { topic: "rise", question: "Gdzie wiatr bardziej przyspieszał w porywach?",
+      rule: "Od prędkości w porywie (po G) odejmij średnią (dwie cyfry tuż przed G). Porównaj różnice.",
       read: ({ wind: w }) => [w.gust - w.speed, w.gust + " − " + w.speed + " = " + (w.gust - w.speed) + " kt"] },
   ],
   temperature: [
-    { question: "Gdzie było cieplej?",
+    { topic: "air", question: "Gdzie było cieplej?",
       rule: "Temperatura powietrza jest przed ukośnikiem. M przed liczbą oznacza minus.",
       read: r => [r.temperature, readout("temperature", r.temperature)] },
-    { question: "Gdzie punkt rosy był niższy?", lower: true,
-      rule: "Po ukośniku jest punkt rosy. Gdy porównujesz dwie ujemne temperatury, niższa jest ta dalej od zera.",
+    { topic: "dew", question: "Gdzie punkt rosy był niższy?", lower: true,
+      rule: "Porównaj liczby za ukośnikiem. M oznacza minus.",
+      example: "Jeśli obie liczby są ujemne, pamiętaj: −5°C to mniej niż −2°C.",
       read: r => [r.dewpoint, readout("temperature", r.dewpoint)] },
-    { question: "Gdzie temperatura była bliżej punktu rosy?", lower: true,
-      rule: "Od temperatury powietrza odejmij punkt rosy. Przy M po ukośniku odejmujesz liczbę ujemną.",
-      read: r => [r.temperature - r.dewpoint, "różnica " + (r.temperature - r.dewpoint) + "°C"] },
+    { topic: "spread", question: "Gdzie temperatura była bliżej punktu rosy?", lower: true,
+      rule: "Od liczby przed ukośnikiem odejmij tę po nim. M oznacza minus. Wybierz mniejszą różnicę.",
+      read: ({ temperature, dewpoint }) => {
+        const gap = temperature - dewpoint;
+        const right = dewpoint < 0 ? "(−" + Math.abs(dewpoint) + ")" : dewpoint;
+        return [gap, String(temperature).replace("-", "−") + " − " + right + " = " + gap + "°C"];
+      } },
   ],
   pressure: [...[true, false].map(lower => ({
-    lower, question: "Który meldunek podaje " + (lower ? "niższe" : "wyższe") + " QNH?",
+    lower, question: "Gdzie ciśnienie było " + (lower ? "niższe" : "wyższe") + "?",
     rule: "Porównaj cztery cyfry po Q. Zero z przodu tylko uzupełnia zapis do czterech cyfr.",
     read: r => [r.pressure.hpa, readout("pressure", r.pressure.hpa)],
   })), {
-    lower: true, question: "Gdzie QNH było bliżej 1000 hPa?",
-    rule: "Oblicz odległość każdej wartości od 1000 hPa. Różnice po obu stronach mogą być takie same.",
+    lower: true, question: "Gdzie ciśnienie było bliżej 1000 hPa?",
+    rule: "Odczytaj liczbę po Q. Sprawdź, o ile różni się od 1000. Szukasz mniejszej różnicy.",
+    example: "Dla 988 hPa różnica to 12 hPa.",
     read: r => distance("pressure", r.pressure.hpa, 1000),
   }],
   sky: [...[true, false].map(lower => ({
-    lower, question: "Gdzie pułap był " + (lower ? "niższy" : "wyższy") + "?",
-    rule: "W obu meldunkach znajdź najniższą grupę BKN lub OVC. Porównaj ich wysokości w setkach stóp.",
+    lower, question: "Gdzie pułap chmur był " + (lower ? "niższy" : "wyższy") + "?",
+    rule: "Szukaj najniższej warstwy BKN lub OVC. Pomiń FEW i SCT. Dopisz dwa zera do liczby, żeby dostać wysokość w stopach.",
     read: r => [r.ceiling.height, readout("sky", r.ceiling.height)],
   })), {
-    lower: true, question: "Gdzie pułap był bliżej 2000 ft nad lotniskiem?",
-    rule: "Znajdź najniższą grupę BKN lub OVC, pomnóż jej liczbę przez 100 i sprawdź, o ile stóp wynik różni się od 2000 ft.",
+    lower: true, question: "Gdzie pułap chmur był bliżej 2000 stóp?",
+    rule: "Weź najniższą warstwę BKN lub OVC i pomnóż liczbę przez 100. Szukasz mniejszej różnicy względem 2000 stóp.",
+    example: "Od 4700 do 2000 stóp jest 2700 stóp różnicy.",
     read: r => distance("sky", r.ceiling.height, 2000),
   }],
   visibility: [...[true, false].map(lower => ({
-    lower, question: "Gdzie widzialność przeważająca była " + (lower ? "mniejsza" : "większa") + "?",
-    rule: "Porównaj widzialność w metrach. 9999 oznacza co najmniej 10 km. Dwóch takich progów nie da się uporządkować.",
+    lower, question: lower ? "Gdzie było widać na mniejszą odległość?" : "Gdzie było widać dalej?",
+    rule: "Cztery cyfry bez liter to metry. 1000 m to 1 km. Wyjątek: 9999 znaczy co najmniej 10 km, bez dokładnej odległości.",
     read: r => [r.visibility.meters, readout("visibility", r.visibility.meters)],
   })), ...[3, 5, 8].map(km => ({
-    lower: true, question: "Gdzie widzialność przeważająca była bliżej " + km + " km?",
-    rule: "Porównaj odległości od " + km + " km. Przy 9999 różnica wynosi co najmniej " + (10 - km)
-      + " km. Jeśli druga różnica nie jest mniejsza, nie da się rozstrzygnąć.",
+    lower: true, question: "Gdzie widzialność była bliższa " + km + " km?",
+    rule: "Cztery cyfry bez liter to metry. Sprawdź, ile brakuje do " + km
+      + " km lub o ile więcej widać. 9999 oznacza co najmniej 10 km, więc różnica wynosi co najmniej " + (10 - km) + " km.",
     read: r => distance("visibility", r.visibility.meters, km * 1000),
   }))],
 };
@@ -144,7 +167,7 @@ export function comparisonFor(dayNumber, series, skill) {
   const sequence = dayNumber + series * 65537;
   const random = seeded(sequence * 17 + skills.indexOf(skill));
   const variant = (dayNumber + series) % variants[skill].length;
-  const { question, rule, lower } = variants[skill][variant];
+  const { question, rule, example, lower, topic = skill, cue = cues[topic] || cues[skill] } = variants[skill][variant];
   const report = () => reportFor(1 + Math.floor(random() * reportPeriod), 2);
   const reports = ["visibility", "sky", "pressure", "temperature"].includes(skill)
     ? evidencePair(skill, sequence, variant, random) : [report(), report()];
@@ -172,7 +195,17 @@ export function comparisonFor(dayNumber, series, skill) {
   const unknown = a.value === null || b.value === null ||
     (a.lowerBound && b.value >= a.value) || (b.lowerBound && a.value >= b.value);
   const answer = unknown ? "unknown" : a.value === b.value ? "equal" : (lower ? a.value < b.value : a.value > b.value) ? "a" : "b";
-  return { skill, variant, question, rule, a, b, answer };
+  const find = "Wybierz kod z " + codesToFind[skill] + " w A i w B.";
+  return { skill, variant, question, rule, example, a, b, answer, topic, cue, find };
+}
+
+export function comparisonReason({ answer, skill, a, b, variant }) {
+  if (answer === "equal") return skill === "direction" || variant >= 2
+    ? "W obu raportach różnica jest taka sama." : "Porównywane wartości są takie same.";
+  if (answer !== "unknown") return "";
+  if (skill === "direction") return "VRB nie wskazuje jednego kierunku, więc nie da się porównać obu kierunków.";
+  if (a.lowerBound && b.lowerBound) return "Dwa kody 9999 nie oznaczają remisu. W jednej z obserwacji mogło być widać dalej.";
+  return variant >= 2 ? "Przy 9999 znamy tylko dolną granicę różnicy. Odległość od celu może być taka jak w drugim raporcie albo większa." : "";
 }
 
 export function compareResult(task, entry) {

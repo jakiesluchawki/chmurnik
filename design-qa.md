@@ -1,5 +1,56 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-08: Reading a METAR without pilot training, Pages only
+
+The previous guide opened with wind direction, eight groups and a dial.
+The new first screen asks “Ile stopni jest na lotnisku?”. A worked example
+uses different numbers. Choose one of two codes, then read the temperature
+on the instrument or tap one of three values. The test waits for both
+choices and an explicit check. Beginning and experienced players keep the
+same pink paper, olive headlines, violet actions and tactile instruments
+as in the approved mobile design. The airfield scene illustrates the
+exercise; it is not evidence about the weather.
+
+- Open `#/laboratorium/metar/na-probe` directly for an unsaved attempt.
+  Reloading starts from temperature. Played a full trial and entered the
+  next report while a normal guide had a pending choice. The saved station
+  record was unchanged. For saved play use `#/laboratorium/metar` and
+  “Zacznij od zera”. Restarting a saved guide is a separate, explicit action.
+- Four training reports, seven questions each. Checked the first report
+  with independent expected readings, then negative temperature, dew point,
+  leading zeros, average wind vs gust, a visibility lower bound, midnight
+  and multiple cloud layers. Order and grading of old saves are preserved.
+  A wrong code and reading lead to separate corrections; reopening the
+  first missed explanation from the summary cannot replace the first grade.
+- Ran `npm run check:study -- --engine chromium --beginner` and WebKit
+  at 320, 390, 640, 641, 768 and 1440 px, with touch or mouse, normal
+  and reduced motion and text enlargement up to 200%. The beginner pass
+  included 126 local axe scans per engine without reported violations.
+  Short screens can scroll vertically. Also ran the lab journey on both
+  engines, including keyboard, instrument input and interrupted practice.
+- Checked all 22 daily question variants, the six reverse-encoding steps,
+  the codebook, paired detective notes, ceiling comparisons and handovers.
+  Played 90 stamp claims at 320 and 390 px with enlarged text. Checked
+  that help never reproduces the exact target code over the full solo and
+  machine cycles and a separate 365-day sample of daily comparisons.
+  METAR, ceiling, dew point and conversion references are in the source
+  drawer. These examples are for practice, not operational observations.
+- Ran the unit suite (1,079 passed, none failed; the packaged iOS audit
+  skipped because no package is present), nine lesson contracts, 156
+  chapter/viewport checks, chapter returns, rotation, and the standard
+  and Pages field UI journeys. The standard build excludes the new games.
+  No voice feature or changes to native on-device recognition, photo
+  consent, Apple distribution or the separate comparison domain.
+- Offline upgrade: `scripts/check-offline-upgrade.mjs` with `--legacy-guide`
+  from d110df4b5cbd and `--legacy-metar` from baf6b3863b30. Each passed
+  16 checks and retained 30/30 atlas photos in Chromium offline mode
+  and in WebKit with only the local test server disconnected.
+
+Still to evaluate with a first-time reader: open the trial without naming
+the correct code. Can they identify the first action, explain which number
+they used, and apply the rule to a different temperature below zero?
+Automated checks do not establish comprehension or real-device usability.
+
 ## 2026-12-08: More decisions at Stacja METAR, Pages only
 
 The comparison site remains a separate release. No change to native

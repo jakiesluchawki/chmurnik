@@ -8,6 +8,7 @@ import {
 } from "./stamps.js";
 import { usePractice } from "./usePractice.js";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
+import Codebook from "./Codebook.jsx";
 import "./stamps.css";
 
 const stationHref = "#/laboratorium/metar";
@@ -25,16 +26,18 @@ function StampNote({ task, mark, locked }) {
       </div>
       <p>{task.claim}</p>
     </div>
+    {!locked && <Codebook />}
   </section>;
 }
 
 function StampBoard({ task, draft, dispatch }) {
   const name = useId();
   return <section className="met-board stamp-board" aria-label="Twoja odpowiedź">
-    <p className="stamp-caption"><span className="lab-kicker">METAR szkoleniowy</span> Wskaż fragment.</p>
+    <p className="met-step"><b>1</b>Zaznacz kod na ten sam temat co notatka.</p>
     <ReportChoices label="Fragment depeszy" codes={task.groups} selected={draft.token}
       onChange={code => dispatch("mark", code)} />
-    <p>Czy depesza potwierdza notatkę?</p>
+    <p className="met-step"><b>2</b>Czy raport potwierdza notatkę?</p>
+    <small>„Nie” oznacza, że raport mówi coś innego. „Nie wiadomo” wybierz, gdy brakuje danych.</small>
     <div className="stamp-options" role="radiogroup" aria-label="Pieczątka">
       {labels.map(([mark, label]) => {
         const Icon = icons[mark];
@@ -43,18 +46,17 @@ function StampBoard({ task, draft, dispatch }) {
       })}
     </div>
     <button className="lab-primary" disabled={!draft.token || !draft.mark} onClick={() => dispatch("commit")}>
-      {draft.token && draft.mark ? <>Sprawdź parę <ArrowRight /></>
-        : draft.mark ? "Wskaż fragment" : draft.token ? "Wybierz pieczątkę" : "Wskaż fragment i wybierz pieczątkę"}
+      {draft.token && draft.mark ? <>Sprawdź odpowiedź <ArrowRight /></>
+        : draft.mark ? "Zaznacz kod" : draft.token ? "Wybierz pieczątkę" : "Zaznacz kod i wybierz pieczątkę"}
     </button>
-    <small>Wybierz „Nie”, gdy meldunek przeczy notatce. „Nie wiadomo” oznacza, że nie da się tego ustalić.</small>
   </section>;
 }
 
 function StampResult({ task, entry, last, dispatch }) {
   const { right, verdict, evidence } = checkStamp(task, entry);
   return <section className="met-result" data-ok={right}>
-    <h2 tabIndex={-1}>{right ? "Pieczątka i fragment pasują" : verdict ? "Dobra pieczątka, inny fragment" :
-      evidence ? "Dobry fragment, inna pieczątka" : "Sprawdź oba wybory"}</h2>
+    <h2 tabIndex={-1}>{right ? "Pieczątka i kod pasują" : verdict ? "Dobra pieczątka, inny kod" :
+      evidence ? "Dobry kod, inna pieczątka" : "Sprawdź oba wybory"}</h2>
     <div className="met-solution"><strong>{task.token}</strong><ArrowRight /><strong>{verdicts[task.mark]}</strong></div>
     <p>{task.why}</p>
     <small>Twój wybór: {entry.token} · {verdicts[entry.mark]}</small>

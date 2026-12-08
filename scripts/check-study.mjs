@@ -12,7 +12,7 @@ import { learningModules, placementQuestions } from "../src/data/learning.js";
 import { lessons } from "../src/data/lessons.js";
 import { chapterExperiment } from "../src/laboratory/catalog.js";
 import { heightCases } from "../src/laboratory/height-practice.js";
-import { dailyPractice, machinePractice, packPractice } from "./study-metar.mjs";
+import { beginnerPractice, dailyPractice, machinePractice, packPractice } from "./study-metar.mjs";
 
 const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
@@ -20,7 +20,7 @@ const { values } = parseArgs({ options: {
   ceiling: { type: "boolean" }, placement: { type: "boolean" }, observer: { type: "boolean" },
   tour: { type: "boolean" }, rotate: { type: "boolean" }, returns: { type: "boolean" },
   chapters: { type: "boolean" }, practice: { type: "boolean" }, axe: { type: "string" },
-  daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" },
+  daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" }, beginner: { type: "boolean" },
 } });
 const engine = values.engine;
 assert.ok(!values.axe || !values.url, "Only run the optional accessibility scan against local builds");
@@ -29,7 +29,7 @@ const findings = [];
 assert.ok(["chromium", "webkit", "firefox"].includes(engine));
 const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 const sizes = values.rotate ? [[320, 568], [375, 667], [390, 844], [430, 932]]
-  : values.chapters || values.practice || values.daily || values.machine ? [[320, 568], [390, 844], [640, 800], [641, 800], [768, 1024], [1440, 900]]
+  : values.chapters || values.practice || values.daily || values.machine || values.beginner ? [[320, 568], [390, 844], [640, 800], [641, 800], [768, 1024], [1440, 900]]
   : values.observer ? [[375, 667], [721, 960], [900, 768], [1024, 768], [1366, 768]]
   : [[320, 568], [390, 844], [768, 1024], [1440, 900]];
 const widths = sizes.filter(([w]) => !values.width || w === +values.width);
@@ -1201,11 +1201,12 @@ try {
     page.setDefaultTimeout(7500);
     page.on("pageerror", e => errors.push(e.message));
     page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname); });
-    if (values.machine || values.daily || values.packs) {
-      const check = values.machine ? machinePractice : values.packs ? packPractice : dailyPractice;
+    if (values.machine || values.daily || values.packs || values.beginner) {
+      const check = values.beginner ? beginnerPractice : values.machine ? machinePractice : values.packs ? packPractice : dailyPractice;
       await check(page, base, { button, activate, shot, fit, reachable, contrast, local: !values.url });
       assert.deepEqual(errors, []);
-      console.log("PASS", engine, width, values.packs ? "15 stamp notes, 12 ceiling pairs, next packs and interrupted answers" :
+      console.log("PASS", engine, width, values.beginner ? "28 guided readings, separate trial, interruption, feedback and restart" :
+        values.packs ? "15 stamp notes, 12 ceiling pairs, next packs and interrupted answers" :
         values.machine ? "METAR encoding, manual input, help, correction, receipt and resume" :
         "daily comparisons, evidence, hints, interrupted rounds, score and extra practice across tabs");
       await context.close();

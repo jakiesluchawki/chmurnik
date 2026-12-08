@@ -1,4 +1,5 @@
 import { skills, scales, reportFor } from "./reports.js";
+import { guideOrder, guideReports } from "./examples.js";
 import { editHandover, validHandover } from "./handover.js";
 import { readProgress, writeProgress } from "../progress.js";
 
@@ -27,7 +28,7 @@ function validRepair(run, repair, report) {
     && (original.token !== question.token || repair.token === original.token);
 }
 
-export function resultFor(run, report = reportFor(run.number, run.deck)) {
+export function resultFor(run, report = reportFor(run.number, run.deck, run.lesson)) {
   return run.entries.map((entry, index) => {
     const skill = run.order[index];
     const question = report.question[skill];
@@ -50,10 +51,10 @@ export function progressBySkill({ first, last }) {
   return skills.map(id => ({ id, first: a.get(id), last: b.get(id) }));
 }
 
-function begin(book, mode, correction) {
+function begin(book, mode, correction, lesson = 0) {
   const prior = book[mode];
   if (prior && !finished(prior)) return { ...book, active: mode };
-  let order = [...skills];
+  let order = [...guideOrder];
   let number = 0;
   if (mode === "solo") {
     number = book.serial + 1;
@@ -63,7 +64,7 @@ function begin(book, mode, correction) {
       // Consecutive reports differ in all seven readings (tested over each cycle).
     } else {
       const offset = (number * 3) % skills.length;
-      order = [...order.slice(offset), ...order.slice(0, offset)];
+      order = [...skills.slice(offset), ...skills.slice(0, offset)];
     }
   }
   // The optional handover is played after the original score was recorded.
@@ -72,7 +73,7 @@ function begin(book, mode, correction) {
   const deck = correction ? prior.deck : 2;
   return { ...book, serial: number || book.serial, active: mode, last,
     [mode]: { number, order, index: 0, entries: [], draft: emptyPair(), correction,
-      ...(number && deck === 2 ? { deck } : {}) } };
+      ...(deck === 2 ? { deck } : {}), ...(lesson ? { lesson } : {}) } };
 }
 
 export function dutyUpdate(book, { type, value }) {
@@ -85,6 +86,12 @@ export function dutyUpdate(book, { type, value }) {
       ? { ...book, active: value } : book;
   }
   if (type === "start" && (value === "solo" || value === "guide")) return begin(book, value, false);
+  if (type === "practice" && book.active === "guide" && finished(book.guide)) {
+    return begin(book, "guide", false, ((book.guide.lesson || 0) + 1) % guideReports.length);
+  }
+  if (type === "restart-guide" && !book.active && book.guide && !finished(book.guide)) {
+    return begin({ ...book, guide: null }, "guide", false);
+  }
   if (type === "retry") return book.active === "last" ? book : begin(book, "solo", true);
   if (type === "lobby") return { ...book, active: null };
   const run = book[book.active];
@@ -99,7 +106,7 @@ export function dutyUpdate(book, { type, value }) {
   const answered = entries.length > index;
   if (answered) {
     const { repair, ...rest } = run;
-    const report = reportFor(run.number, run.deck);
+    const report = reportFor(run.number, run.deck, run.lesson);
     if (type === "repair" && !repair?.open) {
       const { token, value } = repair || entries[index];
       const opened = { index, token, value, open: true };
@@ -124,7 +131,7 @@ export function dutyUpdate(book, { type, value }) {
   if (type === "read" && draft.value !== value && (value === null || hasSetting(order[index], value))) {
     return change({ draft: { ...draft, value } });
   }
-  if (type === "mark" && reportFor(run.number, run.deck).groups.includes(value)) {
+  if (type === "mark" && reportFor(run.number, run.deck, run.lesson).groups.includes(value)) {
     return change({ draft: { ...draft, token: value } });
   }
   if (type === "commit" && draft.value !== null && draft.token !== null) {
@@ -143,7 +150,9 @@ function restoreRun(run, guide, serial) {
     || !Array.isArray(run.entries) || run.entries.length > run.order.length
     || ![run.index, run.index + 1].includes(run.entries.length)) return null;
   if (run.deck !== undefined && run.deck !== 2) return null;
-  const report = reportFor(run.number, run.deck);
+  if (run.lesson !== undefined && (!guide || run.deck !== 2 || !Number.isInteger(run.lesson)
+    || run.lesson < 0 || run.lesson >= guideReports.length)) return null;
+  const report = reportFor(run.number, run.deck, run.lesson);
   const valid = (pair, i, partial) => typeof pair?.helped === "boolean"
     && ((partial && pair.value === null) || (i < run.order.length && hasSetting(run.order[i], pair.value)))
     && ((partial && pair.token === null) || report.groups.includes(pair.token));

@@ -81,8 +81,27 @@
 }
 .daily-options label[data-checked=true] { color: white; background: var(--grape); }
 .daily-submit { width: min(100%, 25rem); }
-.daily-submit .lab-text { margin-top: 6px; }
-.daily .daily-hint { margin: 12px auto; font-size: 1rem; text-wrap: pretty; }
+.daily-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+}
+.daily-guide .lab-text {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: #fff4d9;
+  color: var(--violet-ink);
+  font-size: .94rem;
+}
+.daily-cue { max-width: 56ch; text-wrap: pretty; }
+.daily-round .met-step { text-align: left; }
+.daily .daily-hint { width: min(100%, 34rem); margin: 0 auto 6px; text-wrap: pretty; }
+.daily-hint .met-example { padding: 14px 18px; gap: 6px; }
+.daily-hint .met-example-heading img { width: min(16%, 60px); }
+.daily-submit small { display: block; margin-top: 8px; }
 .daily .daily-notice { max-width: 50ch; }
 .daily-explanation, .daily-again { display: grid; justify-items: center; row-gap: 14px; max-width: 55ch; }
 .daily-explanation .lab-primary { max-width: 25rem; }
@@ -224,11 +243,16 @@
 @media (max-width: 555px) {
   .daily-options { gap: 6px; width: 100%; }
   .daily-options label { flex: 1 1 auto; min-width: 44px; padding: 6px 9px; font-size: .98rem; }
-  .daily-round { gap: 12px; padding-top: 16px; }
+  .daily-round { gap: 8px; padding-top: 16px; }
   .daily-round > p { font-size: .97rem; }
+  .daily-guide { gap: 6px; }
+  .daily-flight { height: 85px; }
+  .daily-flight + .daily-round { padding-top: 12px; }
+  .daily .daily-cue { font-size: .95rem; line-height: 1.28; }
   .daily-pair { margin-block: 2px 6px; }
   .daily-message { padding: 12px 9px; gap: 7px; }
   .daily-message .met-tokens :is(label,span) { padding-inline: 8px; }
+  .daily-message .met-tokens:has(> :nth-child(4)) > :is(label,span) { flex: 1 1 44%; justify-content: center; }
   .daily-invite .daily-week { grid-column: 1/-1; }
   .daily-ticket summary { grid-template-columns: auto 1fr auto; }
   .daily-ticket summary span { grid-column: 2; }

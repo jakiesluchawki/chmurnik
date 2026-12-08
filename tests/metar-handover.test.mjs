@@ -7,7 +7,7 @@ import { handoverFor, handoverScore } from "../src/laboratory/metar/handover.js"
 
 function complete(mode, mistake = false) {
   let book = dutyUpdate(newBook(), { type: "start", value: mode });
-  const { question } = reportFor(book[mode].number);
+  const { question } = reportFor(book[mode].number, book[mode].deck, book[mode].lesson);
   for (const id of book[mode].order) {
     const { token, value } = question[id];
     if (mistake && id === "speed") book = dutyUpdate(book, { type: "hint" });

@@ -55,8 +55,8 @@
   letter-spacing: -.025em;
 }
 .stamp-board, .stamp-note { min-width: 0; }
-.stamp-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.stamp-caption .lab-kicker { font-size: .94rem; }
+.stamp-note .met-key { margin-top: 16px; }
+.stamp-game .met-layout { align-items: start; }
 .stamp-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.55rem), 1fr));
@@ -117,7 +117,6 @@
   .stamp-game .stamp-options label { font-size: .87rem; }
   .stamp-game .met-tokens :is(label,span) { letter-spacing: 0; padding-inline: 8px; }
   .stamp-game .met-board .lab-primary { padding-inline: 12px; }
-  .stamp-game .stamp-caption, .stamp-caption .lab-kicker { font-size: .88rem; }
   .stamp-game .stamp-board > p { line-height: 1.2; }
 }
 @media (max-height: 680px) and (max-width: 380px) {

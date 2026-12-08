@@ -1,0 +1,181 @@
+.met-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  padding: clamp(14px, 2vw, 26px);
+  background: #fff4d9;
+  color: var(--night);
+  border-radius: 16px;
+  box-shadow: 0 4px #dca998;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.met-example-heading { display: flex; align-items: center; gap: clamp(10px, 1.4vw, 22px); }
+.met-example-heading > div { min-width: 0; }
+.met-example-heading img {
+  width: min(19%, 76px);
+  height: auto;
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 3px 2px #4c273850);
+}
+.met-equation {
+  display: flex;
+  align-items: center;
+  gap: .22em .4em;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  font-size: clamp(1.13rem, 2vw, 1.65rem);
+}
+.met-equation :is(strong,b) { font-weight: 500; }
+.met-equation mark {
+  background: #ffd186;
+  color: var(--night);
+  border-radius: .23em;
+  box-shadow: 0 0 0 .08em #ffd186;
+}
+.met-equation svg { color: var(--violet-ink); }
+.met-example > p { font-size: 1rem; }
+.met-key { color: var(--night); font-size: 1rem; min-width: 0; }
+.met-key summary {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 44px;
+  width: fit-content;
+  padding-right: .25em;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--violet-ink);
+}
+.met-key summary::-webkit-details-marker { display: none; }
+.met-key summary::after { content: ""; width: .44em; height: .44em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.met-key[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.met-key summary svg { width: 1.4em; height: 1.4em; }
+.met-key [role=group] { display: flex; flex-wrap: wrap; gap: 7px; padding: 5px 0; }
+.met-key [role=group] button {
+  min-height: 44px;
+  border: 1px solid #aa7284;
+  border-radius: 12px;
+  padding: 7px 12px;
+  background: #fff5e8;
+  color: var(--night);
+}
+.met-key button[aria-pressed=true] { background: var(--grape); color: white; text-decoration: underline; text-underline-offset: .2em; }
+.met-key [aria-live] { scroll-margin-block: 12px; }
+.met-key [aria-live] > * { margin-top: 12px; }
+.met-key [aria-live] > p { font-size: 1rem; }
+.met-restart { color: var(--violet-ink); font-size: .95rem; }
+.met-restart summary { min-height: 44px; padding: 11px 0; cursor: pointer; }
+.met-restart p { color: var(--night); }
+.met-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45em;
+  padding: .6em .8em;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  color: var(--night);
+  background: #fff4d9;
+  font-variant-numeric: tabular-nums;
+}
+.met-target svg { width: 1em; }
+.met-sample {
+  margin-block: 20px 8px;
+  border-radius: var(--radius);
+  background: #fff4d9;
+  box-shadow: 0 4px #dca998;
+  overflow: hidden;
+}
+.met-sample > img { display: block; width: 100%; height: auto; aspect-ratio: 2.85; object-fit: cover; object-position: 70% 55%; }
+.met-sample .met-example { box-shadow: none; }
+.met-sample .met-equation { font-size: clamp(1.25rem, 2.2vw, 1.9rem); }
+.met-sample .met-example p { font-size: inherit; }
+.met-station .met-step {
+  display: flex;
+  align-items: baseline;
+  gap: .6em;
+  font-weight: 500;
+  font-size: clamp(1rem, 1.45vw, 1.25rem);
+  line-height: 1.24;
+  color: var(--night);
+}
+.met-step > b {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 50%;
+  background: #e8dbfa;
+  color: var(--violet-ink);
+  font-size: .9em;
+}
+.met-layout.met-learn { align-items: start; overflow-wrap: anywhere; }
+.met-second > small { text-align: center; }
+.met-learn .met-board { border-bottom: none; }
+.met-learn .met-tokens label { flex: 1 1 auto; justify-content: center; min-height: 50px; }
+.met-second { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-bottom: 12px; }
+.met-easy { grid-template-columns: 57% 43%; max-width: 440px; justify-self: center; width: 100%; }
+.met-easy .met-presets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 14px 4cqi 10px 0;
+  text-align: center;
+  font-size: clamp(1rem, 4.7cqi, 1.3rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.met-presets button {
+  min-height: 44px;
+  padding: 5px;
+  background: linear-gradient(130deg, #fff5ec, #ffdbd9);
+  color: var(--night);
+  font-weight: 500;
+  line-height: 1.1;
+  border-radius: 14px;
+  box-shadow: 0 3px #d9a695, 0 4px 8px #170e2799;
+}
+.met-presets button[aria-pressed=true] {
+  background: var(--apricot);
+  box-shadow: inset 0 2px #c4743d;
+  transform: translateY(3px);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.met-presets button:focus-visible { outline-color: #fff; }
+.met-presets output { color: var(--cream); min-height: 1.3em; font-size: .9em; }
+.met-tip .met-example { margin: 4px 0 16px; }
+@container (width < 17rem) {
+  .met-easy .met-face { grid-column: 1; width: 94%; margin: 4% auto; }
+  .met-easy .met-presets { padding-right: 3cqi; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .met-example mark { animation: met-highlight .46s ease-out; }
+  .met-presets button { transition: transform .14s, box-shadow .14s; }
+  @keyframes met-highlight { from { background: transparent; box-shadow: none; } }
+}
+@media (forced-colors: active) {
+  .met-equation mark, .met-presets button[aria-pressed=true] { outline: 2px solid Highlight; text-decoration: underline; }
+}
+@media (max-width: 850px) {
+  .met-learn .met-board { padding-top: 6px; }
+  .met-sample { margin-block: 12px 6px; }
+  .met-sample > img { aspect-ratio: 4.9; }
+  .met-sample .met-example { gap: 7px; padding: 12px 15px; }
+  .met-sample .met-example-heading img { width: min(16%, 60px); }
+  .met-second { gap: 10px; }
+  .met-learn .met-tokens label { min-height: 46px; }
+}
+@media (max-width: 555px) {
+  .met-learn .met-board { padding-top: 2px; gap: 9px; }
+  .met-easy .met-presets { gap: 7px; padding-block: 12px 8px; }
+  .met-time .met-presets { font-size: 1rem; }
+}
+@media (max-width: 850px) and (max-height: 740px) {
+  .met-sample > img { display: none; }
+  .met-second { gap: 8px; }
+}

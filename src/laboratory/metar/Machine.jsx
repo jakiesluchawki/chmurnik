@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle, Lightbulb, XCircle } 
 import { labArt } from "../art.js";
 import { wmoGuide } from "./reports.js";
 import { Choice } from "./ReportChoices.jsx";
+import ReadingExample from "./ReadingExample.jsx";
 import { usePractice } from "./usePractice.js";
 import { changes, checkLine, lineCount, machineFor, readBack } from "./encoding.js";
 import { fromMemory, getMachine, keepMachine, machineKey, machineLine, machineUpdate, typedCode } from "./machine.js";
@@ -18,12 +19,12 @@ function Start({ series, dispatch }) {
     <div>
       <span className="lab-kicker">Stacja METAR · meldunek {series + 1}</span>
       <h1 tabIndex={-1}>Maszyna depesz</h1>
-      <p>Masz notatki z lotniska. Złóż z nich depeszę, po jednej części. Czytnik pokaże, co oznacza Twój zapis.</p>
+      <p>Masz notatki o pogodzie na lotnisku. Zamień je w krótki raport METAR. Zacznij od klawiszy: w każdym rzędzie wybierz jeden.</p>
       <div className="met-actions">
         <button className="lab-primary" onClick={() => dispatch("start", "keys")}>Składam z klawiszy <ArrowRight weight="bold" /></button>
         <button className="met-quiet" onClick={() => dispatch("start", "memory")}>Piszę z pamięci <ArrowRight /></button>
       </div>
-      <small>Sześć części. Punkt za całą część bez pomocy. To ćwiczenie, niczego nie wysyłasz.</small>
+      <small>Sześć części, po punkcie za każdą poprawną bez pomocy. To ćwiczenie, niczego nie wysyłasz.</small>
     </div>
   </section>;
 }
@@ -45,15 +46,30 @@ function Keyboard({ book, dispatch, step, line }) {
   const description = useId();
   // Keep bad input editable without saving or grading an earlier, valid prefix.
   const [rejected, setRejected] = useState(null);
+  const [collapsed, setCollapsed] = useState(false);
   const invalid = manual && rejected !== null;
+  const example = draft.helped && !collapsed;
+  const missing = manual ? null : step.fields.find((_, i) => !draft.parts[i]);
+  const action = invalid ? "Popraw wpis" : line.ready ? "Sprawdź zapis" : manual && !line.code ? "Wpisz kod"
+    : missing ? "Wybierz: " + missing.label : "Wybierz zmianę ciśnienia";
   const instructions = step.id === "weather" ? "Wpisz widzialność i ewentualny opad, oddzielone spacją."
     : step.id === "sky" ? "Wpisz jedną grupę. Wyższe warstwy uzupełni maszyna."
       : step.id === "pressure" ? "Wpisz kod QNH. Poniżej porównaj go z poprzednim."
-        : "Wpisz całą grupę razem z literami i znakami.";
+        : "Wpisz cały kod razem z literami i znakami.";
   return <form className="machine-controls" onSubmit={event => {
     event.preventDefault();
     if (line.ready && !invalid) dispatch("commit");
   }}>
+    {!manual && <p className="machine-action">W każdym rzędzie wybierz jeden klawisz.</p>}
+    <button className="lab-text" type="button" aria-expanded={example} onClick={() => {
+      if (!draft.helped) dispatch("hint");
+      setCollapsed(example);
+    }}>
+      <Lightbulb weight="duotone" /> {example ? "Schowaj przykład" : (manual ? "Pokaż klawisze" : "Pokaż przykład") + " · bez punktu"}
+    </button>
+    {example && <div className="machine-rule" role="status">
+      <ReadingExample topic={step.topic} write>{step.rule}</ReadingExample>
+    </div>}
     {manual ? <label className="machine-input">
       <span>Twój kod</span>
       <input type="text" value={rejected ?? draft.text} autoCapitalize="characters" autoComplete="off" autoCorrect="off"
@@ -71,11 +87,9 @@ function Keyboard({ book, dispatch, step, line }) {
       onChange={code => dispatch("part", { i, code })} />)}
     {step.change && <Keys label={changeLabel} options={changes} selected={draft.change} onChange={value => dispatch("change", value)} />}
     <button className="lab-primary" disabled={invalid || !line.ready} type="submit">
-      {invalid ? "Popraw wpis" : line.ready ? "Sprawdź zapis" : manual && !line.code ? "Wpisz kod" : "Uzupełnij pola"} <ArrowRight weight="bold" />
+      {action} <ArrowRight weight="bold" />
     </button>
-    {!draft.helped ? <button className="lab-text" type="button" onClick={() => dispatch("hint")}>
-      <Lightbulb /> {manual ? "Pokaż klawisze" : "Podpowiedź"} · bez punktu
-    </button> : <p className="machine-rule" role="status">{step.rule}</p>}
+    {draft.helped && <small>Z przykładem ćwiczysz bez punktu w tej części.</small>}
   </form>;
 }
 
@@ -84,7 +98,10 @@ function Meaning({ step, entry }) {
   const text = readBack(step, entry.code);
   return <div className="machine-meaning">
     <p>Twój zapis: <strong>{entry.code}</strong>{entry.change && " · " + entry.change}.</p>
-    {!result.code && <p>{text ? "Czytnik: " + text : "Czytnik nie rozpoznał tej grupy."}</p>}
+    {!result.code && <>
+      <p>{text ? "Czytnik: " + text : "Czytnik nie rozpoznał tego kodu."}</p>
+      <p>Do notatki pasuje: <strong>{step.code}</strong>.</p>
+    </>}
     {result.code && <p>{text}</p>}
     {step.change && <p>{changeLabel}: <b>{step.change}</b>.</p>}
     <p>{step.rule}</p>
@@ -113,10 +130,11 @@ function Sheet({ station, step, index, line, checked }) {
     <span className="lab-kicker">Maszyna depesz · {station} · {index + 1}/{lineCount}</span>
     <h1 tabIndex={-1}>{step.title}</h1>
     <p>{step.observation}</p>
+    {!checked && <small>{step.cue}</small>}
     <div className="machine-carriage">
       <img alt="" src={labArt("maszyna")} width="216" height="216" />
       <div className="machine-paper" data-printed={checked} aria-live="polite" aria-atomic="true">
-        <span>{checked ? "Na wydruku" : "Na taśmie"}</span>
+        <span>{checked ? "Poprawny zapis" : "Twój zapis"}</span>
         <b key={code}>{code || "…"}</b>
       </div>
     </div>

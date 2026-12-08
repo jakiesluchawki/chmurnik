@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadJsx } from "./helpers/load-jsx.mjs";
 import { decodeMetar } from "../src/lib/metar-reader.js";
 import { skills, scales, reportFor, readout, readingParts, contrast, skyCount } from "../src/laboratory/metar/reports.js";
+import { examples, guideOrder, guideReports, guideStep } from "../src/laboratory/metar/examples.js";
+import { handoverFor } from "../src/laboratory/metar/handover.js";
 import { angle, positionFor, instrumentIndex, changeIndex } from "../src/laboratory/metar/geometry.js";
 import {
   dutyUpdate, newBook, restoreBook, getBook, keepBook, progressBySkill, resultFor, retrySkills, score,
@@ -20,7 +22,7 @@ const reload = book => restoreBook(JSON.parse(JSON.stringify(book)));
 
 function respond(book, { help = false, wrongValue = false, wrongToken = false } = {}) {
   const { number, order, index } = book[book.active];
-  const report = reportFor(number, book[book.active].deck);
+  const report = reportFor(number, book[book.active].deck, book[book.active].lesson);
   const id = order[index];
   const { value, token } = report.question[id];
   let next = help ? act(book, "hint") : book;
@@ -102,8 +104,9 @@ test("the extended solo cycle has 52 skies and 120120 distinct reports with vali
     assert.equal(new Set(r.groups).size, r.groups.length);
     skies.add(r.groups.slice(3, -1).join(" "));
     for (const id of skills) {
-      const { token, value } = r.question[id];
+      const { token, value, topic = id } = r.question[id];
       assert.ok(r.groups.includes(token) && scales[id].values.includes(value), id);
+      assert.notEqual(examples[topic].code.join(""), token, "example must use a different code: " + id);
       assert.notEqual(value, previous.question[id].value, id + " " + n);
     }
     previous = r;
@@ -132,6 +135,23 @@ test("legacy shifts, corrections and first scores keep their original weather; n
   assert.equal(book.best, 7);
 });
 
+test("the guide connects winds and cloud bases to familiar scales only after checking", () => {
+  const first = reportFor(0, 2).question;
+  assert.match(first.direction.why, /między południem a zachodem/);
+  assert.match(first.speed.why, /26 kt.*około 48 km\/h/);
+  assert.match(first.sky.why, /2600 ft.*około 790 m/);
+  assert.match(reportFor(0, 2, 1).question.speed.why, /Średnio.*17 km\/h/);
+  assert.match(reportFor(0, 2, 3).question.direction.why, /z północy/);
+  let state = act(newBook(), "start", "guide");
+  for (const id of guideOrder) {
+    const marked = act(state, "mark", first[id].token);
+    const draft = act(marked, "read", first[id].value);
+    assert.doesNotMatch(render(draft.guide, draft), /około 48 km\/h|około 790 m/);
+    state = act(act(draft, "commit"), "next");
+  }
+  assert.match(render(state.guide, state), /48 km\/h/);
+});
+
 test("the correction points to the specific misconception, including selecting a different group", () => {
   function feedback(n, id, value, token) {
     const report = reportFor(n);
@@ -148,6 +168,15 @@ test("the correction points to the specific misconception, including selecting a
   assert.match(feedback(0, "temperature", 14), /temperatura powietrza/);
   assert.match(feedback(1, "temperature", -4), /punkt rosy/);
   assert.match(feedback(0, "pressure", 1011, "EPWA"), /Stacja/);
+  const intro = reportFor(0, 2);
+  const both = { skill: "temperature", question: intro.question.temperature, value: 9 };
+  assert.match(contrast({ ...both, token: "Q1011" }, intro), /Q1011.*ciśnienie/);
+  assert.match(contrast({ ...both, token: "14/09" }, intro), /9°C to punkt rosy/);
+  const layered = Array.from({ length: 52 }, (_, i) => reportFor(i + 1, 2))
+    .find(r => r.decoded.clouds[2]?.code === r.question.sky.token);
+  const middle = layered.decoded.clouds[1];
+  const hint = contrast({ skill: "sky", question: layered.question.sky, token: middle.code, value: middle.height }, layered);
+  assert.ok(hint.includes(middle.code) && !hint.includes(layered.decoded.clouds[0].code));
 });
 
 test("instruments map every marked tick back to itself, reject the pivot and respect circular scales", () => {
@@ -174,24 +203,97 @@ test("instruments map every marked tick back to itself, reject the pivot and res
   assert.equal(readout("temperature", -3), "−3°C");
 });
 
-test("guided play can teach all seven readings without awarding an independent result", () => {
+test("guided play teaches one action at a time on four different reports, never a scored attempt", () => {
   let book = act(newBook(), "start", "guide");
-  for (const skill of skills) {
-    const task = reportFor(0).question[skill];
-    const opening = render(book.guide, book);
-    assert.ok(opening.includes(task.hint));
-    assert.ok(!opening.includes(task.why));
-    book = reload(respond(book));
-    assert.ok(render(book.guide, book).includes(task.why));
-    book = reload(act(book, "next"));
+  const reports = new Set();
+  for (let lesson = 0; lesson < guideReports.length; lesson++) {
+    const report = reportFor(0, book.guide.deck, book.guide.lesson);
+    reports.add(report.raw);
+    assert.deepEqual(book.guide.order, guideOrder);
+    assert.equal(book.guide.order[0], "temperature");
+    assert.deepEqual(report.decoded.warnings, []);
+    assert.deepEqual(report.decoded.unsupported, []);
+    assert.equal(report.raw, "METAR " + report.groups.join(" "));
+    assert.deepEqual(restoreBook(book), book);
+    for (const [i, skill] of book.guide.order.entries()) {
+      const task = report.question[skill];
+      const step = guideStep(book.guide, report);
+      assert.equal(step.codes.length, i === 6 ? report.groups.length : 2 + i);
+      assert.ok(step.codes.includes(task.token));
+      assert.equal(new Set(step.options).size, 3);
+      assert.ok(step.options.includes(task.value));
+      assert.ok(step.options.every(n => scales[skill].values.includes(n)), skill);
+      assert.ok(!report.groups.includes(examples[step.sample].code.join("")));
+      assert.notEqual(examples[step.sample].reading, readout(skill, task.value));
+      if (lesson === 1 && skill === "temperature") assert.equal(examples[step.sample].reading, "−5°C");
+      const opening = render(book.guide, book);
+      assert.ok(opening.includes(step.example));
+      assert.ok(opening.includes(step.find));
+      assert.ok(!opening.includes(task.why));
+      assert.doesNotMatch(opening, /met-instrument|met-solution|data-correct|data-wrong|Sprawdź odpowiedź/);
+      book = reload(act(book, "mark", task.token));
+      const second = render(book.guide, book);
+      assert.ok(second.includes(step.read));
+      assert.match(second, /met-presets/);
+      assert.doesNotMatch(second, /met-solution|data-correct|data-wrong/);
+      assert.equal(act(book, "commit"), book);
+      book = reload(respond(book));
+      assert.ok(render(book.guide, book).includes(task.why));
+      book = reload(act(book, "next"));
+    }
+    assert.equal(score(book.guide), 0);
+    const summary = render(book.guide, book);
+    assert.match(summary, /Trafne odpowiedzi z przewodnikiem: 7 z 7/);
+    assert.doesNotMatch(summary, /Naszywka zdobyta/);
+    assert.ok(summary.includes(report.station) && summary.includes(report.decoded.time));
+    assert.ok(summary.includes(lesson === 2 ? "Punkt rosy" : "Temperatura powietrza"));
+    assert.ok(summary.includes(lesson % 2 ? "Średnia prędkość wiatru" : "Poryw wiatru"));
+    const [frame] = handoverFor(0, book.guide.deck, book.guide.lesson).frames;
+    assert.equal(frame.stamp, report.question.time.token);
+    assert.equal(frame.code, report.question.visibility.token);
+    assert.equal(frame.ceiling, report.question.sky.token);
+    book = reload(act(book, "practice"));
   }
-  assert.equal(score(book.guide), 0);
+  assert.equal(reports.size, 4);
+  assert.equal(book.guide.lesson, undefined);
+  assert.equal(book.serial, 0);
   assert.equal(book.best, null);
   assert.equal(book.last, null);
   assert.equal(book.first, null);
-  const summary = render(book.guide, book);
-  assert.match(summary, /Trafne pary z przewodnikiem: 7 z 7/);
-  assert.doesNotMatch(summary, /Naszywka zdobyta/);
+});
+
+test("returning guides keep their original task, choices, grade and correction even with a shorter excerpt", () => {
+  const old = act(newBook(), "start", "guide");
+  delete old.guide.deck;
+  old.guide.order = skills;
+  let book = reload(act(old, "mark", "Q1011"));
+  assert.ok(guideStep(book.guide, reportFor(0)).codes.includes("Q1011"));
+  book = reload(act(act(book, "read", 240), "commit"));
+  const repair = reload(act(book, "repair"));
+  assert.ok(guideStep(repair.guide, reportFor(0)).codes.includes("Q1011"));
+  book = act(book, "next");
+  while (book.guide.order[book.guide.index] !== "temperature") book = reload(act(respond(book), "next"));
+  assert.match(render(book.guide, book), /punkt rosy/);
+  assert.equal(reportFor(0).question.temperature.value, 9);
+  assert.equal(reportFor(0, 2).question.temperature.value, 14);
+  assert.equal(resultFor(respond(book).guide).at(-1).right, true);
+  assert.equal(reload({ ...old, guide: { ...old.guide, lesson: 3 } }).guide, null);
+});
+
+test("only an explicit guide restart in the lobby resets guided practice, never solo scores or a draft", () => {
+  const solo = act(finish(act(newBook(), "start", "solo")), "start", "solo");
+  const saved = act(solo, "mark", reportFor(solo.serial, 2).station);
+  const study = act(finish(act(saved, "start", "guide")), "practice");
+  assert.equal(study.guide.lesson, 1);
+  assert.equal(act(study, "practice"), study);
+  assert.equal(act(study, "restart-guide"), study);
+  const lobby = reload(act(study, "lobby"));
+  const restart = act(lobby, "restart-guide");
+  assert.deepEqual(restart, act(saved, "start", "guide"));
+  for (const lesson of [null, -1, "1", guideReports.length]) {
+    assert.equal(reload({ ...study, guide: { ...study.guide, lesson } }).guide, null);
+    assert.equal(reload({ ...study, solo: { ...study.solo, lesson } }).solo, null);
+  }
 });
 
 test("the selection is a pair, not a single lucky tap; drafts, help and feedback persist", () => {
@@ -223,7 +325,7 @@ test("a rehearsal survives interruption without rescoring the first attempt", ()
   for (const mode of ["guide", "solo"]) {
     let book = act(newBook(), "start", mode);
     for (const [i, id] of book[mode].order.entries()) {
-      const { token, value } = reportFor(book[mode].number).question[id];
+      const { token, value } = reportFor(book[mode].number, book[mode].deck, book[mode].lesson).question[id];
       book = respond(book, { wrongValue: true, wrongToken: true, help: i === 1 });
       const original = book[mode].entries;
       book = reload(act(book, "repair"));

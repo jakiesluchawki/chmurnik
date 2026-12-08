@@ -22,19 +22,18 @@ function navigateChoice(event) {
   target.click();
 }
 
-export function Choice({ name, value, checked, onChange, ink, children }) {
+export function Choice({ name, value, checked, onChange, ink, describedBy, children }) {
   return <label className="met-choice" data-checked={checked} data-ink={ink}>
     <input type="radio" name={name} value={value} checked={checked}
+      aria-label={describedBy ? value : undefined} aria-describedby={describedBy}
       onChange={event => onChange(value, event.nativeEvent.detail === 0)} onKeyDown={navigateChoice} />
     {children ?? value}
   </label>;
 }
 
-export default function ReportChoices({ label, codes, selectable = codes, selected, onChange }) {
+export default function ReportChoices({ label, codes, selected, onChange }) {
   const name = useId();
   return <div className="met-tokens" role="radiogroup" aria-label={label}>
-    {codes.map(code => selectable.includes(code)
-      ? <Choice key={code} name={name} value={code} checked={selected === code} onChange={onChange} />
-      : <span className="det-print" key={code}>{code}</span>)}
+    {codes.map(code => <Choice key={code} name={name} value={code} checked={selected === code} onChange={onChange} />)}
   </div>;
 }

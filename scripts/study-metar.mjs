@@ -5,9 +5,179 @@ import { changes, machineFor } from "../src/laboratory/metar/encoding.js";
 import { machineKey } from "../src/laboratory/metar/machine.js";
 import { deal, verdicts } from "../src/laboratory/metar/stamps.js";
 import { pairsFor, changes as directions, ceilingSetCount } from "../src/laboratory/metar/ceiling.js";
-import { skills, skillNames } from "../src/laboratory/metar/reports.js";
+import { skills, skillNames, reportFor, readout } from "../src/laboratory/metar/reports.js";
+import { guideOrder, guideReports } from "../src/laboratory/metar/examples.js";
+import { dutyKey } from "../src/laboratory/metar/duty.js";
 
-export async function packPractice(p, base, { button, activate, fit, shot }) {
+export async function beginnerPractice(p, base, { button, activate, shot, fit, reachable }) {
+  await p.goto(base + "#/laboratorium/metar");
+  const start = button(p, "Zacznij od zera");
+  await start.waitFor();
+  await shot(p, "learn-start");
+  await activate(p, start);
+  const guide = p.locator(".met-learn");
+  const first = guide.getByRole("radiogroup");
+  const sizes = () => fit(p, ".met-round, .met-round h1, .met-step, .met-example, .met-equation, .met-tokens label, .met-presets button, .met-board button, .met-result", { zoomWide: true });
+  // Follow the displayed example report independently of the exercise generator.
+  const path = [["14/09", "14°C"], ["8000", "8 km"], ["141130Z", "11:30 UTC"], ["Q1011", "1011 hPa"],
+    ["24012G26KT", "240°"], ["24012G26KT", "26 kt"], ["BKN026", "2600 ft"]];
+  for (const [i, [code, answer]] of path.entries()) {
+    const token = first.getByRole("radio", { name: code, exact: true });
+    await guide.locator("h1:focus").waitFor();
+    assert.equal(await first.getByRole("radio").count(), i + 2);
+    assert.equal(await guide.locator(".met-instrument, [data-correct], .met-solution").count(), 0);
+    assert.ok(!(await guide.locator(".met-equation").innerText()).includes(code));
+    if (!i || i === 6) {
+      await shot(p, "find-" + i);
+      await sizes();
+      if (!i) await reachable(token);
+    }
+    await activate(p, token);
+    const preset = button(guide, answer);
+    await preset.waitFor();
+    assert.equal(await guide.locator(".met-presets button").count(), 3);
+    assert.ok(await button(guide, "Wybierz liczbę").isDisabled());
+    if (!i) {
+      await shot(p, "learn-first-choice");
+      await reachable(preset);
+      await p.reload();
+      assert.ok(await token.isChecked());
+    }
+    await activate(p, preset);
+    assert.equal(await preset.getAttribute("aria-pressed"), "true");
+    assert.equal(await guide.locator("output").innerText(), answer);
+    assert.equal(await guide.locator("[data-correct], .met-solution").count(), 0);
+    if (i === 2) {
+      await p.reload();
+      assert.ok(await token.isChecked());
+      assert.equal(await preset.getAttribute("aria-pressed"), "true");
+    }
+    await shot(p, "learn-" + i);
+    await sizes();
+    await activate(p, button(guide, "Sprawdź odpowiedź"));
+    await p.locator(".met-result[data-ok=true] h2:focus").waitFor();
+    assert.equal(await p.locator(".met-solution strong").last().innerText(), answer);
+    if (!i) await shot(p, "learn-explained");
+    await activate(p, p.locator(".met-result .lab-primary"));
+  }
+  await p.locator(".met-summary").waitFor();
+  assert.equal(await p.locator(".met-award").count(), 0);
+  assert.equal(await p.locator(".met-actions .lab-primary").innerText(), "Nowy samodzielny dyżur");
+  const checkCard = async (label, digits) => {
+    const card = p.locator(".met-log details").filter({ has: p.locator("summary", { hasText: label }) });
+    await activate(p, card.locator("summary"));
+    assert.equal(await card.locator(".met-solution mark").innerText(), digits);
+    await fit(p, ".met-summary, .met-summary button, .met-log summary, .met-solution", { zoomWide: true });
+    await activate(p, card.locator("summary"));
+  };
+  await shot(p, "learn-done");
+  await checkCard("Temperatura powietrza", "14");
+  const saved = () => p.evaluate(key => JSON.parse(localStorage.getItem(key)), dutyKey);
+  for (let lesson = 1; lesson < guideReports.length; lesson++) {
+    await activate(p, button(p, "Inna pogoda z przewodnikiem"));
+    const report = reportFor(0, 2, lesson);
+    for (const id of guideOrder) {
+      await guide.locator("h1:focus").waitFor();
+      const { token, value } = report.question[id];
+      await activate(p, first.getByRole("radio", { name: token, exact: true }));
+      const choice = button(guide, readout(id, value));
+      await activate(p, choice);
+      if (id === "temperature") {
+        await p.reload();
+        assert.equal(await choice.getAttribute("aria-pressed"), "true");
+        assert.equal((await saved()).guide.lesson, lesson);
+        await shot(p, "learn-report-" + lesson);
+      }
+      await sizes();
+      await activate(p, button(guide, "Sprawdź odpowiedź"));
+      await activate(p, p.locator(".met-result[data-ok=true] .lab-primary"));
+    }
+    await p.locator(".met-summary").waitFor();
+    assert.ok((await p.locator(".met-log h2").innerText()).includes(report.station));
+    if (lesson === 1) await checkCard("Średnia prędkość wiatru", "09");
+    if (lesson === 2) await checkCard("Punkt rosy", "12");
+    if (lesson === 3) await checkCard("Godzina", "0030");
+  }
+  await activate(p, button(p, "Wróć do pierwszego raportu"));
+  await guide.locator("h1:focus").waitFor();
+  await activate(p, first.getByRole("radio", { name: "Q1011", exact: true }));
+  await activate(p, button(p, "Stacja METAR"));
+  await activate(p, p.locator(".met-restart summary"));
+  const paused = await saved();
+  assert.equal(paused.guide.draft.token, "Q1011");
+  await activate(p, p.getByRole("link", { name: "Poćwicz bez zapisu" }));
+  await p.waitForURL(base + "#/laboratorium/metar/na-probe");
+  await guide.locator("h1:focus").waitFor();
+  await p.getByText("Próba bez zapisu").waitFor();
+  assert.equal(await guide.locator("input:checked, .met-instrument").count(), 0);
+  await shot(p, "trial-start");
+  await fit(p, ".lab-top, .lab-top a, .met-learn, .met-step, .met-tokens label", { zoomWide: true });
+  const methods = p.locator(".met-method");
+  await activate(p, methods.locator("summary"));
+  assert.match(await methods.innerText(), /Nie zapisujemy odpowiedzi z tej próby.*Po odświeżeniu/);
+  assert.doesNotMatch(await methods.innerText(), /postęp zostaje/i);
+  await activate(p, methods.locator("summary"));
+  await activate(p, first.getByRole("radio", { name: "14/09", exact: true }));
+  await button(guide, "14°C").waitFor();
+  await p.reload();
+  await guide.locator("h1:focus").waitFor();
+  assert.equal(await guide.locator("input:checked, .met-instrument").count(), 0);
+  for (const [code, answer] of path) {
+    await activate(p, first.getByRole("radio", { name: code, exact: true }));
+    await activate(p, button(guide, answer));
+    await activate(p, button(guide, "Sprawdź odpowiedź"));
+    await activate(p, p.locator(".met-result[data-ok=true] .lab-primary"));
+  }
+  await p.locator(".met-summary h1:focus").waitFor();
+  assert.equal(await p.locator(".met-actions .lab-primary").innerText(), "Inna pogoda z przewodnikiem");
+  assert.equal(await button(p, "Nowy samodzielny dyżur").count(), 0);
+  await shot(p, "trial-done");
+  await activate(p, button(p, "Inna pogoda z przewodnikiem"));
+  await first.getByRole("radio", { name: "M02/M04", exact: true }).waitFor();
+  await activate(p, p.getByRole("link", { name: "Stacja METAR", exact: true }));
+  await activate(p, p.locator(".met-restart summary"));
+  assert.deepEqual(await saved(), paused, "The shareable trial must not touch the saved shift");
+  await activate(p, button(p, "Zacznij naukę od początku"));
+  await guide.locator("h1:focus").waitFor();
+  assert.equal(await guide.locator("input:checked, .met-instrument").count(), 0);
+  await activate(p, first.getByRole("radio", { name: "Q1011", exact: true }));
+  await activate(p, button(guide, "9°C"));
+  await activate(p, button(guide, "Sprawdź odpowiedź"));
+  const result = p.locator(".met-result[data-ok=false]");
+  assert.match(await result.locator(".met-contrast").innerText(), /Q1011.*ciśnienie/);
+  await shot(p, "two-errors");
+  await activate(p, button(result, "Popraw krok po kroku"));
+  const repair = p.locator(".met-repair");
+  await repair.locator("h1:focus").waitFor();
+  assert.equal(await repair.locator(".met-instrument").count(), 0);
+  await activate(p, repair.getByRole("radio", { name: "14/09", exact: true }));
+  assert.match(await repair.locator("p[role=status]").innerText(), /9°C to punkt rosy/);
+  await activate(p, button(repair, "14°C"));
+  await repair.locator("p[data-correct=true]").waitFor();
+  await shot(p, "corrected");
+  await activate(p, button(repair, "Następne pytanie"));
+  assert.equal((await saved()).guide.entries[0].token, "Q1011");
+  assert.equal((await saved()).guide.entries[0].value, 9);
+  assert.equal((await saved()).first, null);
+  for (const [code, answer] of path.slice(1)) {
+    await activate(p, first.getByRole("radio", { name: code, exact: true }));
+    await activate(p, button(guide, answer));
+    await activate(p, button(guide, "Sprawdź odpowiedź"));
+    await activate(p, p.locator(".met-result[data-ok=true] .lab-primary"));
+  }
+  const progress = await saved();
+  assert.equal(await p.locator(".met-actions .lab-primary").innerText(), "Inna pogoda z przewodnikiem");
+  await activate(p, button(p, "Zobacz wyjaśnienie: temperatura powietrza"));
+  const missed = p.locator(".met-log details[open]");
+  await missed.locator("summary:focus").waitFor();
+  assert.equal(await missed.locator("mark").innerText(), "14");
+  assert.match(await missed.innerText(), /Q1011.*ciśnienie/);
+  await fit(p, ".met-summary, .met-actions button, .met-log summary, .met-solution", { zoomWide: true });
+  await shot(p, "learn-recap");
+  assert.deepEqual(await saved(), progress, "Rereading the first mistake must not change its grade");
+}
+
+export async function packPractice(p, base, { button, activate, fit, shot, contrast }) {
   const radio = name => p.getByRole("radio", { name, exact: true });
   const next = p.locator(".met-result[data-ok=true] .lab-primary");
   await p.goto(base + "#/laboratorium/metar/stemple");
@@ -15,6 +185,25 @@ export async function packPractice(p, base, { button, activate, fit, shot }) {
     if (series) await activate(p, button(p, "Nowe rozdanie"));
     for (const [i, card] of deal(series).entries()) {
       await p.locator(".stamp-paper").getByText(card.claim, { exact: true }).waitFor();
+      if (!series && !i) {
+        const key = p.locator(".stamp-note .met-key");
+        await shot(p, "stamp-start");
+        await activate(p, key.locator("summary"));
+        assert.equal(await key.locator("[aria-pressed=true], .met-example").count(), 0);
+        const topics = key.getByRole("group").getByRole("button");
+        assert.equal(await topics.count(), 8);
+        for (const tab of await topics.all()) {
+          await activate(p, tab);
+          assert.equal(await tab.getAttribute("aria-pressed"), "true");
+          await contrast(tab);
+          await fit(p, ".met-key, .met-key button, .met-example, .met-key p", { zoomWide: true });
+        }
+        await activate(p, button(key, "Wiatr"));
+        await shot(p, "stamp-codebook");
+        await activate(p, button(key, "Wróć do zadania"));
+        assert.ok(await key.locator("summary:focus").isVisible());
+        assert.equal(await p.locator(".stamp-board :checked, .met-solution, [data-correct]").count(), 0);
+      }
       await activate(p, radio(card.token));
       if (series === 2 && i === 1) {
         await p.reload();
@@ -23,7 +212,7 @@ export async function packPractice(p, base, { button, activate, fit, shot }) {
         await shot(p, "third-hand");
       }
       await activate(p, radio(verdicts[card.mark]));
-      await activate(p, button(p, "Sprawdź parę"));
+      await activate(p, button(p, "Sprawdź odpowiedź"));
       await activate(p, next);
     }
     await p.getByRole("heading", { name: "Wszystkie pary trafione!" }).waitFor();
@@ -91,10 +280,13 @@ export async function machinePractice(p, base, { button, activate, fit, shot, re
         assert.equal(await input.inputValue(), "");
       }
       if (assist) {
-        await activate(p, button(p, (series ? "Pokaż klawisze" : "Podpowiedź") + " · bez punktu"));
+        await activate(p, button(p, (series ? "Pokaż klawisze" : "Pokaż przykład") + " · bez punktu"));
         await machine.locator(".machine-rule").waitFor();
+        await activate(p, button(p, "Schowaj przykład"));
+        assert.equal(await machine.locator(".machine-rule").count(), 0);
         await p.reload();
         await machine.locator(".machine-rule").waitFor();
+        assert.ok((await machine.locator(".machine-rule").innerText()).includes(step.rule));
         await shot(p, "machine-assist-" + series);
       }
       if (!series || assist) {
@@ -189,10 +381,10 @@ export async function machinePractice(p, base, { button, activate, fit, shot, re
 export async function dailyPractice(p, base, { button, activate, fit, shot, reachable, local }) {
   const game = "#/laboratorium/metar/dzis";
   const group = name => p.getByRole("radiogroup", { name, exact: true });
-  const code = (side, token) => group("Dowód z depeszy " + side).getByRole("radio", { name: token, exact: true });
+  const code = (side, token) => group("Kod z raportu " + side).getByRole("radio", { name: token, exact: true });
   const pick = id => group("Twoja odpowiedź").getByRole("radio", { name: choices[id], exact: true });
   const storage = () => p.evaluate(key => JSON.parse(localStorage.getItem(key)), dailyKey);
-  const fitGame = () => fit(p, ".daily, .daily h1, .daily h2, .daily .lab-top, .daily label, .daily button, .daily-message, .daily-week, .daily-week li, .daily-ticket, .daily-explanation, .daily-notice", { zoomWide: true });
+  const fitGame = () => fit(p, ".daily, .daily h1, .daily h2, .daily .lab-top, .daily label, .daily button, .daily-message, .daily-week, .daily-week li, .daily-ticket, .daily-explanation, .daily-notice, .daily-guide, .daily .met-step, .daily .met-equation", { zoomWide: true });
   await p.goto(base + "#/laboratorium/metar");
   const link = p.locator(".daily-invite");
   await link.waitFor();
@@ -211,6 +403,7 @@ export async function dailyPractice(p, base, { button, activate, fit, shot, reac
     assert.ok(await submit.isDisabled());
     assert.equal(await p.locator(".daily [data-correct], .daily h2, .daily .met-method").count(), 0);
     assert.ok(!(await p.locator(".daily").ariaSnapshot()).includes(task.rule));
+    assert.ok((await p.locator(".daily-guide .met-step").innerText()).includes(task.find));
     if (!i) {
       await shot(p, "daily-start");
       await fitGame();
@@ -229,8 +422,12 @@ export async function dailyPractice(p, base, { button, activate, fit, shot, reac
       await p.reload();
       assert.ok(await code("A", a).isChecked());
       assert.ok(await pick("a").isChecked());
-      await activate(p, button(p, "Podpowiedź · bez punktu"));
+      await activate(p, button(p, "Pokaż przykład · bez punktu"));
       await p.getByText(task.rule, { exact: false }).waitFor();
+      await shot(p, "daily-example");
+      await activate(p, button(p, "Schowaj przykład"));
+      assert.equal(await p.locator(".daily-hint").count(), 0);
+      assert.equal((await storage()).draft.helped, true);
       await p.locator('.daily a[href="#/laboratorium"]').click();
       await p.locator(".daily-link").filter({ hasText: "1/3" }).waitFor();
       await activate(p, p.locator(".daily-link"));
@@ -249,7 +446,7 @@ export async function dailyPractice(p, base, { button, activate, fit, shot, reac
     assert.equal(await p.locator(".daily [data-correct=true]").count(), 2);
     assert.equal(await p.locator(".daily [data-wrong=true]").count(), i === 1 ? 1 : 0);
     const feedback = p.locator(".daily-explanation");
-    assert.match(await feedback.innerText(), [/z podpowiedzią/, /sprawdź dowody/, /\+1/][i]);
+    assert.match(await feedback.innerText(), [/z podpowiedzią/, /sprawdź kody/, /\+1/][i]);
     assert.ok((await feedback.textContent()).includes(task.rule));
     if (i === 1) assert.ok((await p.locator(".daily-message[data-side=a] small").textContent()).includes(task.a.notes[a]));
     await shot(p, "daily-result-" + i);

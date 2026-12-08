@@ -67,8 +67,10 @@ describe the actual learner activity present in the product.
 - Practical workshops need an observable decision, useful feedback, and a
   replay path. Use source-backed scenarios, clearly label synthetic reports,
   and reward correct reasoning rather than speed or unsafe risk-taking.
-- Introduce specialist terms in plain language before asking learners to use
-  them. Keep technical detail and explanations, not slogan-like instructions.
+- A direct link may be a learner's first encounter with a task. Ask a
+  familiar question, explain unfamiliar terms and units in place, and model
+  notation on a different case. Say what to select and how to finish
+  without requiring a scored hint just to understand the instructions.
 - In synthetic diagrams, verify that labels and conclusions agree with the
   plotted data. A level outside the supplied profile is unknown there, not a
   value to invent or clamp to the chart edge.

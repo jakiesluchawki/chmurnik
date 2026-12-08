@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decodeMetar } from "../src/lib/metar-reader.js";
+import { examples } from "../src/laboratory/metar/examples.js";
 import { reportPeriod, skyCount } from "../src/laboratory/metar/reports.js";
 import { checkLine, changes, lineCount, machineFor, readBack } from "../src/laboratory/metar/encoding.js";
 import { fromMemory, machineLine, machineUpdate, newMachine, restoreMachine, typedCode } from "../src/laboratory/metar/machine.js";
@@ -23,11 +24,14 @@ test("the machine reassembles the reader's report, with exactly one solution per
     assert.equal(steps[3].code, decoded.clouds[0].code);
     skies.add(decoded.clouds.map(item => item.code).join(" "));
     weather.add(steps[2].fields[1].target);
-    const [current, previous] = steps[5].observation.match(/\d+,\d|Q\d{4}/g);
+    const [current, previous] = steps[5].observation.match(/\d+,\d|\d+(?= hPa)/g);
     assert.equal(Math.floor(Number(current.replace(",", "."))), decoded.pressure.hpa);
-    assert.equal(steps[5].change, changes[1 + Math.sign(decoded.pressure.hpa - +previous.slice(1))]);
+    assert.equal(steps[5].change, changes[1 + Math.sign(decoded.pressure.hpa - Number(previous))]);
     trends.add(steps[5].change);
     for (const step of steps) {
+      assert.ok(step.cue && step.rule);
+      assert.notEqual(examples[step.topic].code.join(""), step.code);
+      assert.ok(!step.observation.includes(step.code));
       assert.ok(readBack(step, step.code));
       for (const field of step.fields) {
         assert.equal(new Set(field.options).size, 3);

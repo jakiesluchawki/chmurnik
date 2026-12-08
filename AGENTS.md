@@ -26,6 +26,10 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-08 the owner clarified that METAR tasks must be playable
+  without pilot training. Start from a familiar weather question, teach
+  the notation on different numbers, then ask for one concrete action
+  at a time. Make the task clear even from a direct link to a game.
 - On 2026-12-08 the owner asked for lasting variety at Stacja METAR.
   Vary the decisions and evidence as well as the numbers. Keep the first
   independent result separate from extra practice and targeted repeats.

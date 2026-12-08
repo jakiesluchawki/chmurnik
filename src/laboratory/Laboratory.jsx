@@ -26,7 +26,7 @@ function Catalogue({ today }) {
   const [book, setBook] = useState(() => stations.map(({ id }) => loadSession(id)));
   const [shifts, setShifts] = useState(getBook);
   const run = shifts.active && shifts[shifts.active];
-  const invitation = !run ? "Ustaw przyrządy według meldunku i zdobądź naszywkę obserwatora."
+  const invitation = !run ? "Poznaj pogodowe kody od zera. Zacznij od temperatury na lotnisku."
     : run.repair?.open ? "Wróć do korekty. Odczyt " + (run.index + 1) + " z " + run.order.length + "."
     : run.index < run.order.length ? "Wróć do stacji. Odczyt " + (run.index + 1) + " z " + run.order.length + "."
     : run.handover?.open ? "Wróć do porównania meldunków z lotniska."
