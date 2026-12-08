@@ -205,9 +205,10 @@
 .met-solution strong { font-weight: 500; }
 .met-solution mark { padding: .03em 0; background: var(--apricot); color: var(--night); border-radius: .15em; }
 .met-result .met-contrast { font-weight: 500; color: var(--rust); }
-.met-repair { display: grid; min-width: 0; gap: 12px; }
-.met-repair p { font-size: .96rem; }
+.met-repair p[role=status] { font-size: 1rem; text-wrap: pretty; }
 .met-repair p[data-correct=true] { color: var(--green); font-weight: 500; }
+.met-repair p[data-correct=true] svg { vertical-align: middle; }
+.met-repair .met-board .lab-text { justify-self: center; }
 .met-solution svg { color: var(--apricot); }
 .met-summary { align-items: start; }
 .met-log h2 { margin-bottom: 18px; }
@@ -242,7 +243,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .met-mist { transition: opacity .32s ease; }
-  .met-tokens label { transition: color .14s, background-color .18s, transform .14s; }
+  .met-tokens label { transition: transform .14s, box-shadow .14s; }
   .met-tokens label[data-checked=true] { transform: translateY(-2px); }
   .met-instrument, .met-result { animation: met-in .35s ease-out both; }
   .met-award { animation: met-press .53s cubic-bezier(.27,.75,.32,1.35) both; }
@@ -279,7 +280,7 @@
   .met-tokens { gap: 6px; }
 }
 @media (max-width: 365px) {
-  .met-station .met-repair .met-quiet { font-size: .9rem; padding-inline: 8px; }
+  .met-station .met-result .met-quiet { font-size: .94rem; padding-inline: 8px; }
   .met-stages { gap: 3px; }
   .met-progress { font-size: .82rem; }
   .met-station .lab-top :is(button,a) { font-size: .84rem; }

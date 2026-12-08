@@ -23,11 +23,13 @@ import {
   clearObservationDraft,
   loadObservationDraft,
   saveObservationDraft,
+  watchObservationDraft,
 } from "../lib/storage.js";
 import {
   confirmedGenera,
   MAX_BACKUP_BYTES,
   normalizeObservation,
+  observationDraftFields,
   observationFromRecognition,
   observationTitle,
   savedHypothesisMessage,
@@ -400,14 +402,31 @@ function ObservationDetail({ entry, onBack, onChange, navigate, notebook }) {
 }
 
 function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
+  const [openedDraft] = useState(loadObservationDraft);
+  const lastDraft = useRef(openedDraft);
   const [form, setForm] = useState(() => ({
     ...observationFromRecognition(null),
-    ...(loadObservationDraft() || {}),
+    ...openedDraft,
   }));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [draftOk, setDraftOk] = useState(true);
   const [discard, setDiscard] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const editedCopy = useRef(false);
+  // Compare just the validated text fields, never an attachment. Recheck
+  // synchronously before writing, even if a storage event hasn't arrived yet.
+  const draftChanged = () => notebook && (editedCopy.current ||
+    JSON.stringify(lastDraft.current) !== JSON.stringify(loadObservationDraft()));
+  useEffect(() => {
+    if (!notebook) return;
+    const check = () => {
+      setConflict(draftChanged());
+      setDiscard(false);
+    };
+    check();
+    return watchObservationDraft(check);
+  }, [notebook]);
   if (collapsed) return null;
   const hasText = Boolean(form.evidence.trim() || form.location.trim() ||
     form.confirmedCloudId || (form.cloud && form.cloud !== "Nierozpoznana"));
@@ -416,12 +435,27 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
     const next = { ...form, ...changes };
     setForm(next);
     setDiscard(false);
+    if (draftChanged()) {
+      // The other tab can undo its edit. That does not save our local copy
+      // or make it safe to overwrite the shared draft on the next keystroke.
+      editedCopy.current = true;
+      setConflict(true);
+      return;
+    }
     // The small text draft is saved on input so even an immediate close is safe.
-    setDraftOk(saveObservationDraft(next));
+    const saved = saveObservationDraft(next);
+    if (saved && notebook) lastDraft.current = observationDraftFields(next);
+    setDraftOk(saved);
+    setConflict(false);
   };
   const removeDraft = () => {
+    if (notebook && draftChanged() !== conflict) {
+      setConflict(!conflict);
+      setDiscard(false);
+      return;
+    }
     if (!discard) return setDiscard(true);
-    if (!clearObservationDraft()) {
+    if (!conflict && !clearObservationDraft()) {
       setNotice("Nie udało się usunąć szkicu z tej przeglądarki.");
       return;
     }
@@ -454,7 +488,7 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
       await saveObservation(normalizeObservation({
         ...form, evidence: form.evidence.trim(), location: form.location.trim(),
       }));
-      clearObservationDraft();
+      if (!draftChanged()) clearObservationDraft();
       await onSaved(form.id);
     } catch {
       setNotice(
@@ -535,17 +569,21 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
           sprawdzeniu cech.
         </p>
       )}
-      {draftOk ? <p className="field-safety">
+      {conflict ? <p className="sky-conflict" role="alert">
+        Szkic zmienił się w innej karcie. Ta kopia nie zapisuje się automatycznie.
+        Możesz zapisać ją osobno przed wyjściem, bez zmieniania tamtego szkicu.
+      </p> : draftOk ? <p className="field-safety">
         {hasText ? "Tekst zapisany w lokalnym szkicu." : "Szkic zachowuje tylko tekst."}{" "}
         {form.photo && "Aby zachować zdjęcie, zapisz obserwację przed wyjściem z Dziennika."}
       </p> : <p role="alert">Nie udało się zachować szkicu. Zapisz obserwację przed wyjściem z Dziennika.</p>}
       <button className="button button--primary" type="submit" disabled={busy || !hasContent}>
-        {busy ? "Przygotowuję…" : "Zapisz obserwację"}
+        {busy ? "Przygotowuję…" : conflict ? "Zapisz jako osobny wpis" : "Zapisz obserwację"}
         <Check size={18} />
       </button>
       {hasContent && <div className="sky-draft-actions">
         <button type="button" className="field-source" disabled={busy} onClick={removeDraft}>
-          <Trash size={16} /> {discard ? "Potwierdź usunięcie szkicu" : "Usuń szkic"}
+          <Trash size={16} /> {conflict ? (discard ? "Potwierdź odrzucenie kopii" : "Odrzuć tę kopię")
+            : discard ? "Potwierdź usunięcie szkicu" : "Usuń szkic"}
         </button>
         {discard && <button type="button" className="field-source" onClick={() => setDiscard(false)}>Anuluj</button>}
       </div>}
@@ -566,6 +604,14 @@ export function SkyCollection({
   const [error, setError] = useState("");
   const [formMode, setFormMode] = useState(() => loadObservationDraft() ? "open" : "closed");
   const formOpen = formMode === "open";
+  const [externalDraft, setExternalDraft] = useState(false);
+  const waiting = formMode === "parked" || (formMode === "closed" && externalDraft);
+  useEffect(() => {
+    if (!notebook || formMode !== "closed") return;
+    const check = () => setExternalDraft(Boolean(loadObservationDraft()));
+    check();
+    return watchObservationDraft(check);
+  }, [notebook, formMode]);
   const [favorite, setFavorite] = useState(false);
   const [date, setDate] = useState("");
   const [filter, setFilter] = useState("");
@@ -698,7 +744,7 @@ export function SkyCollection({
   const startEntry = (
     <button className={notebook ? "button button--primary" : "button button--secondary"}
       onClick={() => setFormMode("open")}>
-      <Plus size={19} /> {formMode === "parked" ? "Wróć do szkicu" : "Dodaj wpis"}
+      <Plus size={19} /> {waiting ? "Wróć do szkicu" : "Dodaj wpis"}
     </button>
   );
   return (
@@ -920,8 +966,8 @@ export function SkyCollection({
                 alt=""
               />
               <div>
-              <h2>{formMode === "parked" ? "Czeka na Ciebie szkic" : "Tu pojawią się Twoje obserwacje"}</h2>
-              <p>{formMode === "parked"
+              <h2>{waiting ? "Czeka na Ciebie szkic" : "Tu pojawią się Twoje obserwacje"}</h2>
+              <p>{waiting
                 ? "Zapisz obserwację, żeby dołączyć ją do kolekcji. Zdjęcie nie jest częścią kopii tekstu."
                 : "Zacznij od jednego szczegółu. Jak wygląda spód chmury? Co zmieniło się po kilku minutach?"}
               </p>

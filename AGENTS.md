@@ -26,6 +26,9 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-08 the owner endorsed the current visual direction. Keep the
+  Pages preview's pink paper, olive type, photographic evidence and tactile
+  laboratory; polish the learning paths without replacing that identity.
 - On 2026-12-07 the owner requested a separate weather laboratory with
   original tactile illustrations, better interactions and a visual polish
   pass. Publish this iteration only on GitHub Pages for comparison. Keep

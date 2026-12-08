@@ -37,9 +37,10 @@ test("empty and unknown targets do not invent comparison candidates", () => {
 test("the atlas receives and opens the validated single-cloud destination", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(source, /initialCloudId=\{atlasTarget.cloudId\}/);
-  assert.match(source, /const \[selected, setSelected\] = useState\(initialCloudId\)/);
-  assert.match(source, /setSelected\(initialCloudId\)/);
+  assert.match(source, /useState\(\{ id: initialCloudId \}\)/);
+  assert.match(source, /setSelection\(\{ id: initialCloudId \}\)/);
   assert.match(source, /cloud=\{getCloud\(selected\)\}/);
+  assert.match(source, /initialImageId=\{imageId\}/);
   assert.match(source, /initialComparisonIds=\{atlasTarget.comparisonIds\}/);
 });
 

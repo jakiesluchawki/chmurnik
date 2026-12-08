@@ -242,7 +242,9 @@
 @keyframes lab-open { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .lab-cover img { transition: transform .6s cubic-bezier(.16,.76,.34,1); }
-  .lab :is(button,.lab-start) { transition: color .18s, background-color .18s, transform .2s; }
+  /* Switch inverted label/fill colours together. A crossfade would make
+     labels briefly disappear at the midpoint of each selection. */
+  .lab :is(button,.lab-start) { transition: transform .2s, box-shadow .16s; }
   .lab button:active:not(:disabled) { transform: scale(.98); }
   .lab-station[data-paused="false"] :is(.lab-inquiry,.lab-reference,.lab-settings) { animation: lab-open .32s ease-out; }
   .lab-rain { animation: lab-drop .88s linear infinite; }

@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowSquareOut,
+  ArrowsClockwise,
   BookOpen,
   Camera as CameraIcon,
   CaretDown,
@@ -81,6 +82,11 @@ import { ProfileCursor, ProfileReadout, ProfileViewport } from "./laboratory/Pro
 import { editName, exampleStep, nameStart } from "./laboratory/names.js";
 import { photoSubjects } from "./laboratory/photo-clues.js";
 import { genusSource, photoContrast } from "./laboratory/photo-pairs.js";
+import { ObservationResult } from "./laboratory/ObservationResult.jsx";
+import { fieldFrame, fieldReading } from "./laboratory/field-frames.js";
+import { nextLesson, studyPlan } from "./laboratory/study-path.js";
+import { usePhotoProgress, useStudyTrail } from "./laboratory/useStudyTrail.jsx";
+import { emptyObservation, readObservation, rememberObservation } from "./laboratory/observer-session.js";
 import {
   aviationBriefingSets,
   metarDecodeSections,
@@ -95,7 +101,8 @@ import {
   soundingScenarios,
   soundingTemperatureGrid,
 } from "./data/soundings.js";
-import { fieldPrinciples, fieldQuestions } from "./data/field-guide.js";
+import { fieldPrinciples, fieldQuestions as originalQuestions } from "./data/field-guide.js";
+import { fieldQuestions as observerQuestions } from "./laboratory/observer-questions.js";
 import { getSources, sourceList } from "./data/sources.js";
 import {
   cloudBands,
@@ -129,16 +136,12 @@ import {
   loadOnboarding,
   loadPhotoFeedback,
   loadProfile,
-  loadProgress,
-  loadRecognitionStats,
   saveAviationReview,
   saveLessonPosition,
   saveObservationDraft,
   saveOnboarding,
   savePhotoFeedback,
   saveProfile,
-  saveProgress,
-  saveRecognitionStats,
 } from "./lib/storage.js";
 import {
   createRecognitionQuestion,
@@ -149,7 +152,6 @@ import {
   nextRecognitionCloud,
   selectRecognitionCloud,
   shuffle,
-  updateRecognitionStats,
   weakestRecognitionCloud,
 } from "./lib/recognition.js";
 import { studyQuiz } from "./lib/study-quiz.js";
@@ -203,6 +205,7 @@ const nativeNavigation = [
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
 // This collection is being compared on Pages. The 14 existing workshops stay universal.
 const pagesPreview = import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout;
+const fieldQuestions = pagesPreview ? observerQuestions : originalQuestions;
 const offlineScript = import.meta.env.PROD && !Capacitor.isNativePlatform() && "serviceWorker" in navigator
   ? new URL(import.meta.env.BASE_URL + "service-worker.js", window.location.href).href : null;
 const scrollBehavior = () => nativeLayout || window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -301,7 +304,9 @@ function useDialogFocus(onClose, focusFirstControl = true, active = true) {
       const stackIndex = dialogStack.lastIndexOf(dialog);
       if (stackIndex >= 0) dialogStack.splice(stackIndex, 1);
       document.body.style.overflow = previousOverflow;
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      // Returning focus to a tour or placement trigger must not scroll the
+      // newly opened activity to the trigger's position on the old page.
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: pagesPreview });
     };
   }, [active, focusFirstControl]);
 
@@ -325,9 +330,20 @@ function useRoute() {
     return () => window.removeEventListener("hashchange", update);
   }, []);
 
-  const navigate = (next) => {
+  const navigate = (next, options) => {
+    if (pagesPreview && options?.replace === true) {
+      // Changing a photo is not a new visit. Preserve the scroll position
+      // and the previous history entry (often a completed observation).
+      try {
+        window.history.replaceState(window.history.state, "", `#/${next}`);
+        setRoute(next);
+      } catch {
+        window.location.replace(`#/${next}`);
+      }
+      return;
+    }
     window.location.hash = `/${next}`;
-    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    window.scrollTo({ top: 0, behavior: pagesPreview ? "instant" : scrollBehavior() });
   };
 
   return [route, navigate];
@@ -452,7 +468,8 @@ function AppHeader({ route, navigate, children }) {
 
   return (
     <header className="app-header">
-      <button className="brand" onClick={() => navigate("home")} aria-label="Chmurnik, strona główna">
+      <button className="brand" onClick={() => navigate("home")}
+        aria-label={pagesPreview ? "Chmurnik, atlas chmur i atmosfery, strona główna" : "Chmurnik, strona główna"}>
         <span className="brand-wordmark-mark" aria-hidden="true" />
         <span className="sr-only">Chmurnik</span>
         <span className="brand-descriptor"><i aria-hidden="true" /> atlas chmur i atmosfery</span>
@@ -561,6 +578,7 @@ function HomePage({
   profile,
   onPlacement,
   completed,
+  reading,
   onSources,
   onOpenRecommended,
   onOpenOnboarding,
@@ -568,7 +586,11 @@ function HomePage({
   onOpenPhotoRecognition,
   showPhotoRecognition,
 }) {
-  const recommended = learningModules.find((module) => module.id === profile?.moduleId) || learningModules[0];
+  const plan = reading?.plan;
+  const recommended = plan?.module || learningModules.find(module => module.id === profile?.moduleId) || learningModules[0];
+  const followPlan = () => plan?.finished ? onOpenRecognition() : onOpenRecommended(recommended.id, plan?.resume);
+  const observation = pagesPreview && readObservation();
+  const answers = observation && evidenceCoverage(observation.answers);
   const progress = Math.round((completed.length / learningModules.length) * 100);
   const [dailyAnswerVisible, setDailyAnswerVisible] = useState(false);
   const [dailyPhoto, setDailyPhoto] = useState("loading");
@@ -595,11 +617,18 @@ function HomePage({
               onClick={showPhotoRecognition ? onOpenPhotoRecognition : () => navigate("atlas/observer")}
             >
               {showPhotoRecognition ? <CameraIcon size={19} /> : <Eye size={19} />}
-              {showPhotoRecognition ? "Sprawdź chmury na zdjęciu" : "Rozpoznaj widoczne cechy"}
+              {showPhotoRecognition ? "Sprawdź chmury na zdjęciu" : observation?.resultsOpen
+                ? "Wróć do wyniku obserwacji" : answers ? `Wróć do obserwacji · ${answers}/${fieldQuestions.length}`
+                : "Rozpoznaj widoczne cechy"}
             </button>
-            <button className="button button--secondary" onClick={onPlacement}>
+            {plan?.active ? <button className="button button--secondary study-home" onClick={followPlan}>
+              <BookOpen size={19} aria-hidden="true" />
+              {plan.finished ? "Powtórka ze zdjęciami" : plan.resume
+                ? `Wznów lekcję ${recommended.number} · rozdział ${plan.chapter + 1}`
+                : `Przejdź do lekcji ${recommended.number}`}
+            </button> : <button className="button button--secondary" onClick={onPlacement}>
               Dobierz lekcje dla siebie
-            </button>
+            </button>}
           </div>
         </div>
         {Laboratory ? <a className="lab-invite" href="#/laboratorium">
@@ -839,15 +868,23 @@ function HomePage({
         </div>
       </section>
 
-      <section className="blue-section">
+      {plan?.finished ? <section className="blue-section study-finished">
+        <div className="section-heading section-heading--light">
+          <div><span className="eyebrow">{completed.length} z {learningModules.length} modułów</span>
+            <h2>Cała ścieżka za Tobą</h2>
+          </div>
+        </div>
+        <p>Wróć do wybranej lekcji albo sprawdź, co rozpoznasz na zdjęciach bez podpisów.</p>
+        <button className="button button--glass" onClick={() => navigate("learn")}>Zobacz swoje lekcje <ArrowRight size={20} /></button>
+      </section> : <section className="blue-section">
         <div className="section-heading section-heading--light">
           <div>
-            <span className="eyebrow">Następny krok</span>
+            <span className="eyebrow">{plan?.resume ? "Wróć do czytania · rozdział " + (plan.chapter + 1) : "Następny krok"}</span>
             <h2>{recommended.title}</h2>
           </div>
-          {profile && <span className="progress-badge">{progress}% ścieżki</span>}
+          {(profile || (pagesPreview && completed.length > 0)) && <span className="progress-badge">{progress}% ścieżki</span>}
         </div>
-        <p>{recommended.summary}</p>
+        <p>{plan?.resume ? lessons[recommended.id].chapters[plan.chapter].title : recommended.summary}</p>
         <div className="module-preview">
           <div>
             <span>{recommended.level} · {recommended.minutes} min</span>
@@ -855,11 +892,11 @@ function HomePage({
               {recommended.outcomes.slice(0, 4).map((item) => <span key={item}>{item}</span>)}
             </div>
           </div>
-          <button className="round-button" onClick={onOpenRecommended} aria-label="Przejdź do rekomendowanego modułu">
+          <button className="round-button" onClick={followPlan} aria-label={plan?.resume ? "Wróć do czytania" : "Przejdź do rekomendowanego modułu"}>
             <ArrowRight size={24} />
           </button>
         </div>
-      </section>
+      </section>}
 
       <section className="paper-section promise-section">
         <div className="promise-quote">
@@ -871,6 +908,9 @@ function HomePage({
             <span>01</span>
             <h3>Lekcje dopasowane do Ciebie</h3>
             <p>Krótki test podpowie, od którego tematu zacząć. Wszystkie lekcje pozostają dostępne.</p>
+            {plan?.active && <button className="text-button study-placement" onClick={onPlacement}>
+              Dobierz lekcje dla siebie <ArrowRight size={18} />
+            </button>}
           </article>
           <article>
             <span>02</span>
@@ -918,10 +958,30 @@ const nativeOnboardingSteps = [
   { ...onboardingSteps[1], eyebrow: "03 · Nauka i narzędzia", title: "Poznaj pogodę krok po kroku", body: "Rozczytuj METAR i TAF, obliczaj składowe wiatru i ucz się korzystać z map Windy. W pełnej pracowni znajdziesz też warstwy atmosfery, sondaże i ćwiczenia z wyjaśnieniami." },
 ];
 
-function OnboardingModal({ onClose, onFinish }) {
+const pagesTour = pagesPreview && [
+  {
+    ...onboardingSteps[0], eyebrow: "01 · Obserwator", title: "Jaka to chmura?",
+    body: "Wybierz na niebie jedną chmurę. Opisz ją w pięciu krokach i porównaj ze zdjęciami w atlasie.",
+    destination: "atlas/observer", action: "Otwórz Obserwatora",
+  },
+  {
+    eyebrow: "02 · Laboratorium pogody", title: "Jak wysoko sięga tęcza?",
+    body: "Przewidź, co zrobi łuk, kiedy Słońce będzie wyżej. Przesuń Słońce w modelu i sprawdź.",
+    art: "tecza", alt: "Filcowa tęcza nad jeziorem w górskiej dolinie",
+    destination: "laboratorium/tecza", action: "Przejdź do doświadczenia",
+  },
+  {
+    ...onboardingSteps[2], eyebrow: "03 · Nauka", title: "Ucz się w swoim tempie",
+    body: "Dobierz lekcję albo wybierz temat z listy. Na Starcie możesz wrócić do przerwanego rozdziału.",
+    destination: "learn", action: "Zobacz lekcje",
+  },
+];
+
+function OnboardingModal({ onClose, onFinish, navigate }) {
   const [step, setStep] = useState(0);
   const dialogRef = useDialogFocus(onClose, false);
-  const steps = nativeLayout ? nativeOnboardingSteps : onboardingSteps;
+  useQuestionFocus(dialogRef, pagesPreview ? step : 0, false);
+  const steps = nativeLayout ? nativeOnboardingSteps : pagesTour || onboardingSteps;
   const item = steps[step];
   const isLast = step === steps.length - 1;
 
@@ -933,6 +993,7 @@ function OnboardingModal({ onClose, onFinish }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
+        aria-describedby={pagesPreview ? "tour-description" : undefined}
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -940,19 +1001,25 @@ function OnboardingModal({ onClose, onFinish }) {
           <X size={21} />
         </button>
         <figure>
-          <img src={publicAsset(item.image)} alt={item.alt} />
+          <img key={step} src={item.art ? labArt(item.art) : publicAsset(item.image)}
+            data-scene={item.art} alt={item.alt} />
         </figure>
         <div className="onboarding-copy">
           <span className="eyebrow">{item.eyebrow}</span>
           <h2 id="onboarding-title">{item.title}</h2>
-          <p>{item.body}</p>
-          <div className="onboarding-progress" aria-label={`Krok ${step + 1} z ${steps.length}`}>
+          <p id="tour-description">{item.body}</p>
+          {item.destination && <button className="text-button tour-start" onClick={() => {
+            onFinish();
+            navigate(item.destination);
+          }}>{item.action} <ArrowRight size={19} aria-hidden="true" /></button>}
+          <div className="onboarding-progress" role="progressbar" aria-label="Oprowadzenie"
+            aria-valuenow={step + 1} aria-valuemax={steps.length} aria-valuetext={`Krok ${step + 1} z ${steps.length}`}>
             {steps.map((entry, index) => (
               <span key={entry.title} className={index <= step ? "active" : ""} />
             ))}
           </div>
           <div className="onboarding-actions">
-            <button className="text-button" onClick={onFinish}>Pomiń</button>
+            {(!pagesPreview || !isLast) && <button className="text-button" onClick={onFinish}>Pomiń</button>}
             {step > 0 && <button className="button button--secondary" onClick={() => setStep(step - 1)}>Wstecz</button>}
             <button
               className="button button--coral"
@@ -968,22 +1035,20 @@ function OnboardingModal({ onClose, onFinish }) {
 }
 
 function PlacementModal({ onClose, onFinish }) {
-  const [step, setStep] = useState(0);
   const [scores, setScores] = useState([]);
-  const [result, setResult] = useState(null);
+  const step = scores.length;
   const question = placementQuestions[step];
   const dialogRef = useDialogFocus(onClose);
-
-  const answer = (score) => {
-    const nextScores = [...scores, score];
-    if (step === placementQuestions.length - 1) {
-      setScores(nextScores);
-      setResult(calculatePlacement(nextScores));
-    } else {
-      setScores(nextScores);
-      setStep(step + 1);
-    }
-  };
+  useQuestionFocus(dialogRef, pagesPreview ? step : 0, false);
+  const result = !question && calculatePlacement(scores);
+  const recommended = result && learningModules.find(module => module.id === result.moduleId);
+  const unsure = "Nie wiem jeszcze";
+  const options = pagesPreview && question && !question.answers.some(option => option.label === unsure)
+    ? [...question.answers, { label: unsure, score: 0 }] : question?.answers;
+  // The earlier weighted scale gives partial credit to distractors.
+  // A misconception shouldn't move a beginner past the introductory lesson.
+  const answer = score => setScores([...scores, pagesPreview && score !== 2 ? 0 : score]);
+  const back = () => setScores(scores.slice(0, -1));
 
   return (
     <div className="modal-backdrop modal-backdrop--center" onMouseDown={onClose}>
@@ -992,27 +1057,48 @@ function PlacementModal({ onClose, onFinish }) {
         className="placement-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Diagnoza wiedzy"
+        aria-label={pagesPreview ? undefined : "Diagnoza wiedzy"}
+        aria-labelledby={pagesPreview ? "placement-title" : undefined}
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="icon-button placement-close" onClick={onClose} aria-label="Zamknij diagnozę"><X size={22} /></button>
         {!result ? (
           <>
-            <div className="placement-progress" aria-label={`Pytanie ${step + 1} z ${placementQuestions.length}`}>
+            <div className="placement-progress" aria-hidden="true">
               {placementQuestions.map((item, index) => <span key={item.id} className={index <= step ? "active" : ""} />)}
             </div>
-            <span className="eyebrow">Pytanie {step + 1} / {placementQuestions.length}</span>
-            <h2>{question.prompt}</h2>
-            <p className="placement-note">To nie jest egzamin. Odpowiedź służy tylko do wyboru początku.</p>
+            <span className="eyebrow">Pytanie {step + 1} z {placementQuestions.length}</span>
+            <h2 id="placement-title">{question.prompt}</h2>
+            {(!pagesPreview || !step) && <p className="placement-note">{pagesPreview
+              ? "To nie jest egzamin. Pięć odpowiedzi pomoże Ci wybrać pierwszą lekcję."
+              : "To nie jest egzamin. Odpowiedź służy tylko do wyboru początku."}</p>}
             <div className="answer-list">
-              {question.answers.map((option) => (
-                <button key={option.label} onClick={() => answer(option.score)}>
-                  <span>{option.label}</span><ArrowRight size={18} />
+              {options.map((option) => (
+                <button key={question.id + option.label} data-unsure={option.label === unsure} onClick={() => answer(option.score)}>
+                  <span>{option.label}</span><ArrowRight size={18} aria-hidden="true" />
                 </button>
               ))}
             </div>
+            {pagesPreview && step > 0 && <button className="text-button" onClick={back}>
+              <ArrowLeft size={17} /> Poprzednie pytanie
+            </button>}
           </>
+        ) : pagesPreview ? (
+          <div className="placement-result">
+            <LessonSymbol module={recommended} />
+            <span className="eyebrow">Propozycja na początek · {recommended.minutes} min</span>
+            <h2 id="placement-title">{recommended.title}</h2>
+            <p>{recommended.summary}</p>
+            <button className="button button--primary" onClick={() => onFinish(result)}>
+              Otwórz lekcję {recommended.number} <ArrowRight size={18} />
+            </button>
+            <div className="placement-alternatives">
+              <button className="text-button" onClick={back}><ArrowLeft size={17} /> Zmień odpowiedź</button>
+              {recommended !== learningModules[0] &&
+                <button className="text-button" onClick={() => onFinish(calculatePlacement([]))}>Zacznij od podstaw</button>}
+            </div>
+          </div>
         ) : (
           <div className="placement-result">
             <span className="result-icon"><Compass size={32} /></span>
@@ -1094,16 +1180,42 @@ function ChapterCheckpoint({ checkpoint }) {
   );
 }
 
-function LessonSymbol({ module }) {
-  const index = learningModules.indexOf(module);
+function LessonSymbol({ module, index = learningModules.indexOf(module) }) {
   return <span aria-hidden="true" className="lesson-symbol" style={{
     backgroundImage: "url(" + labArt("lekcje") + ")",
     backgroundPosition: (index % 3) * 50 + "% " + Math.floor(index / 3) * 50 + "%",
   }} />;
 }
 
+function StudyLink({ module, chapter, onSelect }) {
+  const resume = Number.isInteger(chapter);
+  return <button className="study-link" onClick={() => onSelect(module.id, resume)}>
+    <LessonSymbol module={module} />
+    <span>
+      <small>{resume ? `Wznów lekcję ${module.number} · rozdział ${chapter + 1}`
+        : `Następna lekcja · ${module.number} · ${module.minutes} min`}</small>
+      <strong>{resume ? lessons[module.id].chapters[chapter].title : module.title}</strong>
+    </span>
+    <ArrowRight size={22} aria-hidden="true" />
+  </button>;
+}
+
+function goToChapter(moduleId, index, instant = false) {
+  const chapter = lessons[moduleId].chapters[index];
+  const node = document.getElementById(`chapter-${moduleId}-${chapter.number}`);
+  // Don't animate a trip through several screens of the previous chapter.
+  const far = pagesPreview && node && Math.abs(node.getBoundingClientRect().top) > window.innerHeight;
+  node?.focus({ preventScroll: true });
+  node?.scrollIntoView({ behavior: instant || far ? "instant" : scrollBehavior(), block: "start" });
+}
+
+const temporaryProgress = "Nie udało się zapisać części postępu. Po odświeżeniu strony możesz utracić ostatnie zmiany.";
+
 function LearnPage({
   completed,
+  reading,
+  jumpToReading,
+  chapterNumber,
   onToggleCompleted,
   onSources,
   initialModule,
@@ -1120,6 +1232,8 @@ function LearnPage({
     () => !window.matchMedia("(max-width: 640px)").matches,
   );
   const lastReadingChapter = useRef(null);
+  const remember = reading?.remember || saveLessonPosition;
+  const plan = reading?.plan;
   const mastery = recognitionMastery(clouds.map((cloud) => cloud.id), recognitionStats);
   const masteryAttempts = mastery.reduce((sum, item) => sum + item.attempts, 0);
   const steadyCount = mastery.filter((item) => item.state === "steady").length;
@@ -1133,11 +1247,28 @@ function LearnPage({
     }
   }, [initialModule, onConsumeInitial]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!selected) return;
     const chapterCount = lessons[selected]?.chapters.length || 1;
-    setActiveChapter(Math.min(loadLessonPosition(selected), chapterCount - 1));
-  }, [selected]);
+    if (!reading) {
+      setActiveChapter(Math.min(loadLessonPosition(selected), chapterCount - 1));
+      return;
+    }
+    // A link from a workshop targets one chapter. Consume the number so
+    // reloading after moving on resumes the new bookmark, not the old link.
+    if (jumpToReading && chapterNumber) {
+      const target = lessons[selected].chapters.findIndex(chapter => chapter.number === chapterNumber);
+      if (target >= 0) remember(selected, target);
+      onSelectModule(selected, true, { replace: true });
+      return;
+    }
+    // Restore only on entry; another tab must not move this reader mid-page.
+    const chapter = reading.positions[selected];
+    setActiveChapter(chapter);
+    if (!jumpToReading) return;
+    const frame = window.requestAnimationFrame(() => goToChapter(selected, chapter, true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [selected, jumpToReading, chapterNumber]);
 
   useEffect(() => {
     const compactPlan = window.matchMedia("(max-width: 720px)");
@@ -1153,6 +1284,7 @@ function LearnPage({
     const compactLesson = window.matchMedia("(max-width: 640px)");
     const chapters = [...document.querySelectorAll(".lesson-chapters .lesson-chapter")];
     let frame;
+    let settled;
     lastReadingChapter.current = null;
     const rememberReadingChapter = () => {
       if (window.innerWidth <= 640 || compactLesson.matches) return;
@@ -1165,28 +1297,37 @@ function LearnPage({
         lastReadingChapter.current = index;
         if (pagesPreview) {
           setActiveChapter(index);
-          saveLessonPosition(selected, index);
+          remember(selected, index);
         }
       }
     };
     const handleLessonWidth = (event) => {
+      clearTimeout(settled);
       if (event.matches && lastReadingChapter.current !== null) {
         setActiveChapter(lastReadingChapter.current);
-        saveLessonPosition(selected, lastReadingChapter.current);
+        remember(selected, lastReadingChapter.current);
       } else if (!event.matches) {
         lastReadingChapter.current = null;
         frame = window.requestAnimationFrame(rememberReadingChapter);
       }
     };
-    window.addEventListener("scroll", rememberReadingChapter, { passive: true });
+    const handleScroll = () => {
+      if (!pagesPreview) return rememberReadingChapter();
+      // Skimming past several chapters to reach the table of contents
+      // should not replace a bookmark with the last one scrolled past.
+      clearTimeout(settled);
+      if (!compactLesson.matches) settled = window.setTimeout(rememberReadingChapter, 240);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     compactLesson.addEventListener("change", handleLessonWidth);
-    rememberReadingChapter();
+    handleScroll();
     return () => {
-      window.removeEventListener("scroll", rememberReadingChapter);
+      clearTimeout(settled);
+      window.removeEventListener("scroll", handleScroll);
       compactLesson.removeEventListener("change", handleLessonWidth);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [selected]);
+  }, [selected, remember]);
 
   useEffect(() => {
     if (!selected || !window.matchMedia("(max-width: 640px)").matches) return;
@@ -1194,7 +1335,8 @@ function LearnPage({
       const rail = document.querySelector(`[data-lesson-contents="${selected}"]`);
       const active = rail?.querySelector(`[data-chapter-index="${activeChapter}"]`);
       if (rail && active) {
-        rail.scrollTo({ left: Math.max(0, active.offsetLeft - 20), behavior: scrollBehavior() });
+        const left = rail.scrollLeft + active.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+        rail.scrollTo({ left: Math.max(0, left - 20), behavior: pagesPreview ? "instant" : scrollBehavior() });
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -1206,15 +1348,15 @@ function LearnPage({
     const practice = lessonPractices[selected];
     const check = moduleChecks[selected];
     const isDone = completed.includes(selected);
+    const following = isDone && reading && nextLesson(completed, selected);
     const experimentLinks = weatherLessonLinks(selected, import.meta.env.BASE_URL);
     const chooseChapter = (index) => {
       const nextIndex = Math.max(0, Math.min(index, content.chapters.length - 1));
+      if (pagesPreview) lastReadingChapter.current = nextIndex;
       setActiveChapter(nextIndex);
-      saveLessonPosition(selected, nextIndex);
+      remember(selected, nextIndex);
       window.requestAnimationFrame(() => {
-        const node = document.getElementById(`chapter-${selected}-${content.chapters[nextIndex].number}`);
-        node?.focus({ preventScroll: true });
-        node?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        goToChapter(selected, nextIndex, pagesPreview && window.innerWidth > 640);
       });
     };
     return (
@@ -1234,12 +1376,13 @@ function LearnPage({
           <div>
             <span className="eyebrow">{module.level} · {module.minutes} min</span>
             <h1>{module.title}</h1>
-            <p>{content.lead}</p>
             {pagesPreview && <button className="button button--primary lesson-resume" onClick={() => chooseChapter(activeChapter)}>
               {activeChapter > 0 ? "Wróć do rozdziału " + (activeChapter + 1) : "Czytaj pierwszy rozdział"} <ArrowRight size={18} />
             </button>}
+            <p>{content.lead}</p>
           </div>
         </div>
+        {reading?.temporary && <p className="study-warning" role="status">{temporaryProgress}</p>}
         {experimentLinks.length > 0 && <section className="lesson-experiments" aria-label="Doświadczenia do tej lekcji">
           <div><span className="eyebrow">Pracownia pogody</span>
             <h2>Sprawdź to krok po kroku</h2>
@@ -1290,7 +1433,12 @@ function LearnPage({
         <div className="lesson-mobile-progress" aria-label={`Rozdział ${activeChapter + 1} z ${content.chapters.length}`}>
           <div>
             <span>Rozdział {activeChapter + 1} z {content.chapters.length}</span>
-            <strong>{content.chapters[activeChapter].title}</strong>
+            {pagesPreview ? <button type="button" onClick={() => {
+              const target = document.querySelector(".lesson-contents [aria-current]");
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ behavior: scrollBehavior(), block: "start", inline: "center" });
+            }}><List size={18} aria-hidden="true" /> Spis treści</button> :
+              <strong>{content.chapters[activeChapter].title}</strong>}
           </div>
           <span aria-hidden="true">
             <i style={{ width: `${((activeChapter + 1) / content.chapters.length) * 100}%` }} />
@@ -1348,11 +1496,15 @@ function LearnPage({
                     <p>{chapter.callout}</p>
                   </div>
                 )}
-                <SourceButton ids={chapter.sourceIds} onOpen={onSources} compact />
+                <SourceButton ids={chapter.sourceIds} onOpen={onSources} compact={!pagesPreview} />
                 <ChapterCheckpoint
                   key={`${selected}-${chapter.number}`}
                   checkpoint={chapter.checkpoint}
                 />
+                {pagesPreview && selected === "lotnictwo" && chapter.number === "03" &&
+                  <a className="lesson-ceiling" href="#/laboratorium/metar/pulap" onClick={() => remember(selected, index)}>
+                    <Flask size={22} /> Laboratorium: O jedną ósmą <ArrowRight size={20} />
+                  </a>}
                 <nav className="lesson-chapter-nav" aria-label="Nawigacja między rozdziałami">
                   <button
                     type="button"
@@ -1402,10 +1554,26 @@ function LearnPage({
               <span><strong>Warunek ukończenia:</strong> {practice.outcome}</span>
             </div>
           </div>
-          <button className={`button ${isDone ? "button--done" : "button--coral"}`} onClick={() => onToggleCompleted(selected)}>
+          <button className={`button ${isDone ? "button--done" : "button--coral"}`}
+            aria-pressed={pagesPreview ? isDone : undefined}
+            title={isDone && pagesPreview ? "Cofnij oznaczenie ukończenia" : undefined}
+            onClick={() => {
+              onToggleCompleted(selected);
+              if (!isDone && pagesPreview) window.requestAnimationFrame(() =>
+                document.querySelector(".study-follow")?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() }));
+            }}>
             {isDone ? <><Check size={19} weight="bold" /> Ukończono</> : <>Oznacz jako ukończone <Check size={19} /></>}
           </button>
         </div>
+        {reading && <div className="study-follow" role="status">
+          {reading.temporary && <p className="study-warning">{temporaryProgress}</p>}
+          {isDone && (following ? <StudyLink module={following} onSelect={onSelectModule} /> :
+            <button className="study-link" onClick={onBack}>
+              <LessonSymbol index={8} />
+              <span><small>Wszystkie lekcje ukończone</small><strong>Wróć do ścieżki i powtórek</strong></span>
+              <ArrowRight size={22} aria-hidden="true" />
+            </button>)}
+        </div>}
       </main>
     );
   }
@@ -1423,8 +1591,10 @@ function LearnPage({
           <span style={{ width: `${(completed.length / learningModules.length) * 100}%` }} />
         </div>
         <strong>{completed.length} z {learningModules.length} modułów</strong>
-        <span>Postęp zapisany na tym urządzeniu</span>
+        <span>{reading?.temporary ? temporaryProgress : pagesPreview ? "Postęp w tej przeglądarce" : "Postęp zapisany na tym urządzeniu"}</span>
       </div>
+      {plan?.active && !plan.finished && <StudyLink module={plan.module}
+        chapter={plan.resume ? plan.chapter : undefined} onSelect={onSelectModule} />}
 
       {pagesPreview ? <nav className="study-shortcuts" aria-label="Ćwiczenia i powtórki">
         <a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Pracownia <ArrowRight size={17} /></a>
@@ -1443,13 +1613,13 @@ function LearnPage({
       <div className="learning-path">
         {learningModules.map((module) => {
           const done = completed.includes(module.id);
-          const chapter = pagesPreview && Math.min(loadLessonPosition(module.id), lessons[module.id].chapters.length - 1);
+          const chapter = reading?.positions[module.id] ?? 0;
           return (
             <button
               className="learning-card"
               key={module.id}
               onClick={() => {
-                setSelected(module.id);
+                if (!pagesPreview) setSelected(module.id);
                 onSelectModule(module.id);
               }}
             >
@@ -1458,7 +1628,7 @@ function LearnPage({
               <span className="learning-card-content">
                 <span className="eyebrow">{pagesPreview ? module.number + " · " : ""}{module.level} · {module.minutes} min</span>
                 <strong>{module.title}</strong>
-                {pagesPreview && (done || chapter > 0) && <small className="lesson-bookmark">
+                {pagesPreview && (done || chapter > 0 || reading?.order.includes(module.id)) && <small className="lesson-bookmark">
                   {done ? <><Check size={16} /> Ukończono</> :
                     <>Rozdział {chapter + 1} z {lessons[module.id].chapters.length}</>}
                 </small>}
@@ -1497,8 +1667,9 @@ function LearnPage({
                 key={item.cloudId}
                 className={`mastery-card mastery-card--${item.state}`}
                 onClick={() => onOpenRecognition(item.cloudId)}
-                aria-label={`Ćwicz ${cloud.name}: ${item.label}`}
+                aria-label={pagesPreview ? undefined : `Ćwicz ${cloud.name}: ${item.label}`}
               >
+                {pagesPreview && <span className="sr-only">Ćwicz </span>}
                 <span className="mastery-code">{cloud.code}</span>
                 <span className="mastery-copy">
                   <strong>{cloud.name}</strong>
@@ -1626,6 +1797,7 @@ function AtlasPage({
   initialTab = "atlas",
   initialCloudId = null,
   initialComparisonIds = null,
+  comparisonFrame,
 }) {
   const [tab, setTab] = useState(initialTab);
   const tabStrip = useTabStrip(tab);
@@ -1634,7 +1806,9 @@ function AtlasPage({
   const [offlineState, setOfflineState] = useState("idle");
   const [cachedCount, setCachedCount] = useState(null);
   const photoCount = clouds.reduce((count, item) => count + item.images.length, 0);
-  const [selected, setSelected] = useState(initialCloudId);
+  const [selection, setSelection] = useState({ id: initialCloudId });
+  const { id: selected, imageId } = selection;
+  const selectCloud = (id, imageId) => setSelection({ id, imageId });
   const [selectedTerm, setSelectedTerm] = useState(null);
   const [comparisonIds, setComparisonIds] = useState(
     initialComparisonIds?.length >= 2 ? initialComparisonIds : comparisonPresets[1].cloudIds,
@@ -1642,7 +1816,7 @@ function AtlasPage({
   const hasAtlasQuery = Boolean(query.trim());
   const heading = {
     atlas: ["Klasyfikacja WMO", "Atlas chmur", "Wybierz jeden z dziesięciu rodzajów, obejrzyj prawdziwe zdjęcia i sprawdź cechy, po których możesz go poznać."],
-    observer: ["Rozpoznawanie po cechach", "Opisz chmurę, którą widzisz", "Odpowiedz na pięć pytań, a otrzymasz propozycje do porównania z atlasem. Jeśli czegoś nie widzisz, nie musisz zgadywać."],
+    observer: [pagesPreview ? "Obserwator" : "Rozpoznawanie po cechach", pagesPreview ? "Opisz chmurę" : "Opisz chmurę, którą widzisz", "Odpowiedz na pięć pytań, a otrzymasz propozycje do porównania z atlasem. Jeśli czegoś nie widzisz, nie musisz zgadywać."],
     compare: ["Podobne rodzaje", "Porównaj chmury", "Wybierz dwa lub trzy rodzaje i obejrzyj ich zdjęcia obok siebie. Opisy pomogą Ci zauważyć różnice."],
     encyclopedia: ["Nazewnictwo chmur", "Indeks WMO", "Znajdź znaczenie nazwy gatunku, odmiany lub cechy chmury i sprawdź, z którymi rodzajami się łączy."],
     cases: ["Najczęstsze pomyłki", "Trudne przypadki", "Zobacz, które chmury łatwo pomylić i jakie obserwacje pomagają je odróżnić."],
@@ -1650,7 +1824,7 @@ function AtlasPage({
 
   useEffect(() => {
     setTab(initialTab);
-    setSelected(initialCloudId);
+    setSelection({ id: initialCloudId });
     setSelectedTerm(null);
     if (initialComparisonIds?.length >= 2) setComparisonIds(initialComparisonIds);
   }, [initialComparisonIds?.join(","), initialCloudId, initialTab]);
@@ -1716,13 +1890,13 @@ function AtlasPage({
   }, [offlineState]);
 
   const openObserver = () => {
-    setSelected(null);
+    selectCloud(null);
     setSelectedTerm(null);
     navigate("atlas/observer");
   };
 
   const openComparison = (cloudIds) => {
-    setSelected(null);
+    selectCloud(null);
     setSelectedTerm(null);
     setComparisonIds(cloudIds);
     navigate(`atlas/compare/${cloudIds.join(",")}`);
@@ -1803,7 +1977,7 @@ function AtlasPage({
               query={query.trim()}
               cloudResults={filtered}
               termResults={matchedTerms}
-              onSelectCloud={setSelected}
+              onSelectCloud={selectCloud}
               onSelectTerm={setSelectedTerm}
               onClear={() => setQuery("")}
             />
@@ -1824,7 +1998,7 @@ function AtlasPage({
                   ))}
                 </div>
               </div>
-              <CloudCardGrid items={filtered} onSelect={setSelected} />
+              <CloudCardGrid items={filtered} onSelect={selectCloud} />
               {offlineScript && (
                 <aside className="atlas-offline">
                   <div>
@@ -1856,13 +2030,13 @@ function AtlasPage({
           key={initialTerm?.id || "all"}
           initialQuery={initialTerm?.name}
           onSelectTerm={setSelectedTerm}
-          onSelectCloud={setSelected}
+          onSelectCloud={selectCloud}
           onSources={onSources}
         />
       )}
       {tab === "observer" && (
         <FieldObserver
-          onOpenCloud={setSelected}
+          onOpenCloud={selectCloud}
           onCompareClouds={openComparison}
           onSaveObservation={onSaveObservation}
           onSources={onSources}
@@ -1871,17 +2045,22 @@ function AtlasPage({
       {tab === "compare" && (
         <CloudComparison
           initialIds={comparisonIds}
-          onOpenCloud={setSelected}
+          frameNumber={comparisonFrame}
+          navigate={navigate}
+          onOpenCloud={selectCloud}
+          onReturn={pagesPreview && readObservation().resultsOpen ? openObserver : null}
           onSources={onSources}
         />
       )}
       {tab === "cases" && <HardCases onCompareClouds={openComparison} onSources={onSources} />}
       {selected && (
         <CloudDetail
+          key={selected}
           cloud={getCloud(selected)}
-          onClose={() => setSelected(null)}
+          initialImageId={imageId}
+          onClose={() => selectCloud(null)}
           onOpenTerm={(id) => {
-            setSelected(null);
+            selectCloud(null);
             setSelectedTerm(id);
           }}
           onOpenComparison={() => openComparison(defaultComparisonIds(selected))}
@@ -1895,7 +2074,7 @@ function AtlasPage({
           onClose={() => setSelectedTerm(null)}
           onOpenCloud={(id) => {
             setSelectedTerm(null);
-            setSelected(id);
+            selectCloud(id);
           }}
           onSources={onSources}
         />
@@ -2016,51 +2195,117 @@ const shapeExamples = {
 };
 
 function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSources }) {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [resultsOpen, setResultsOpen] = useState(false);
+  const [progress, setProgress] = useState(pagesPreview ? readObservation : emptyObservation);
+  const { step, answers, resultsOpen, alternate } = progress;
   const [saveNotice, setSaveNotice] = useState(null);
+  const [canResume, setCanResume] = useState(true);
   const questionHeadingRef = useRef(null);
   const resultsHeadingRef = useRef(null);
-  const hasNavigatedRef = useRef(false);
+  const picked = useRef(null);
+  const questionActions = useRef(null);
+  const hasNavigatedRef = useRef(pagesPreview && Object.keys(answers).length > 0);
   const coverage = evidenceCoverage(answers);
   const question = fieldQuestions[step];
+  const example = pagesPreview ? fieldFrame : getCloudImage;
   const selectedId = answers[question.id];
-  const ranked = useMemo(
-    () => scoreFieldObservation(clouds.map((cloud) => cloud.id), answers),
-    [answers],
-  );
-  const topResults = fieldHypotheses(ranked);
-  const verdict = observationVerdict(topResults);
-  const discriminator = nextDiscriminatingObservation(topResults);
-  const leadingScore = Math.max(topResults[0]?.score || 1, 1);
+  const ready = pagesPreview && coverage === fieldQuestions.length;
+  const last = ready || step === fieldQuestions.length - 1;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (pagesPreview) setCanResume(rememberObservation(progress));
+  }, [progress]);
+
+  useLayoutEffect(() => {
     if (!hasNavigatedRef.current) return;
-    if (resultsOpen) resultsHeadingRef.current?.focus();
-    else questionHeadingRef.current?.focus();
+    const heading = resultsOpen ? resultsHeadingRef.current : questionHeadingRef.current;
+    if (!pagesPreview) return heading?.focus();
+    heading?.focus({ preventScroll: true });
+    heading?.closest(".field-question-panel, .observer-result")?.scrollIntoView({
+      block: "start", behavior: "instant",
+    });
   }, [resultsOpen, step]);
 
-  const choose = (optionId) => {
-    setAnswers((current) => ({ ...current, [question.id]: optionId }));
+  useLayoutEffect(() => {
+    const option = picked.current;
+    picked.current = null;
+    if (!option || !questionActions.current) return;
+    const overlap = option.getBoundingClientRect().bottom - questionActions.current.getBoundingClientRect().top;
+    if (overlap > 0) window.scrollBy({ top: overlap + 8, behavior: "instant" });
+  }, [answers]);
+
+  useEffect(() => {
+    if (!pagesPreview || resultsOpen || !coverage) return;
+    const orientation = window.matchMedia("(orientation: landscape)");
+    let frame;
+    // Rotation moves the notebook from under the questions to beside them.
+    // Restore the active question, not the old page offset. Don't steal focus.
+    const align = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const panel = questionHeadingRef.current?.closest(".field-question-panel");
+        if (!panel || Math.min(innerWidth, innerHeight) > 520 || document.querySelector('[aria-modal="true"]')) return;
+        const active = document.activeElement;
+        if (!active?.contains(panel) && !panel.contains(active)) return;
+        panel.scrollIntoView({ block: "start", behavior: "instant" });
+        panel.querySelector(".field-options .selected")?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+    };
+    orientation.addEventListener("change", align);
+    return () => {
+      cancelAnimationFrame(frame);
+      orientation.removeEventListener("change", align);
+    };
+  }, [coverage, resultsOpen]);
+
+  const choose = (optionId, button) => {
+    if (pagesPreview) picked.current = button;
+    setProgress({ ...progress, answers: { ...answers, [question.id]: optionId }, alternate: false });
+  };
+
+  const edit = (index) => {
+    hasNavigatedRef.current = true;
+    setSaveNotice(null);
+    setProgress({ ...progress, step: index, resultsOpen: false, alternate: false });
   };
 
   const next = () => {
     if (!selectedId) return;
     hasNavigatedRef.current = true;
-    if (step === fieldQuestions.length - 1) setResultsOpen(true);
-    else setStep((current) => current + 1);
+    if (last) setProgress({ ...progress, resultsOpen: true });
+    else edit(step + 1);
   };
 
   const reset = () => {
-    hasNavigatedRef.current = false;
-    setAnswers({});
-    setStep(0);
-    setResultsOpen(false);
+    hasNavigatedRef.current = pagesPreview;
+    setProgress(emptyObservation());
     setSaveNotice(null);
   };
 
+  const resumeNotice = pagesPreview && !canResume && coverage > 0 && (
+    <p role="status">Odpowiedzi są dostępne w tej karcie tylko do odświeżenia strony.</p>
+  );
+
+  if (pagesPreview && resultsOpen) {
+    return <ObservationResult answers={answers} {...fieldReading(answers)}
+      headingRef={resultsHeadingRef} onOpenCloud={onOpenCloud} onCompareClouds={onCompareClouds}
+      onEdit={edit} onReset={reset} alternate={alternate}
+      onSwap={() => setProgress({ ...progress, alternate: !alternate })}
+      onSaveObservation={draft => {
+        const saved = onSaveObservation(draft);
+        if (saved) rememberObservation(emptyObservation());
+        return saved;
+      }}>
+      {resumeNotice}
+      <SourceButton ids={["wmoObservation", "wmoAtlas"]} onOpen={onSources} />
+    </ObservationResult>;
+  }
+
   if (resultsOpen) {
+    const ranked = scoreFieldObservation(clouds.map(cloud => cloud.id), answers);
+    const topResults = fieldHypotheses(ranked);
+    const verdict = observationVerdict(topResults);
+    const discriminator = nextDiscriminatingObservation(topResults);
+    const leadingScore = Math.max(topResults[0]?.score || 1, 1);
     const first = topResults[0] && getCloud(topResults[0].cloudId);
     const second = topResults[1] && getCloud(topResults[1].cloudId);
 
@@ -2087,11 +2332,7 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
             return (
               <button
                 key={item.id}
-                onClick={() => {
-                  hasNavigatedRef.current = true;
-                  setStep(index);
-                  setResultsOpen(false);
-                }}
+                onClick={() => edit(index)}
               >
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <div><small>{item.prompt}</small><strong>{option?.label}</strong></div>
@@ -2209,12 +2450,7 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
           >
             <Notebook size={18} /> {saveNotice === "confirmDraft" ? "Zastąp szkic wynikiem" : "Zapisz obserwację w dzienniku"}
           </button>}
-          <button className="button button--primary" onClick={() => {
-            hasNavigatedRef.current = true;
-            setSaveNotice(null);
-            setStep(0);
-            setResultsOpen(false);
-          }}>
+          <button className="button button--primary" onClick={() => edit(0)}>
             Zmień odpowiedzi
           </button>
           <button className="text-button" onClick={reset}>Nowa obserwacja</button>
@@ -2226,13 +2462,25 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
   return (
     <section className="field-observer">
       <section className="field-method">
+        {pagesPreview && <LessonSymbol index={0} />}
         <span className="eyebrow">Pięć pytań o chmurę</span>
-        <h2>Przyjrzyj się jej cechom</h2>
-        <p>Możesz zmienić odpowiedź lub wybrać „Nie wiem”.</p>
+        <h2>{pagesPreview ? "Jedna chmura na raz" : "Przyjrzyj się jej cechom"}</h2>
+        <p>{pagesPreview ? "Widzisz kilka warstw? Wybierz jedną i opisuj ją aż do końca." : "Możesz zmienić odpowiedź lub wybrać „Nie wiem”."}</p>
         <div className="field-coverage">
           <span style={{ width: `${(coverage / fieldQuestions.length) * 100}%` }} />
         </div>
-        <strong>Udzielone odpowiedzi: {coverage} z {fieldQuestions.length}</strong>
+        <strong>{pagesPreview ? "Odpowiedzi" : "Udzielone odpowiedzi"}: {coverage} z {fieldQuestions.length}</strong>
+        {pagesPreview && coverage > 0 && <div className="observer-ledger">
+          {fieldQuestions.slice(0, coverage).map((item, index) => (
+            <button key={item.id} onClick={() => edit(index)}>
+              <span>{item.eyebrow.split("·").at(-1).trim()}</span>
+              <span>{item.options.find(option => option.id === answers[item.id]).label}</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          ))}
+        </div>}
+        {resumeNotice}
+        {pagesPreview && coverage > 0 && <button className="text-button observer-reset" onClick={reset}>Zacznij od nowa</button>}
         <details><summary>Jak obserwować?</summary><ul>
           {fieldPrinciples.map((item) => <li key={item}><Eye size={17} />{item}</li>)}
         </ul></details>
@@ -2245,11 +2493,8 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
             <button
               key={item.id}
               className={index === step ? "active" : answers[item.id] ? "answered" : ""}
-              onClick={() => {
-                hasNavigatedRef.current = true;
-                setStep(index);
-              }}
-              disabled={!answers[item.id] && index > step}
+              onClick={() => edit(index)}
+              disabled={pagesPreview ? index > coverage : !answers[item.id] && index > step}
               aria-current={index === step ? "step" : undefined}
               aria-label={`Krok ${index + 1}: ${item.prompt}`}
             >
@@ -2272,11 +2517,12 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
             <button
               key={option.id}
               className={selectedId === option.id ? "selected" : ""}
-              onClick={() => choose(option.id)}
+              onClick={event => choose(option.id, event.currentTarget)}
               aria-pressed={selectedId === option.id}
             >
               {question.id === "shape" && shapeExamples[option.id] &&
-                <img alt="" src={publicAsset(getCloudImage(shapeExamples[option.id]).src)} />}
+                <img alt="" src={publicAsset(example(shapeExamples[option.id]).src)}
+                  onError={event => { event.currentTarget.hidden = true; }} />}
               <span>
                 {selectedId === option.id
                   ? <Check size={18} weight="bold" />
@@ -2286,26 +2532,31 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
             </button>
           ))}
         </div>
+        {pagesPreview && question.id === "light" && <details className="shape-credits light-sources">
+          <summary>Co mówi zarys tarczy na zdjęciu?</summary>
+          <p>Ostry brzeg Słońca może być widoczny zarówno przez Stratus, jak i Cirrostratus.
+            Sam zarys nie wystarcza do wyboru. Halo na cienkiej zasłonie przemawia za Cirrostratus.</p>
+          <a href={genusSource("stratus")} target="_blank" rel="noreferrer">Atlas WMO · Stratus</a>
+          <a href="https://cloudatlas.wmo.int/en/physical-constitution-cirrostratus.html" target="_blank" rel="noreferrer">Atlas WMO · Cirrostratus</a>
+          <a href="https://www.nhs.uk/live-well/seasonal-health/sunscreen-and-sun-safety/" target="_blank" rel="noreferrer">NHS · ochrona wzroku</a>
+        </details>}
         {question.id === "shape" && <details className="shape-credits">
           <summary>Fotografie przykładów i licencje</summary>
           {question.options.filter(option => shapeExamples[option.id]).map(option => {
-            const image = getCloudImage(shapeExamples[option.id]);
+            const image = example(shapeExamples[option.id]);
             return <p key={option.id}>{option.label}: <a href={image.page} target="_blank" rel="noreferrer">{image.author} · {image.license}</a></p>;
           })}
         </details>}
-        <footer className="field-question-actions">
+        <footer className="field-question-actions" ref={questionActions}>
           <button
             className="text-button"
-            onClick={() => {
-              hasNavigatedRef.current = true;
-              setStep((current) => Math.max(0, current - 1));
-            }}
+            onClick={() => edit(step - 1)}
             disabled={step === 0}
           >
-            <ArrowLeft size={17} /> Wstecz
+            <ArrowLeft size={17} /> <span>Wstecz</span>
           </button>
           <button className="button button--coral" onClick={next} disabled={!selectedId}>
-            {step === fieldQuestions.length - 1 ? "Zobacz propozycje" : "Następne pytanie"}
+            {last ? "Zobacz propozycje" : "Następne pytanie"}
             <ArrowRight size={17} />
           </button>
         </footer>
@@ -2314,11 +2565,14 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
   );
 }
 
-function CloudComparison({ initialIds, onOpenCloud, onSources }) {
+function CloudComparison({ initialIds, frameNumber, navigate, onOpenCloud, onReturn, onSources }) {
   const [selectedIds, setSelectedIds] = useState(initialIds.slice(0, 3));
-  const selectedClouds = selectedIds.map((id) => {
-    const cloud = getCloud(id);
-    return { cloud, profile: getCloudProfile(id) };
+  const species = selectedIds.map(getCloud);
+  const frameCount = Math.min(...species.map(cloud => cloud.images.length));
+  const frame = pagesPreview && /^[1-9]\d*$/.test(frameNumber) && Number(frameNumber) <= frameCount ? Number(frameNumber) - 1 : 0;
+  const selectedClouds = species.map(cloud => {
+    const image = pagesPreview ? fieldFrame(cloud, frame) : getCloudImage(cloud);
+    return { cloud, image, profile: getCloudProfile(cloud.id) };
   });
   const activePreset = comparisonPresets.find(
     (preset) => preset.cloudIds.length === selectedIds.length
@@ -2330,49 +2584,76 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
 
   useEffect(() => {
     setSelectedIds(initialIds.slice(0, 3));
-  }, [initialIds]);
+  }, [initialIds.join(",")]);
+
+  const show = (ids, nextFrame = frame) => {
+    setSelectedIds(ids);
+    if (pagesPreview) {
+      const suffix = nextFrame ? "/" + (nextFrame + 1) : "";
+      navigate(`atlas/compare/${ids.join(",")}${suffix}`, { replace: true });
+    }
+  };
 
   const toggleCloud = (cloudId) => {
     const selected = selectedIds.includes(cloudId);
     if (selected && selectedIds.length > 2) {
-      setSelectedIds(selectedIds.filter((id) => id !== cloudId));
+      show(selectedIds.filter((id) => id !== cloudId));
     } else if (!selected && selectedIds.length < 3) {
-      setSelectedIds([...selectedIds, cloudId]);
+      show([...selectedIds, cloudId]);
     }
   };
 
   return (
     <section className="cloud-comparison" aria-label="Porównanie rodzajów">
       <h2 className="sr-only">Porównanie rodzajów</h2>
+      {pagesPreview && <div className="comparison-tools">
+        {onReturn && <button className="text-button observer-return" onClick={onReturn}>
+          <ArrowLeft size={18} aria-hidden="true" /> Wróć do mojej obserwacji
+        </button>}
+        {frameCount > 1 && <div className="comparison-reel">
+          <span role="status">Ujęcie {frame + 1} z {frameCount}</span>
+          <button type="button" onClick={() => show(selectedIds, (frame + 1) % frameCount)}>
+            <ArrowsClockwise size={18} aria-hidden="true" /> Pokaż inne zdjęcia
+          </button>
+        </div>}
+      </div>}
       <div
         className="comparison-cloud-strip"
         style={{ "--comparison-count": selectedClouds.length }}
         aria-live="polite"
       >
-        {selectedClouds.map(({ cloud }, index) => (
+        {selectedClouds.map(({ cloud, image }, index) => (
           <article key={index}>
-            <select className="comparison-replace" value={cloud.id} aria-label={`Zmień rodzaj ${index + 1}: ${cloud.name}`}
-              onChange={event => setSelectedIds(selectedIds.map((id, i) => i === index ? event.target.value : id))}>
-              {clouds.filter(item => item.id === cloud.id || !selectedIds.includes(item.id))
-                .map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-            </select>
+            <span className="comparison-chooser">
+              <select className="comparison-replace" value={cloud.id} aria-label={`Zmień rodzaj ${index + 1}: ${cloud.name}`}
+                onChange={event => show(selectedIds.map((id, i) => i === index ? event.target.value : id))}>
+                {clouds.filter(item => item.id === cloud.id || !selectedIds.includes(item.id))
+                  .map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+              </select>
+              {pagesPreview && <CaretDown aria-hidden="true" size={16} weight="bold" />}
+            </span>
             <div>
               <img
-                src={publicAsset(getCloudImage(cloud).src)}
-                alt={`${cloud.name}, ${cloud.polish}`}
+                key={image.id}
+                src={publicAsset(image.src)}
+                alt={pagesPreview ? image.note : `${cloud.name}, ${cloud.polish}`}
+                onError={pagesPreview ? event => { event.currentTarget.hidden = true; } : undefined}
                 loading="lazy"
                 decoding="async"
               />
+              {pagesPreview && <span className="comparison-unavailable">Zdjęcie niedostępne</span>}
               <span className="cloud-code">{cloud.code}</span>
             </div>
             <span className="eyebrow">{cloud.level}</span>
             <h3><CloudName>{cloud.name}</CloudName></h3>
             <p>{cloud.polish}</p>
             <small>{cloud.altitude}</small>
-            <button className="card-link" onClick={() => onOpenCloud(cloud.id)}>
+            <button className="card-link" type="button" aria-haspopup="dialog"
+              aria-label={pagesPreview ? `Zdjęcia i opis: ${cloud.name}` : undefined}
+              onClick={() => onOpenCloud(cloud.id, image.id)}>
               Zdjęcia i opis <ArrowRight size={16} />
             </button>
-            <a className="comparison-credit" href={getCloudImage(cloud).page} target="_blank" rel="noreferrer">{getCloudImage(cloud).author} · {getCloudImage(cloud).license}</a>
+            <a className="comparison-credit" href={image.page} target="_blank" rel="noreferrer">{image.author} · {image.license}</a>
           </article>
         ))}
       </div>
@@ -2380,6 +2661,10 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
       <section className="comparison-next-evidence">
         <span className="eyebrow">{pagesPreview ? "Na co spojrzeć na zdjęciach" : "Co jeszcze zaobserwować"}</span>
         <p>{nextEvidence}</p>
+        {pagesPreview && <details>
+          <summary>Wskazówki do tych zdjęć</summary>
+          {selectedClouds.map(({ cloud, image }) => <p key={image.id}><strong>{cloud.name}:</strong> {image.diagnostic}</p>)}
+        </details>}
       </section>
 
       <details className="comparison-more">
@@ -2389,7 +2674,7 @@ function CloudComparison({ initialIds, onOpenCloud, onSources }) {
           <button
             key={preset.id}
             className={activePreset?.id === preset.id ? "active" : ""}
-            onClick={() => setSelectedIds(preset.cloudIds)}
+            onClick={() => show(preset.cloudIds, 0)}
           >
             <span>{preset.label}</span>
             <strong>{preset.title}</strong>
@@ -3040,18 +3325,13 @@ function HardCases({ onCompareClouds, onSources }) {
   );
 }
 
-function DiagnosticPhotoGallery({ cloud }) {
-  const [activeIndex, setActiveIndex] = useState(0);
+function DiagnosticPhotoGallery({ cloud, initialImageId }) {
+  const [activeIndex, setActiveIndex] = useState(() =>
+    pagesPreview ? cloud.images.indexOf(getCloudImage(cloud, initialImageId)) : 0);
   const [revealed, setRevealed] = useState(false);
   const image = cloud.images[activeIndex];
   const inspection = useAtlasFocus(image, pagesPreview && revealed, publicAsset);
   const galleryTitleId = `diagnostic-gallery-${cloud.id}`;
-
-  useEffect(() => {
-    setActiveIndex(0);
-    setRevealed(false);
-    inspection.reset();
-  }, [cloud.id]);
 
   const selectFrame = (index) => {
     setActiveIndex(index);
@@ -3063,8 +3343,56 @@ function DiagnosticPhotoGallery({ cloud }) {
     selectFrame((activeIndex + offset + cloud.images.length) % cloud.images.length);
   };
 
+  const controls = (
+    <div className="diagnostic-gallery__controls" role="group" aria-label="Wybierz kadr diagnostyczny">
+      <button
+        type="button"
+        className="diagnostic-gallery__arrow"
+        onClick={() => moveFrame(-1)}
+        aria-label="Poprzedni kadr"
+      >
+        <ArrowLeft size={19} />
+      </button>
+      <div className="diagnostic-gallery__thumbs">
+        {cloud.images.map((candidate, index) => (
+          <button
+            type="button"
+            key={candidate.id}
+            className={index === activeIndex ? "active" : ""}
+            onClick={() => selectFrame(index)}
+            aria-label={`Pokaż kadr ${index + 1} z ${cloud.images.length}${Laboratory ? "" : ": " + candidate.note}`}
+            aria-pressed={index === activeIndex}
+          >
+            <img src={publicAsset(candidate.src)} alt="" loading="lazy" decoding="async" />
+            <span>{pagesPreview ? index + 1 : String(index + 1).padStart(2, "0")}</span>
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="diagnostic-gallery__arrow"
+        onClick={() => moveFrame(1)}
+        aria-label="Następny kadr"
+      >
+        <ArrowRight size={19} />
+      </button>
+    </div>
+  );
+  const toggle = (
+    <button
+      type="button"
+      className={revealed ? "text-button" : "button button--coral"}
+      onClick={() => { inspection.closeExample(); setRevealed(!revealed); }}
+      aria-expanded={revealed}
+      aria-controls={`${galleryTitleId}-analysis`}
+    >
+      {revealed ? <>Ukryj opis zdjęcia</> : <>Pokaż opis zdjęcia <Eye size={17} /></>}
+    </button>
+  );
+
   return (
     <section className="diagnostic-gallery" aria-labelledby={galleryTitleId}>
+      {pagesPreview ? <h3 id={galleryTitleId} className="sr-only">Zdjęcia i cechy rodzaju</h3> :
       <header className="diagnostic-gallery__heading">
         <div>
           <span className="eyebrow">Porównaj zdjęcia · {cloud.images.length} przykłady</span>
@@ -3074,7 +3402,7 @@ function DiagnosticPhotoGallery({ cloud }) {
           Obejrzyj chmurę w różnym świetle i na różnych etapach rozwoju.
           Spróbuj wskazać jej charakterystyczne cechy, a potem porównaj je z opisem.
         </p>
-      </header>
+      </header>}
 
       <div className="diagnostic-gallery__stage">
         <figure>
@@ -3089,13 +3417,19 @@ function DiagnosticPhotoGallery({ cloud }) {
           </>}
         </figure>
 
+        {pagesPreview && controls}
         <div className="diagnostic-gallery__analysis">
+          {pagesPreview && !revealed && <div className="atlas-plate-prompt">
+            <span className="eyebrow">Przyjrzyj się · {activeIndex + 1} z {cloud.images.length}</span>
+            <h4>Po czym poznajesz, że to <CloudName>{cloud.name}</CloudName>?</h4>
+          </div>}
+          {pagesPreview && toggle}
           <div
             className="diagnostic-gallery__content"
             id={`${galleryTitleId}-analysis`}
             aria-live="polite"
           >
-            {!revealed ? (
+            {!revealed && pagesPreview ? <p>Wskaż lupą ważny szczegół, a potem porównaj go z przykładem z atlasu.</p> : !revealed ? (
               <>
                 <span className="eyebrow">Najpierw obserwacja</span>
                 <h4>
@@ -3121,57 +3455,18 @@ function DiagnosticPhotoGallery({ cloud }) {
               </a>
             </div>}
           </div>
-          <button
-            type="button"
-            className={revealed ? "text-button" : "button button--coral"}
-            onClick={() => { inspection.closeExample(); setRevealed(!revealed); }}
-            aria-expanded={revealed}
-            aria-controls={`${galleryTitleId}-analysis`}
-          >
-            {revealed ? <>Ukryj opis zdjęcia</> : <>Pokaż opis zdjęcia <Eye size={17} /></>}
-          </button>
+          {!pagesPreview && toggle}
         </div>
       </div>
 
-      <div className="diagnostic-gallery__controls" aria-label="Wybierz kadr diagnostyczny">
-        <button
-          type="button"
-          className="diagnostic-gallery__arrow"
-          onClick={() => moveFrame(-1)}
-          aria-label="Poprzedni kadr"
-        >
-          <ArrowLeft size={19} />
-        </button>
-        <div className="diagnostic-gallery__thumbs">
-          {cloud.images.map((candidate, index) => (
-            <button
-              type="button"
-              key={candidate.id}
-              className={index === activeIndex ? "active" : ""}
-              onClick={() => selectFrame(index)}
-              aria-label={`Pokaż kadr ${index + 1} z ${cloud.images.length}${Laboratory ? "" : ": " + candidate.note}`}
-              aria-pressed={index === activeIndex}
-            >
-              <img src={publicAsset(candidate.src)} alt="" loading="lazy" decoding="async" />
-              <span>{String(index + 1).padStart(2, "0")}</span>
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="diagnostic-gallery__arrow"
-          onClick={() => moveFrame(1)}
-          aria-label="Następny kadr"
-        >
-          <ArrowRight size={19} />
-        </button>
-      </div>
+      {!pagesPreview && controls}
     </section>
   );
 }
 
 function CloudDetail({
   cloud,
+  initialImageId,
   onClose,
   onOpenComparison,
   onOpenTerm,
@@ -3181,6 +3476,7 @@ function CloudDetail({
   const profile = getCloudProfile(cloud.id);
   const leadImage = getCloudImage(cloud);
   const dialogRef = useDialogFocus(onClose);
+  const close = <button className="icon-button detail-close" onClick={onClose} aria-label="Zamknij kartę"><X size={22} /></button>;
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -3193,15 +3489,29 @@ function CloudDetail({
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button className="icon-button detail-close" onClick={onClose} aria-label="Zamknij kartę"><X size={22} /></button>
-        <div className="detail-image">
-          <img src={publicAsset(getCloudImage(cloud).src)} alt={`${cloud.name}, ${cloud.polish}`} />
-          <span className="cloud-code">{cloud.code}</span>
-        </div>
+        {pagesPreview ? <>
+          <header className="atlas-plate-title">
+            <span>{cloud.code}</span>
+            <div>
+              <h2><CloudName>{cloud.name}</CloudName></h2>
+              <p>{cloud.polish}</p>
+            </div>
+            {close}
+          </header>
+          <DiagnosticPhotoGallery cloud={cloud} initialImageId={initialImageId} />
+        </> : <>
+          {close}
+          <div className="detail-image">
+            <img src={publicAsset(leadImage.src)} alt={`${cloud.name}, ${cloud.polish}`} />
+            <span className="cloud-code">{cloud.code}</span>
+          </div>
+        </>}
         <div className="detail-body">
           <span className="eyebrow">{cloud.level} · {cloud.altitude}</span>
-          <h2><CloudName>{cloud.name}</CloudName></h2>
-          <p className="detail-polish">{cloud.polish}</p>
+          {!pagesPreview && <>
+            <h2><CloudName>{cloud.name}</CloudName></h2>
+            <p className="detail-polish">{cloud.polish}</p>
+          </>}
           <p className="detail-lead">{cloud.headline}</p>
           <p className="detail-essence">{profile.essence}</p>
           <div className="detail-analysis-actions">
@@ -3222,7 +3532,7 @@ function CloudDetail({
               <ArrowRight size={18} />
             </button>
           </div>
-          <DiagnosticPhotoGallery cloud={cloud} />
+          {!pagesPreview && <DiagnosticPhotoGallery cloud={cloud} />}
           <section>
             <h3>Na co patrzeć</h3>
             <ul>{cloud.observe.map((item) => <li key={item}><Check size={16} />{item}</li>)}</ul>
@@ -3300,12 +3610,12 @@ function CloudDetail({
               <ul>{profile.fieldChecklist.map((item) => <li key={item}><Check size={16} />{item}</li>)}</ul>
             </section>
           </div>
-          <section className="photo-record">
+          {!pagesPreview && <section className="photo-record">
             <span className="eyebrow">Metryka fotografii</span>
             <p>{leadImage.note}</p>
             <p><strong>{leadImage.author}</strong> · {leadImage.license}</p>
             <a href={leadImage.page} target="_blank" rel="noreferrer">Strona pliku i licencja <ArrowSquareOut size={15} /></a>
-          </section>
+          </section>}
           <SourceButton ids={[...cloud.sourceIds, "wmoPrinciples", "wmoMotherClouds", "wmoMotherNames", "faaWeather", "commons"]} onOpen={onSources} />
         </div>
       </section>
@@ -5758,6 +6068,7 @@ function RecognitionNotes({ children }) {
 
 function RecognitionTest({
   stats,
+  recorded,
   initialCloudId,
   initialImageId,
   onUpdateStats,
@@ -5789,7 +6100,6 @@ function RecognitionTest({
   const [pair, setPair] = useState(null);
   const [sources, setSources] = useState(null);
   const [photo, setPhoto] = useState("loading");
-  const [recorded, setRecorded] = useState(true);
   useEffect(() => {
     lastImageByCloud.current[question.cloudId] = question.imageId;
   }, [question.cloudId, question.imageId]);
@@ -5810,7 +6120,7 @@ function RecognitionTest({
     const correct = id === question.cloudId;
     setAnswer(id);
     if (pagesPreview) setRound(rows => [...rows, { cloudId: question.cloudId, imageId: question.imageId, choice: id }]);
-    setRecorded(onUpdateStats(updateRecognitionStats(stats, question.cloudId, correct)) !== false);
+    onUpdateStats(question.cloudId, correct);
   };
 
   const next = () => {
@@ -5955,6 +6265,7 @@ function RecognitionTest({
           <p>
             Porównujesz podobne chmury. Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach.
             Częściej wracają te, które zdarza Ci się pomylić. {recorded && "Wynik zostaje na tym urządzeniu."}
+            {!recorded && (!answer || reviewing) && "Część odpowiedzi jest dostępna tylko do odświeżenia strony."}
           </p>
         </div>
       </section>
@@ -5990,16 +6301,16 @@ export function App() {
     const saved = loadProfile();
     return learningModules.some(module => module.id === saved?.moduleId) ? saved : null;
   });
-  const [completed, setCompleted] = useState(() => {
-    const records = loadProgress();
-    return Array.isArray(records) ? learningModules.filter(item => records.includes(item.id)).map(item => item.id) : [];
-  });
+  const { completed, toggleCompleted, reading: trail } = useStudyTrail(pagesPreview);
+  const [temporaryProfile, setTemporaryProfile] = useState(false);
+  const reading = trail && { ...trail, temporary: trail.temporary || temporaryProfile,
+    plan: studyPlan(trail, completed, profile?.moduleId) };
   const [placementOpen, setPlacementOpen] = useState(false);
   const [sourceIds, setSourceIds] = useState(null);
   const [entryModule, setEntryModule] = useState(null);
   const [recognitionOpen, setRecognitionOpen] = useState(false);
   const [recognitionTarget, setRecognitionTarget] = useState(null);
-  const [recognitionStats, setRecognitionStats] = useState(() => loadRecognitionStats(clouds.map(cloud => cloud.id)));
+  const { stats: recognitionStats, recorded, record: updateRecognition } = usePhotoProgress(pagesPreview);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [photoPaused, setPhotoPaused] = useState(false);
   const [photoRecognitionOpen, setPhotoRecognitionOpen] = useState(
@@ -6048,7 +6359,7 @@ export function App() {
     availableUpdate.waiting.postMessage({ type: "SKIP_WAITING" });
   };
 
-  const [routeName, routeDetail, routePayload] = route.split("/");
+  const [routeName, routeDetail, routePayload, routeFrame] = route.split("/");
   const validRoute = useMemo(
     () => (Laboratory && routeName === "laboratorium") || [...navItems.map((item) => item.id), "sources", "practice", "support", "privacy"].includes(routeName) ? routeName : "home",
     [routeName],
@@ -6058,27 +6369,15 @@ export function App() {
 
   const chooseProfile = (result) => {
     setProfile(result);
-    saveProfile(result);
+    setTemporaryProfile(!saveProfile(result));
     setPlacementOpen(false);
     setEntryModule(result.moduleId);
     navigate(`learn/${result.moduleId}`);
   };
 
-  const openRecommended = () => {
-    const moduleId = profile?.moduleId || "obserwacja";
-    setEntryModule(moduleId);
-    navigate(`learn/${moduleId}`);
-  };
-
-  const toggleCompleted = (id) => {
-    const next = completed.includes(id) ? completed.filter((item) => item !== id) : [...completed, id];
-    setCompleted(next);
-    saveProgress(next);
-  };
-
-  const updateRecognition = (stats) => {
-    setRecognitionStats(stats);
-    return saveRecognitionStats(stats);
+  const openRecommended = (id, resume = false, options) => {
+    if (pagesPreview && resume) navigate(`learn/${id}/czytaj`, options);
+    else navigate(`learn/${id}`);
   };
 
   const openRecognition = (cloudId = null, imageId = null) => {
@@ -6163,6 +6462,7 @@ export function App() {
             {...pageProps}
             profile={profile}
             completed={completed}
+            reading={reading}
             onPlacement={() => setPlacementOpen(true)}
             onOpenRecommended={openRecommended}
             onOpenOnboarding={() => setOnboardingOpen(true)}
@@ -6175,6 +6475,9 @@ export function App() {
           <LearnPage
             key={entryModule || routeDetail || "path"}
             completed={completed}
+            reading={reading}
+            jumpToReading={pagesPreview && routePayload === "czytaj"}
+            chapterNumber={routeFrame}
             onToggleCompleted={toggleCompleted}
             onSources={setSourceIds}
             initialModule={
@@ -6184,7 +6487,7 @@ export function App() {
             }
             onConsumeInitial={() => setEntryModule(null)}
             onBack={() => navigate("learn")}
-            onSelectModule={(id) => navigate(`learn/${id}`)}
+            onSelectModule={openRecommended}
             recognitionStats={recognitionStats}
             onOpenRecognition={openRecognition}
           />
@@ -6195,6 +6498,7 @@ export function App() {
             onSources={setSourceIds}
             onSaveObservation={saveFieldObservation}
             initialComparisonIds={atlasTarget.comparisonIds}
+            comparisonFrame={routeFrame}
             initialTerm={pagesPreview && routeDetail === "encyclopedia" ? getTaxonomyTerm(routePayload) : null}
             initialCloudId={atlasTarget.cloudId}
             initialTab={atlasTarget.tab}
@@ -6212,7 +6516,8 @@ export function App() {
       {!labStation && <BottomNav route={validRoute} navigate={navigate} />}
       {!pagesPreview && quickTest}
       {placementOpen && <PlacementModal onClose={() => setPlacementOpen(false)} onFinish={chooseProfile} />}
-      {onboardingOpen && <OnboardingModal onClose={() => setOnboardingOpen(false)} onFinish={finishOnboarding} />}
+      {onboardingOpen && <OnboardingModal onClose={pagesPreview ? finishOnboarding : () => setOnboardingOpen(false)}
+        onFinish={finishOnboarding} navigate={navigate} />}
       {photoPaused && <button className="button button--primary photo-resume" onClick={() => setPhotoPaused(false)}><ImageSquare size={20} /> Wróć do zdjęcia</button>}
       {photoRecognitionOpen && (
         <PhotoRecognitionModal paused={photoPaused}
@@ -6236,6 +6541,7 @@ export function App() {
       {recognitionOpen && (
         <RecognitionTest
           stats={recognitionStats}
+          recorded={recorded}
           initialCloudId={recognitionTarget?.cloudId}
           initialImageId={recognitionTarget?.imageId}
           onUpdateStats={updateRecognition}

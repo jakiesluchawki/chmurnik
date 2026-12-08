@@ -131,7 +131,7 @@
   .stamp-paper { animation: stamp-arrive .25s ease-out both; }
   .stamp-paper img[data-press=true] { animation: stamp-press .34s cubic-bezier(.36,.01,.4,.99) both; }
   .stamp-paper strong { animation: stamp-ink .22s .11s ease-out both; }
-  .stamp-options label { transition: transform .12s, background-color .18s, color .18s; }
+  .stamp-options label { transition: transform .12s; }
   @keyframes stamp-arrive {
     from { opacity: 0; transform: translateY(7px); }
   }

@@ -260,6 +260,30 @@ try {
   assert.equal(report.atlas.filter(r => r.ok).length, 30, "All downloaded atlas photos survive offline upgrade");
   report.checks.atlasOffline = true;
   if (prefix === "/chmurnik/") {
+    await page.goto(base + "#/atlas/compare/cirrus,cirrostratus/2");
+    await page.reload();
+    await page.locator(".comparison-reel").getByText("Ujęcie 2 z 3").waitFor();
+    const photos = page.locator(".comparison-cloud-strip img");
+    assert.equal(await photos.count(), 2);
+    for (const img of await photos.all()) await img.evaluate(el => el.decode());
+    await page.locator(".comparison-reel button").click();
+    await page.locator(".comparison-reel").getByText("Ujęcie 3 z 3").waitFor();
+    for (const img of await photos.all()) await img.evaluate(el => el.decode());
+    report.checks.offlineComparison = true;
+
+    await page.goto(base + "#/laboratorium/metar/pulap");
+    await page.reload();
+    await page.getByRole("button", { name: "Bez zmiany", exact: true }).click();
+    await page.getByRole("button", { name: "Dodaj 1/8", exact: true }).click();
+    await page.locator(".ceiling-key").waitFor();
+    assert.equal(await page.locator(".ceiling-level[data-active=true]").innerText(), "1200 ft");
+    await page.locator(".ceiling-runway").evaluate(el => el.decode());
+    await page.locator(".ceiling-bank img").first().evaluate(el => el.decode());
+    await page.reload();
+    await page.getByRole("button", { name: "Odejmij jedną ósmą" }).click();
+    assert.equal(await page.locator(".ceiling-level[data-active=true]").innerText(), "2600 ft");
+    report.checks.offlineCeiling = true;
+
     await page.goto(base + "#/laboratorium/metar");
     await page.reload();
     await page.locator(".met-art img").first().evaluate(img => img.decode());

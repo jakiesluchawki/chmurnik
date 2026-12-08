@@ -1,0 +1,195 @@
+.met-station .ceiling-invite { grid-column: 1 / -1; background: #e4d8f6; }
+.ceiling-invite > span { width: clamp(76px, 8.5vw, 118px); }
+.ceiling-invite img { display: block; }
+.ceiling-invite img:last-child { width: 72%; margin-left: 18%; scale: -1 1; }
+.ceiling .met-layout > *, .ceiling .met-summary > * { min-width: 0; overflow-wrap: anywhere; }
+.ceiling .ceiling-airfield { margin-top: 16px; }
+.ceiling-scene {
+  --flag-size: clamp(.88rem, 1.3vw, 1.15rem);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  border-radius: var(--radius);
+  aspect-ratio: 1160 / 652;
+  min-height: 7.5rem;
+  background: #a590cc;
+}
+.ceiling-runway { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ceiling-level, .ceiling-bank, .ceiling-pin, .ceiling-level span { position: absolute; }
+.ceiling-level { width: 100%; height: 0; }
+.ceiling-level::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #402350ab;
+}
+.ceiling-level[data-active=true]::before { border-top: 2px solid var(--grape); }
+.ceiling-level span, .ceiling-pin {
+  padding: .2em .62em;
+  color: var(--night);
+  background: var(--cream);
+  font-size: var(--flag-size);
+  font-weight: 500;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+  border-radius: 0 16px 16px 0;
+  white-space: nowrap;
+}
+.ceiling-level[data-active=true] span, .ceiling-pin { background: var(--grape); color: white; }
+.ceiling-pin { right: 0; border-radius: 16px 0 0 16px; }
+.ceiling-bank {
+  inset: auto 4.1em 0 5.2em;
+  font-size: var(--flag-size);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+}
+.ceiling-bank img {
+  grid-row: 1;
+  width: 138%;
+  height: auto;
+  max-width: none;
+  justify-self: center;
+  transform-origin: center 78%;
+  translate: 0 22%;
+  scale: 1 1.55;
+}
+.ceiling-bank[data-solid=true] img { width: 174%; }
+.ceiling-bank img[data-mirror=true] { scale: -1 1.55; }
+.ceiling-airfield figcaption, .ceiling-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+.ceiling-airfield figcaption { flex-wrap: wrap; font-size: .94rem; }
+.ceiling-scale { text-align: center; padding-block: 16px; border-block: 1px solid var(--rule); }
+.ceiling-scale > div { flex: 1; min-width: 0; }
+.ceiling .ceiling-scale button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(44px, 5vw, 56px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: white;
+  background: var(--grape);
+  box-shadow: 0 3px var(--night);
+  font-size: 1.2rem;
+}
+.ceiling-scale strong, .ceiling-airfield b { font-weight: 500; color: var(--violet-ink); }
+.ceiling-octas { display: flex; gap: 3px; margin: 0 auto 6px; max-width: 340px; }
+.ceiling-octas span { flex: 1; height: 13px; border-radius: 5px; background: var(--soft); border: 1px solid #91668f; }
+.ceiling-octas span:nth-child(4) { margin-right: 6px; }
+.ceiling-octas span[data-full=true] { background: var(--grape); border-color: var(--grape); }
+.ceiling-notes { display: grid; align-content: center; gap: clamp(14px, 1.6vw, 24px); container: ceiling-notes / inline-size; }
+.ceiling-notes h2 { font-size: clamp(1.63rem, 2.45vw, 2.45rem); }
+.ceiling-rule p, .ceiling-why p + p { margin-top: 8px; }
+.ceiling-key, .ceiling-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ceiling-key { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.ceiling-key span { text-align: center; padding: 8px 0; border-radius: 14px; font-size: .91rem; }
+.ceiling-key b { display: block; font-size: 1rem; font-weight: 500; }
+.ceiling-key [aria-current] { color: white; background: var(--grape); }
+.ceiling .ceiling-picks > * {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 10px 3px;
+  background: var(--cream);
+  border: 1px solid #76476138;
+  box-shadow: 0 3px #c28d86;
+  border-radius: 16px;
+  color: var(--night);
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.ceiling .ceiling-picks svg { width: 1.6em; height: 1.6em; color: var(--violet-ink); }
+.ceiling .ceiling-picks [data-checked=true] { color: white; background: var(--grape); box-shadow: 0 3px var(--night); }
+.ceiling-picks [data-checked=true] svg { color: inherit; }
+.ceiling-ticket {
+  background: var(--soft);
+  padding: clamp(15px, 2vw, 28px);
+  border-radius: var(--radius);
+  color: var(--night);
+}
+.ceiling-ticket b { margin-right: 6px; font-size: 1.1em; }
+.ceiling-ticket .met-tokens { margin-top: 10px; }
+.ceiling-ticket .met-tokens + div { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
+.ceiling-ticket .met-tokens span:not([data-correct=true],[data-wrong=true]) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0 12px;
+  min-height: 0;
+}
+.ceiling-test .met-result { margin-top: 0; scroll-margin-block: 14px; }
+.ceiling .met-log summary { flex-wrap: wrap; }
+.ceiling .met-log summary strong { margin-left: auto; }
+@media (hover: hover) {
+  .ceiling-picks > :is(button,[data-checked=false]):hover { border-color: var(--grape); background: white; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ceiling-pin { transition: top .32s cubic-bezier(.22,.7,.25,1); }
+  .ceiling-bank img { animation: cloud-fill .28s ease-out both; }
+  .ceiling-picks > *, .ceiling-scale button { transition: transform .18s, box-shadow .18s; }
+  .ceiling-picks label[data-checked=true] { transform: translateY(-2px); }
+  .ceiling .ceiling-picks > :active, .ceiling-scale button:active:not(:disabled) { transform: translateY(2px); }
+  @keyframes cloud-fill { from { opacity: 0; transform: scale(.66); } }
+}
+@media (forced-colors: active) {
+  .ceiling-octas span[data-full=true], .ceiling-level[data-active=true] span, .ceiling-key [aria-current] { outline: 2px solid Highlight; }
+}
+@media (max-width: 850px) {
+  .ceiling .ceiling-airfield, .ceiling-airfield figcaption, .ceiling-scale { margin-top: 8px; }
+  .ceiling-scale { padding-block: 10px; }
+  .ceiling-notes, .ceiling-test .met-result { gap: 12px; }
+  .ceiling .met-layout { gap: 15px; }
+}
+@media (max-width: 365px) {
+  .ceiling .ceiling-picks > * { font-size: .92rem; padding-inline: 2px; }
+  .ceiling-picks { gap: 6px; }
+  .ceiling-airfield figcaption { gap: 4px 8px; font-size: .88rem; }
+}
+@media (max-height: 680px) and (max-width: 555px) {
+  .ceiling-notes, .ceiling-test .met-result, .ceiling .met-layout { gap: 8px; }
+  .ceiling-scale { padding-block: 6px; }
+  .ceiling-notes h2 { font-size: 1.42rem; }
+  .ceiling .ceiling-picks > * { padding-block: 6px; gap: 2px; min-height: 58px; }
+}
+@container ceiling-notes (width < 17rem) {
+  .ceiling-picks { grid-template-columns: 1fr; }
+  .ceiling-key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ceiling .ceiling-picks > * { flex-direction: row; gap: 10px; min-height: 48px; }
+}
+/* Keep the runway in sight when a phone is turned during a prediction. */
+@media (min-width: 550px) and (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .lab.met-station.ceiling { width: min(94%, 960px); max-width: none; }
+  .ceiling .lab-top { padding-block: max(2px, env(safe-area-inset-top)) 2px; }
+  .ceiling .met-layout {
+    grid-template-columns: minmax(0, min(49%, 88svh)) minmax(0, 1fr);
+    gap: clamp(12px, 2.4vw, 22px);
+    align-items: start;
+    margin-top: 6px;
+  }
+  .ceiling .met-layout:not(.ceiling-test) .met-task > .lab-kicker { display: none; }
+  .ceiling .met-task h1 { font-size: clamp(1.7rem, 3.8vw, 2.2rem); }
+  .ceiling .ceiling-airfield, .ceiling-airfield figcaption, .ceiling-scale { margin-top: 5px; }
+  .ceiling-airfield figcaption { gap: 4px 8px; font-size: .88rem; }
+  .ceiling-scale { padding-block: 4px; }
+  .ceiling .ceiling-scale button { width: 44px; }
+  .ceiling-notes, .ceiling-test .met-result { gap: 7px; }
+  .ceiling-key span { padding-block: 4px; }
+  .ceiling-rule p { margin-top: 5px; }
+  .ceiling-notes h2 { font-size: 1.48rem; }
+  .ceiling .ceiling-picks > * { min-height: 60px; padding-block: 6px; gap: 3px; }
+  .ceiling .ceiling-ticket { padding: 10px 12px; }
+  .ceiling .met-task > p { margin-block: 5px; }
+}

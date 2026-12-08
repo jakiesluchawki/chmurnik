@@ -9,6 +9,8 @@ export const newBook = () => ({
 });
 const finished = run => run && run.index === run.order.length;
 const full = run => run.order.length === skills.length && !run.correction && run.number > 0;
+export const canReviewFullDuty = book => Boolean(finished(book.solo) && book.solo.correction &&
+  finished(book.last) && full(book.last) && book.last.number < book.solo.number);
 const hasSetting = (skill, value) => scales[skill].values.includes(value);
 
 export function resultFor(run, report = reportFor(run.number)) {
@@ -50,17 +52,24 @@ function begin(book, mode, correction) {
       order = [...order.slice(offset), ...order.slice(0, offset)];
     }
   }
-  return { ...book, serial: number || book.serial, active: mode,
+  // The optional handover is played after the original score was recorded.
+  // Keep that work with the full card when a short drill takes the solo slot.
+  const last = correction && full(prior) ? prior : book.last;
+  return { ...book, serial: number || book.serial, active: mode, last,
     [mode]: { number, order, index: 0, entries: [], draft: emptyPair(), correction } };
 }
 
 export function dutyUpdate(book, { type, value }) {
   if (type === "recap") {
+    if (canReviewFullDuty(book)) {
+      if (value === "last" && (!book.active || book.active === "solo")) return { ...book, active: "last" };
+      if (value === "solo" && book.active === "last") return { ...book, active: "solo" };
+    }
     return !book.active && (value === "solo" || value === "guide") && finished(book[value])
       ? { ...book, active: value } : book;
   }
   if (type === "start" && (value === "solo" || value === "guide")) return begin(book, value, false);
-  if (type === "retry") return begin(book, "solo", true);
+  if (type === "retry") return book.active === "last" ? book : begin(book, "solo", true);
   if (type === "lobby") return { ...book, active: null };
   const run = book[book.active];
   if (!run) return book;
@@ -123,6 +132,7 @@ export function restoreBook(stored) {
     book.best = stored.best;
   }
   if (["guide", "solo"].includes(stored.active) && book[stored.active]) book.active = stored.active;
+  if (stored.active === "last" && canReviewFullDuty(book)) book.active = "last";
   return book;
 }
 

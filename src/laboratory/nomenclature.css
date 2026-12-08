@@ -259,6 +259,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pages] .encyclopedia-index :is(.name-steps, .index-modes, .nomenclature-choices, .nomenclature-genera) button {
-    transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s;
+    transition: border-color .16s, box-shadow .16s;
   }
 }

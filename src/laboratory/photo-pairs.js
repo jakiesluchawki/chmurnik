@@ -34,7 +34,7 @@ const contrasts = {
   "cirrostratus|cumulus": "Cirrostratus przepuszcza światło jak cienka zasłona. Cumulus ma zwykle wypukły, ostro obrysowany wierzchołek i zacieniony spód. Oba rodzaje mogą być widoczne naraz.",
   "cirrostratus|nimbostratus": "Cirrostratus jest przezroczysty i może dać halo. Nimbostratus całkiem zakrywa Słońce, a jego dolną granicę często rozmywa opad.",
   "cirrostratus|stratocumulus": "Cirrostratus tworzy cienką zasłonę. Stratocumulus daje rozpoznawalne wały lub płaty o własnych cieniach. Zwróć uwagę, czy za nimi nie ma jeszcze innej warstwy.",
-  "cirrostratus|stratus": "Cirrostratus zwykle ma białawą, przezroczystą strukturę, czasem z halo. Stratus częściej wygląda jak niska szara pokrywa. Fotografię bez punktu odniesienia trudno ocenić po jasności.",
+  "cirrostratus|stratus": "Ostry brzeg Słońca na zdjęciu nie rozstrzyga. Cirrostratus tworzy białawą, przezroczystą zasłonę, czasem z halo. Stratus częściej wygląda jak niska szara pokrywa.",
 
   "cirrus|cumulonimbus": "Włókna mogą należeć do obu rodzajów. W Cumulonimbus poszukaj ich połączenia z potężną wieżą. Samotne, jedwabiste pasma bardziej pasują do Cirrus.",
   "cirrus|cumulus": "Porównaj kontur. W Cirrus krawędź często rozszczepia się na włókna. Cumulus układa się w wypukłe kopuły o wyraźnym obrysie.",

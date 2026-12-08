@@ -7,6 +7,7 @@ const KEYS = {
   recognition: "cloud-recognition:recognition",
   observationDraft: "cloud-recognition:observation-draft",
   lessonPositions: "cloud-recognition:lesson-positions",
+  readingOrder: "chmurnik:reading-order:v1",
   aviationReview: "cloud-recognition:aviation-review",
   photoFeedback: "cloud-recognition:photo-feedback",
   onboarding: "chmurnik:onboarding:v1",
@@ -48,16 +49,47 @@ export function saveProgress(progress) {
   return write(KEYS.progress, progress);
 }
 
-export function loadLessonPosition(lessonId) {
+export function loadLessonPositions() {
   const positions = read(KEYS.lessonPositions, {});
-  const index = positions && typeof positions === "object" && !Array.isArray(positions)
-    ? positions[lessonId] : null;
+  return positions && typeof positions === "object" && !Array.isArray(positions) ? positions : {};
+}
+
+export function loadLessonPosition(lessonId) {
+  const index = loadLessonPositions()[lessonId];
   return Number.isInteger(index) && index >= 0 ? index : 0;
 }
 
 export function saveLessonPosition(lessonId, chapterIndex) {
-  const positions = read(KEYS.lessonPositions, {});
+  const positions = loadLessonPositions();
   return write(KEYS.lessonPositions, { ...positions, [lessonId]: chapterIndex });
+}
+
+export function loadReadingOrder() {
+  return read(KEYS.readingOrder, []);
+}
+
+export function saveReadingOrder(order) {
+  return write(KEYS.readingOrder, order);
+}
+
+function watchKeys(keys, listener) {
+  const onStorage = event => {
+    if (event.key === null || keys.includes(event.key)) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
+export function watchReading(listener) {
+  return watchKeys([KEYS.lessonPositions, KEYS.readingOrder, KEYS.progress], listener);
+}
+
+export function watchObservationDraft(listener) {
+  return watchKeys([KEYS.observationDraft], listener);
+}
+
+export function watchRecognition(listener) {
+  return watchKeys([KEYS.recognition], listener);
 }
 
 export function loadJournal() {

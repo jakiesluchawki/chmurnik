@@ -1,5 +1,72 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-08: From an observation to a lesson, Pages only
+
+The approved mobile reference and the live Pages build were the baseline.
+Retained the pink paper, olive type, violet actions, Romie and Roobert,
+the tactile teaching models and the licensed cloud photography. No rollout
+to the separate domain, change to native recognition or Apple submission.
+
+- In the old 390 × 844 observer the first choice left the next action at
+  y ≈ 1258. The first result heading started at y ≈ 1194, the journal
+  action at y ≈ 4554. Back from comparison lost all five answers. Checked
+  the new sticky action, side-by-side photos, visible contrast and draft
+  action, including Back, switching a candidate, changing a frame, reload,
+  returning to a specific answer and opening the same photo in the atlas.
+  At 320 px and on tablets, checked clearance from navigation separately.
+- The observer keeps answer ids and position for this tab and local day.
+  Exhaustive checks of 8,820 combinations cover weak evidence, ties, drift,
+  absent rain and the difference between a halo and a sharp solar outline.
+  A weak, tied or conflicting lead is not preselected in the journal. This
+  checks the consistency of a teaching aid, **not** identification accuracy.
+  All 45 pairings have a contrast; every genus has three credited frames.
+- Checked guided start, dismissal, replay, placement correction, returning
+  to the last chapter, completion and the next lesson. Tested sequential
+  changes in two tabs, a refused write then recovery, conflicting text
+  drafts (including a second tab reverting its edit), blocked storage
+  and unavailable photographs. An edited, unsaved copy must not claim to
+  have been autosaved. These are not guarantees of atomic writes or a
+  backup of private data.
+- In the METAR station, tested correction of a reading or its supporting
+  code and returning to the full handover after a short review. In
+  “O jedną ósmą” the prediction precedes the change; the practice checks
+  both the direction and the supporting group. The six fictional pairs
+  agree with the reader. Opening the lesson takes the learner to chapter
+  03, even with a different bookmark. Consulting the model or the lesson
+  during a pair marks that attempt as assisted; replay preserves first
+  attempts. These are teaching examples, not operational flight guidance.
+- Checked the first frame and settled geometry of long cloud names and
+  sampled foreground/background contrast during control transitions.
+  A 0.001 ms transition still exposed old dimensions in reduced motion.
+  The Pages view now suppresses these transitions entirely in that mode.
+  Touch checks turn the viewport during a selection, prediction and pair.
+  At 568 × 320 the five steps move to the edge; in landscape the runway
+  and the control for the lower layer can be seen together.
+- Run `npm run build:pages` then `npm run check:study -- --engine chromium`
+  and repeat with `--engine webkit` and `--engine firefox`. Run separately
+  with `--observer` for five intermediate sizes, `--tour` for onboarding,
+  and `--rotate` for four phone sizes in both orientations. Add
+  `--axe /path/to/axe.min.js` for local scans and `--playwright-path` for
+  an external installation. Profiles and generated screenshots are
+  disposable and must stay out of Git.
+- For this Pages build, the four study suites reported 100, 50, 12 and
+  12 axe scans per engine (Chromium, WebKit and Firefox). No violations
+  reported in 522 scans of repeated states and viewports. This is not a
+  count of distinct pages or a manual accessibility certification. Also
+  ran the main and rotation suites on a second WebKit build. The laboratory
+  and station checks passed at 320, 390, 768 and 1440 px in all three engines.
+- CI-style unit run: 1,043 passed, none failed; skipped the read-only
+  audit of an absent iOS package. All nine lesson contracts passed.
+  The separate standard build completed without the new interactive
+  routes and copy. No new image downloads were added to the offline shell.
+- The pre-update HTML and worker hashes matched live Pages. Simulated
+  upgrade from cache 108ec9afe66d to baf6b3863b30 on localhost with
+  Chromium offline mode and a disconnected test server in WebKit. Both
+  retained fixture data, opened all 30 photos, the comparison, METAR
+  station and ceiling exercise offline, and retried a failed installation.
+  No system network changes. Not a physical iPhone, installed Apple app,
+  real screen reader or real-user migration test.
+
 ## 2026-12-07: Laboratory and METAR, GitHub Pages preview
 
 Scope: the Pages build at `/chmurnik/`. No upload to the separate domain,

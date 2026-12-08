@@ -19,13 +19,13 @@ import { reportFor, readingParts, scales, skills } from "../src/laboratory/metar
 import { soundingScenarios } from "../src/data/soundings.js";
 import { soundingPoint } from "../src/lib/sounding.js";
 import { clouds } from "../src/data/clouds.js";
-import { fieldQuestions } from "../src/data/field-guide.js";
+import { fieldQuestions } from "../src/laboratory/observer-questions.js";
 import { parseObservationBackup } from "../src/lib/observations.js";
 import { selectDailyPractice } from "../src/lib/daily-cloud.js";
 
 const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
-  url: { type: "string" }, width: { type: "string" },
+  url: { type: "string" }, width: { type: "string" }, output: { type: "string" },
 } });
 const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 assert.ok(["chromium", "webkit", "firefox"].includes(values.engine));
@@ -36,6 +36,12 @@ const button = (p, name) => p.getByRole("button", { name, exact: true });
 const choice = (p, name) => p.getByRole("radio", { name, exact: true });
 const stored = (p, key) => p.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
 const book = p => stored(p, dutyKey);
+async function snapshot(p, name) {
+  if (!values.output) return;
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({ animations: "disabled", path: values.output + "/" + values.engine + "-" +
+    p.viewportSize().width + "-" + name + ".png" });
+}
 async function fit(p, label) {
   const gap = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(gap <= 1, label + ": overflow by " + gap + "px");
@@ -240,7 +246,9 @@ async function altitude(p, base) {
   await scene.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await p.waitForTimeout(330);
   for (const marker of [balloon, cliff]) {
-    const box = await marker.boundingBox();
+    // Measure the actual CSS rectangle. Reconstructing it from Playwright's
+    // transformed corner coordinates can turn a 44px handle into 43.99998px.
+    const box = await marker.evaluate(el => el.getBoundingClientRect().toJSON());
     assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= p.viewportSize().width);
     const x = Math.round(box.x + box.width / 2);
     await p.mouse.move(x, Math.round(box.y + box.height / 2));
@@ -323,13 +331,37 @@ async function guide(p) {
     await p.mouse.click(Math.round(x), Math.round(y));
     assert.equal(Number(await p.locator(".met-face input").inputValue()), index, id);
     await textZoom(p, ".met-precise, .met-reading button");
-    await choice(p, token).check();
+    const wrongCode = id === "visibility" || id === "sky";
+    await choice(p, wrongCode ? report.decoded.clouds[0].code : token).check();
+    if (id === "sky") {
+      await p.locator(".met-precise select").selectOption(String(scales.sky.values.indexOf(report.decoded.clouds[0].height)));
+    }
     const reverse = id === "direction" && p.viewportSize().width === 390;
     if (reverse) {
       const opposite = value > 180 ? value - 180 : value + 180;
       await p.locator(".met-precise select").selectOption(String(scales.direction.values.indexOf(opposite)));
     }
-    await finishPair(p, !reverse);
+    await finishPair(p, !reverse && !wrongCode);
+    if (wrongCode) {
+      const saved = await book(p);
+      await button(p, id === "sky" ? "Popraw odczyt i fragment" : "Popraw fragment depeszy").click();
+      const repair = p.locator(".met-repair");
+      await repair.locator("p[data-correct=false]").waitFor();
+      await snapshot(p, "repair-" + id);
+      await textZoom(p, ".met-repair .met-tokens label, .met-repair p, .met-repair button");
+      await choice(p, token).check();
+      if (id === "sky") {
+        assert.equal(await repair.locator(".lab-primary").count(), 0);
+        await repair.locator(".met-precise select").selectOption(String(index));
+      } else {
+        assert.equal(await repair.locator(".met-precise").count(), 0);
+      }
+      await repair.locator("p[data-correct=true]").waitFor();
+      await snapshot(p, "fixed-" + id);
+      assert.deepEqual(await book(p), saved);
+      await button(p, "Wróć do wyjaśnienia").click();
+      await p.locator(".met-result[data-ok=false] h2").waitFor();
+    }
     if (reverse) {
       const before = await book(p);
       assert.match(await p.locator(".met-contrast").innerText(), /przeciwna strona/);
@@ -410,6 +442,9 @@ async function station(p, base) {
   await guide(p);
   const original = await solo(p, true);
   assert.equal(score(original), 5);
+  await p.locator(".hand-start").click();
+  await p.locator(".hand-field").first().locator("button").nth(1).click();
+  await button(p, "Wynik dyżuru").click();
   await button(p, "Powtórz na nowej depeszy (2)").click();
   const retry = await solo(p);
   assert.deepEqual(retry.order, ["speed", "temperature"]);
@@ -418,6 +453,21 @@ async function station(p, base) {
   assert.equal((await book(p)).best, 5);
   assert.equal(await p.locator(".hand-start").count(), 0);
   assert.equal(await p.locator(".met-award").count(), 0);
+  await button(p, "Karta pełnego dyżuru i dogrywka").click();
+  await p.reload();
+  await p.getByRole("heading", { name: "Ostatni pełny dyżur" }).waitFor();
+  await snapshot(p, "full-card");
+  await p.locator(".hand-start").click();
+  const firstAnswer = p.locator(".hand-field").first().locator("button").nth(1);
+  assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true");
+  await p.locator(".hand-field").last().locator("button").last().click();
+  await p.locator(".hand-play .lab-primary").click();
+  await p.locator(".hand-scene").waitFor();
+  await button(p, "Wynik dyżuru").click();
+  await button(p, "Wróć do wyniku powtórki").click();
+  assert.deepEqual((await book(p)).solo, retry);
+  assert.equal((await book(p)).last.handover.submitted, true);
+  assert.deepEqual((await book(p)).first, original);
   await button(p, "Nowy samodzielny dyżur").click();
   const complete = await solo(p);
   assert.equal(score(complete), 7);
@@ -673,7 +723,12 @@ async function notebook(p, base) {
   await button(p, "Zastąp szkic wynikiem").waitFor();
   assert.equal((await stored(p, draft)).evidence, "Płaska podstawa, ciemna od spodu.");
   await button(p, "Zastąp szkic wynikiem").click();
-  assert.notEqual(await note.inputValue(), "Płaska podstawa, ciemna od spodu.");
+  const generated = await note.inputValue();
+  for (const [i, id] of answers.entries()) {
+    const option = fieldQuestions[i].options.find(item => item.id === id);
+    assert.ok(generated.includes(option.label), "Observer draft should include " + option.label);
+  }
+  assert.ok(!generated.includes("Płaska podstawa, ciemna od spodu."));
   await button(p, "Usuń szkic").click();
   await button(p, "Anuluj").click();
   await button(p, "Usuń szkic").click();

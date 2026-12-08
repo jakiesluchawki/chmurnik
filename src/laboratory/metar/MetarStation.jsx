@@ -5,7 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import { reportFor, skillNames, skills, readout, references, readingParts, contrast } from "./reports.js";
-import { getBook, keepBook, dutyUpdate, dutyKey, progressBySkill, resultFor, retrySkills, score } from "./duty.js";
+import { getBook, keepBook, dutyUpdate, dutyKey, canReviewFullDuty, progressBySkill, resultFor, retrySkills, score } from "./duty.js";
 import Instrument from "./Instruments.jsx";
 import ReportChoices from "./ReportChoices.jsx";
 import { usePractice } from "./usePractice.js";
@@ -13,6 +13,7 @@ import "./station.css";
 import Detective, { DetectiveLink } from "./Detective.jsx";
 import Handover, { HandoverLink } from "./Handover.jsx";
 import StampGame, { StampLink } from "./StampGame.jsx";
+import Ceiling, { CeilingLink } from "./Ceiling.jsx";
 
 const symbols = {
   direction: Compass, sky: Cloud, visibility: Eye, time: Clock, speed: Wind, temperature: Thermometer, pressure: Gauge,
@@ -63,6 +64,7 @@ function SideGames({ onClick }) {
   return <div className="met-games">
     <DetectiveLink onClick={onClick} />
     <StampLink onClick={onClick} />
+    <CeilingLink onClick={onClick} />
   </div>;
 }
 
@@ -98,6 +100,8 @@ function Lobby({ book, dispatch }) {
         {((solo && !waiting) || (guide && !ongoing(guide))) && <div className="lab-inline met-recap">
           {solo && !waiting && <button className="lab-text" onClick={() => dispatch("recap", "solo")}>
             {solo.correction ? "Wynik powtórki" : "Karta dyżuru i dogrywka"} <ArrowRight /></button>}
+          {canReviewFullDuty(book) && <button className="lab-text" onClick={() => dispatch("recap", "last")}>
+            Karta pełnego dyżuru i dogrywka <ArrowRight /></button>}
           {guide && !ongoing(guide) && <button className="lab-text" onClick={() => dispatch("recap", "guide")}>
             Karta przewodnika <ArrowRight /></button>}
         </div>}
@@ -130,26 +134,44 @@ function Milestones({ run, rows }) {
   </ol>;
 }
 
-function Repair({ row }) {
-  const [reading, setReading] = useState(row.value);
-  const [open, setOpen] = useState(false);
+function Repair({ row, report, onClose, onNext, last }) {
+  // This is a guided rehearsal of an already revealed answer. Only a
+  // subsequent independent shift on a new report can change the score.
+  const [value, setValue] = useState(row.value);
+  const [token, setToken] = useState(row.token);
   const { skill, question } = row;
-  const fixed = reading === question.value;
-  return <div className="met-repair">
-    <button className="met-quiet" onClick={() => setOpen(!open)} aria-expanded={open}>
-      <ArrowCounterClockwise />{open ? "Schowaj przyrząd" : "Popraw odczyt na przyrządzie"}
-    </button>
-    {open && <>
-      <Instrument skill={skill} value={reading} onChange={setReading} />
+  const reading = value === question.value;
+  const evidence = token === question.token;
+  const fixed = reading && evidence;
+  const tip = !fixed && value !== null && contrast({ skill, question, value, token }, report);
+  return <div className="met-layout met-repair">
+    <section className="met-task">
+      <h1 tabIndex={-1}>{question.prompt}</h1>
+      <p>{row.reading ? "Odczyt był dobry. Znajdź w depeszy jego źródło."
+        : row.evidence ? "Fragment był dobry. Dopasuj do niego ustawienie przyrządu."
+          : "Popraw ustawienie przyrządu i wskaż pasujący fragment."}</p>
+      {row.reading ? <div className="met-solution"><CheckCircle weight="fill" />
+        <strong>{readout(skill, question.value)}</strong></div> :
+        <Instrument skill={skill} value={value} onChange={setValue} />}
+    </section>
+    <section className="met-board" aria-label="Korekta z pomocą">
+      {row.evidence ? <div className="met-solution"><CheckCircle weight="fill" />
+        <strong>{question.token}</strong></div> :
+        <ReportChoices label="Popraw fragment depeszy" codes={report.groups} selected={token} onChange={setToken} />}
       <p role="status" data-correct={fixed}>
-        {fixed ? "Teraz się zgadza! " : "Ustaw " + readout(skill, question.value) + ". "}
-        Wynik pierwszej próby zostaje bez zmian.
+        {fixed ? <><CheckCircle weight="fill" /> Teraz się zgadza: {question.token} to {readout(skill, question.value)}.</>
+          : tip || (!reading ? "Ustaw " + readout(skill, question.value) + "." : "Sprawdź jeszcze, gdzie jest ten odczyt.")}
       </p>
-    </>}
+      <small>Ćwiczenie z pomocą. Wynik pierwszej próby zostaje bez zmian.</small>
+      {fixed && <button className="lab-primary" onClick={onNext}>
+        {last ? "Zakończ dyżur" : "Następny przyrząd"} <ArrowRight weight="bold" />
+      </button>}
+      <button className="lab-text" onClick={onClose}><ArrowLeft /> Wróć do wyjaśnienia</button>
+    </section>
   </div>;
 }
 
-function Feedback({ row, report, last, dispatch }) {
+function Feedback({ row, report, last, dispatch, onRepair }) {
   const { skill, question, reading, evidence, right, value, token, helped } = row;
   const [prefix, focus, suffix] = readingParts(skill, question);
   const note = contrast(row, report);
@@ -162,12 +184,18 @@ function Feedback({ row, report, last, dispatch }) {
     <p>{question.why}</p>
     {!right && <small>Twój wybór: {token} · {readout(skill, value)}</small>}
     {helped && <small>Próba z podpowiedzią.</small>}
-    {!reading && <Repair row={row} />}
+    {!right && <button className="met-quiet" onClick={onRepair}>
+      <ArrowCounterClockwise />
+      {reading ? "Popraw fragment depeszy" : evidence ? "Popraw odczyt na przyrządzie" : "Popraw odczyt i fragment"}
+    </button>}
     <button className="lab-primary" onClick={() => dispatch("next")}>
       {last ? "Zakończ dyżur" : "Następny przyrząd"} <ArrowRight weight="bold" />
     </button>
     {!reading && skill === "direction" && <a className="lab-text" href="#/layers/wind">
       <Compass /> Porównaj „skąd” i „dokąd” na innym przykładzie
+    </a>}
+    {skill === "sky" && <a className="lab-text" href="#/laboratorium/metar/pulap">
+      <Cloud /> Zobacz, co zmienia jedna ósma nieba
     </a>}
   </div>;
 }
@@ -182,19 +210,28 @@ function Round({ run, dispatch }) {
   const guide = number === 0;
   const ready = draft.token !== null && draft.value !== null;
   const [hint, setHint] = useState(false);
-  return <div className="met-round">
+  const [repair, setRepair] = useState(false);
+  const round = useRef(null);
+  useLayoutEffect(() => {
+    if (!row) return;
+    round.current.querySelector(repair ? "h1" : ".met-result h2")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [repair, Boolean(row)]);
+  const last = index === order.length - 1;
+  return <div className="met-round" ref={round}>
     <div className="met-progress">
       <span>{guide ? "Przewodnik" : correction ? "Powtórka" : "Solo"} · {index + 1}/{order.length}</span>
       <Milestones run={run} rows={rows} />
     </div>
-    <div className="met-layout">
+    {repair && row && !row.right ? <Repair row={row} report={report} last={last}
+      onClose={() => setRepair(false)} onNext={() => dispatch("next")} /> : <div className="met-layout">
       <section className="met-task">
         <h1 tabIndex={-1}>{task.prompt}</h1>
         {!row && <>
           <p>{task.cue}</p>
           <Instrument skill={skill} value={draft.value} onChange={value => dispatch("read", value)} />
         </>}
-        {row && <Feedback row={row} report={report} dispatch={dispatch} last={index === order.length - 1} />}
+        {row && <Feedback row={row} report={report} dispatch={dispatch} last={last} onRepair={() => setRepair(true)} />}
       </section>
       <section className="met-board" aria-label="Depesza szkoleniowa">
         <div className="met-prompt"><span>METAR · przykład szkoleniowy</span>
@@ -220,7 +257,7 @@ function Round({ run, dispatch }) {
             : "Podpowiedź wyłącza tylko ten odczyt z wyniku samodzielnego."}</small>}
         </>}
       </section>
-    </div>
+    </div>}
     {row && <Methods />}
   </div>;
 }
@@ -229,19 +266,24 @@ function Summary({ run, book, dispatch }) {
   const rows = resultFor(run);
   const guide = !run.number;
   const earned = !run.correction && score(run) === skills.length;
-  const next = retrySkills(run);
+  const reviewing = book.active === "last";
+  const next = reviewing ? [] : retrySkills(run);
   return <section className="met-summary">
     <div>
       {earned && <img className="met-award" src={labArt("naszywka")} alt="Naszywka obserwatora" />}
       <span className="lab-kicker">{guide ? "Z przewodnikiem" : run.correction ? "Powtórka na nowym przykładzie" : "Samodzielny dyżur"}</span>
-      <h1 tabIndex={-1}>{earned ? "Naszywka zdobyta!" : "Koniec dyżuru"}</h1>
+      <h1 tabIndex={-1}>{reviewing ? "Ostatni pełny dyżur" : earned ? "Naszywka zdobyta!" : run.correction ? "Koniec powtórki" : "Koniec dyżuru"}</h1>
       <p>{guide ? "Trafne pary z przewodnikiem: " + rows.filter(row => row.right).length : "Trafne pary bez podpowiedzi: " + score(run)} z {rows.length}.</p>
       {!guide && <p>{rows.filter(row => row.helped).length > 0 && "Z podpowiedzią: " + rows.filter(row => row.helped).length + ". "}
         {book.first && "Pierwszy pełny dyżur: " + score(book.first) + "/7. Najlepszy: " + book.best + "/7."}</p>}
       <div className="met-actions">
         {!guide && next.length > 0 && <button className="lab-primary" onClick={() => dispatch("retry")}>
           Powtórz na nowej depeszy ({next.length}) <ArrowRight /></button>}
-        <button className={guide || !next.length ? "lab-primary" : "met-quiet"} onClick={() => dispatch("start", "solo")}>
+        {reviewing && <button className="lab-primary" onClick={() => dispatch("recap", "solo")}>
+          <ArrowLeft /> Wróć do wyniku powtórki</button>}
+        {run.correction && canReviewFullDuty(book) && <button className="met-quiet" onClick={() => dispatch("recap", "last")}>
+          Karta pełnego dyżuru i dogrywka <ArrowRight /></button>}
+        <button className={guide || (!next.length && !reviewing) ? "lab-primary" : "met-quiet"} onClick={() => dispatch("start", "solo")}>
           {ongoing(book.solo) ? "Wznów dyżur" : "Nowy samodzielny dyżur"} <ArrowRight /></button>
         <button className="lab-text" onClick={() => dispatch("lobby")}>Wróć na stację</button>
       </div>
@@ -264,6 +306,7 @@ function Summary({ run, book, dispatch }) {
 }
 
 export default function MetarStation({ from }) {
+  if (from === "pulap") return <Ceiling />;
   if (from === "tropiciel") return <Detective><Methods /></Detective>;
   if (from === "stemple") return <StampGame><Methods fixed /></StampGame>;
   return <Duty from={from} />;
@@ -278,7 +321,8 @@ function Duty({ from }) {
   const [href, label] = Object.hasOwn(destinations, from) ? destinations[from] : ["#/laboratorium", "Laboratorium"];
   const answered = playing && run.entries.length > run.index;
   useLayoutEffect(() => {
-    root.current.querySelector(answered ? ".met-result h2" : "h1")?.focus({ preventScroll: true });
+    if (answered) return;
+    root.current.querySelector("h1")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [run?.number, run?.index, answered, comparing, run?.handover?.submitted]);
   return <main className="lab lab-station met-station" ref={root}>

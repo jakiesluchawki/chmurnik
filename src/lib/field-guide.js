@@ -4,7 +4,7 @@ function selectedOption(question, answerId) {
   return question.options.find((option) => option.id === answerId);
 }
 
-export function scoreFieldObservation(cloudIds, answers) {
+export function scoreFieldObservation(cloudIds, answers, questions = fieldQuestions) {
   const scores = new Map(
     cloudIds.map((cloudId, order) => [
       cloudId,
@@ -12,7 +12,7 @@ export function scoreFieldObservation(cloudIds, answers) {
     ]),
   );
 
-  for (const question of fieldQuestions) {
+  for (const question of questions) {
     const option = selectedOption(question, answers[question.id]);
     if (!option) continue;
 
@@ -99,11 +99,11 @@ export function evidenceCoverage(answers) {
   return fieldQuestions.filter((question) => answers[question.id]).length;
 }
 
-export function createObservationDraft(answers, results, cloudLabel = (cloudId) => cloudId) {
+export function createObservationDraft(answers, results, cloudLabel = (cloudId) => cloudId, questions = fieldQuestions) {
   const supported = fieldHypotheses(results);
   if (supported.length === 0) return null;
   const verdict = observationVerdict(supported);
-  const evidence = fieldQuestions
+  const evidence = questions
     .map((question) => {
       const option = selectedOption(question, answers[question.id]);
       return option ? `${question.eyebrow.split("·").at(-1).trim()}: ${option.label}` : null;

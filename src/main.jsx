@@ -13,6 +13,7 @@ import "./laboratory/legibility.css";
 import "./laboratory/profile.css";
 import "./laboratory/links.css";
 import "./laboratory/nomenclature.css";
+import "./laboratory/observer.css";
 
 const isNative = Capacitor.isNativePlatform();
 

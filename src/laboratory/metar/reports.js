@@ -8,7 +8,7 @@ export const skills = Object.keys(skillNames);
 export const references = [
   ["Met Office · grupy METAR", "https://docs.mavis.metoffice.gov.uk/guidance/metar-decode/"],
   ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", "https://www.imgw.pl/sites/default/files/2021-06/aerodromereportsandforecasts.pdf"],
-  ["EASA · pułap chmur, s. 11 (PDF)", "https://www.easa.europa.eu/en/downloads/43619/en#page=11"],
+  ["EASA · definicja pułapu, SERA art. 2 pkt 50", "https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-standardised-european?erules-id=ERULES-1963177438-9812"],
 ];
 
 // Keep the weather internally consistent. Mix only independent training fields.
@@ -64,7 +64,8 @@ export function reportFor(number) {
       why: ceiling.cover + " zasłania " + (ceiling.cover === "BKN" ? "5 do 7 ósmych nieba" : "całe niebo")
         + ". " + ceiling.code.slice(3) + " × 100 = " + ceiling.height
         + " ft nad lotniskiem. " + (ceiling === clouds[0] ? "Wyższa warstwa nie zmienia pułapu."
-          : clouds[0].cover + " pokrywa najwyżej połowę nieba, więc nie wyznacza pułapu."),
+          : clouds[0].cover + " to " + (clouds[0].cover === "FEW" ? "1–2/8" : "3–4/8")
+            + " nieba. To za mało, żeby ta warstwa wyznaczała pułap."),
     },
     visibility: {
       prompt: "Jaka jest widzialność?", cue: "Zaznacz widzialność przeważającą.",
