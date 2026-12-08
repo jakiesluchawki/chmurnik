@@ -50,6 +50,8 @@ jobs:
         run: cp -R social/2026-09-04-astra/site dist/premiera/astra
       - name: Add the permanent social media library (not bundled in iOS)
         run: cp -R social/library/site dist/assetySM
+      - name: Add the miniature wallpaper gallery (PNGs and ZIPs live in a separate Release)
+        run: cp -R social/2026-12-08-miniatury/site dist/premiera/miniatury
       - name: Add weather-preview social copy for owner approval
         run: cp -R social/2026-09-08-pogoda/site dist/premiera/pogoda
       - name: Add complete workshop release copy for owner approval

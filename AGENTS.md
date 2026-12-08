@@ -26,6 +26,11 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-08 the owner requested an internal TestFlight build of the
+  updated app, including the new Laboratory and beginner METAR path, and
+  12 more wallpaper designs. This opens the TestFlight gate only. Keep
+  chmurnik.cloud, the public App Store and external beta groups unchanged.
+  Keep the wallpaper downloads in the separate Pages gallery.
 - On 2026-12-08 the owner clarified that METAR tasks must be playable
   without pilot training. Start from a familiar weather question, teach
   the notation on different numbers, then ask for one concrete action

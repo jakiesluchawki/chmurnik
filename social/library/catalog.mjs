@@ -1,4 +1,17 @@
+import { bundles, release } from '../2026-12-08-miniatury/collection.mjs';
+
 export const packs = [
+  {
+    id: 'miniatury', source: '2026-12-08-miniatury', date: '2026-12-08',
+    dateLabel: '8 grudnia 2026', status: 'Tapety · 31–42',
+    title: 'Pogoda w miniaturze',
+    description: 'Kolejka nad przełęczą, deszczowa klepsydra i dziesięć innych scen. Każda w dwóch osobnych kadrach: na telefon i na komputer. Pobierz pojedynczą tapetę z galerii albo cały zestaw.',
+    base: '../premiera/miniatury/', preview: 'previews/39-klepsydra-phone.webp',
+    formats: ['12 motywów', '24 oryginały PNG', '24 powiększenia 4K'],
+    downloads: bundles.map(({ title, file, orientation }) => [
+      title + ' · ' + (orientation ? 12 : 24) + ' PNG', release + file, 'zip',
+    ]),
+  },
   {
     id: 'niebo-i-woda', source: '2026-09-15-dwie-opowiesci', date: '2026-09-15',
     dateLabel: '15 września 2026', status: 'Dwa tematy · Stories i mozaiki profilu',

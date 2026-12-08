@@ -1,7 +1,45 @@
 {
-  "updatedOn": "2026-09-15",
+  "updatedOn": "2026-12-08",
   "canonicalUrl": "https://jakiesluchawki.github.io/chmurnik/assetySM/",
   "packs": [
+    {
+      "id": "miniatury",
+      "source": "2026-12-08-miniatury",
+      "date": "2026-12-08",
+      "dateLabel": "8 grudnia 2026",
+      "status": "Tapety · 31–42",
+      "title": "Pogoda w miniaturze",
+      "description": "Kolejka nad przełęczą, deszczowa klepsydra i dziesięć innych scen. Każda w dwóch osobnych kadrach: na telefon i na komputer. Pobierz pojedynczą tapetę z galerii albo cały zestaw.",
+      "base": "../premiera/miniatury/",
+      "preview": "previews/39-klepsydra-phone.webp",
+      "formats": [
+        "12 motywów",
+        "24 oryginały PNG",
+        "24 powiększenia 4K"
+      ],
+      "downloads": [
+        [
+          "Oryginały · 24 PNG",
+          "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-ORYGINALY.zip",
+          "zip"
+        ],
+        [
+          "Oba formaty w 4K · 24 PNG",
+          "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-4K.zip",
+          "zip"
+        ],
+        [
+          "Telefon w 4K · 12 PNG",
+          "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-TELEFON-4K.zip",
+          "zip"
+        ],
+        [
+          "Komputer w 4K · 12 PNG",
+          "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-KOMPUTER-4K.zip",
+          "zip"
+        ]
+      ]
+    },
     {
       "id": "niebo-i-woda",
       "source": "2026-09-15-dwie-opowiesci",

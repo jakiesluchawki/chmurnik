@@ -91,6 +91,6 @@ test('all eleven download archives are valid, complete and registered in the per
     assert.deepEqual(execFileSync('unzip',['-Z1',path],{encoding:'utf8'}).trim().split('\n'), a.entries);
     assert.equal(execFileSync('unzip',['-p',path,'TEKSTY-I-LINKI.txt'],{encoding:'utf8'}), (await read('TEKSTY-I-LINKI.txt')).toString());
   }
-  assert.equal(packs[0].id, 'niebo-i-woda');
+  assert.equal(packs.find(pack => pack.date === '2026-09-15').id, 'niebo-i-woda');
   for (const id of ['grupy','pracownie','niebo','astra','historia','premiera']) assert(packs.some(p => p.id === id));
 });

@@ -1,0 +1,760 @@
+{
+  "motifs": 12,
+  "exporter": "Sharp Lanczos3 (4K upscales only)",
+  "wallpapers": [
+    {
+      "id": "31-balon",
+      "orientation": "phone",
+      "original": {
+        "file": "31-balon-phone-941x1672.png",
+        "bytes": 2145206,
+        "sha256": "72d6e1e5f4a81fb108e557002c09d27645eed53ea26aca4e1f2a321e71a7de99",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/31-balon-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "31-balon-phone-2160x3840.png",
+        "bytes": 7845822,
+        "sha256": "b637dce8f6e0a0b73b85ae7a66797709b063332db9ef884e8c07859be55b65ed",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/31-balon-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/31-balon-phone.webp",
+        "bytes": 27386,
+        "sha256": "db7e035b77e5c831797d2dd1d88c7279f82e7bb1ffd93e0b030b5f3c28cc5b50",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "31-balon",
+      "orientation": "desktop",
+      "original": {
+        "file": "31-balon-desktop-1672x941.png",
+        "bytes": 1962147,
+        "sha256": "368a0826b2e13c08c390753feb52a8970079c23d129b28f4e927ce2332ec3518",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/31-balon-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "31-balon-desktop-3840x2160.png",
+        "bytes": 5955491,
+        "sha256": "ecc214922bc0b70ece11ae8c9084274ef44c289ea0faf5e54a240325116f17c7",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/31-balon-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/31-balon-desktop.webp",
+        "bytes": 25552,
+        "sha256": "a40869bb82c6b2dc1c8aa1ec372445fbc648b5e2a3079cadb0294ca6004a33bf",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "32-gramofon",
+      "orientation": "phone",
+      "original": {
+        "file": "32-gramofon-phone-941x1672.png",
+        "bytes": 2160807,
+        "sha256": "6ea04b30e091743331baabdf3bd924defd3893aff8cba8f0314c36adbd501669",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/32-gramofon-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "32-gramofon-phone-2160x3840.png",
+        "bytes": 7355779,
+        "sha256": "79d2c4bc8b7307bc73c39b9814d38c7e1295484c23a22379ac7efb19ea23e79b",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/32-gramofon-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/32-gramofon-phone.webp",
+        "bytes": 37556,
+        "sha256": "e1c402867ddbe6d37abb692328a6535d54ebe4032b27b2aa40bee07028db3cbc",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "32-gramofon",
+      "orientation": "desktop",
+      "original": {
+        "file": "32-gramofon-desktop-1672x941.png",
+        "bytes": 2209397,
+        "sha256": "375027e75a774104514cb5f8b239f466888fb37a50c6fc074e70e3de154423b0",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/32-gramofon-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "32-gramofon-desktop-3840x2160.png",
+        "bytes": 7368358,
+        "sha256": "daddd1fca5b45b8b979ea8390667c3bafda621422a8f504039bcf519f24b411a",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/32-gramofon-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/32-gramofon-desktop.webp",
+        "bytes": 38034,
+        "sha256": "49c3eb3ee7c01adce6ce3b8bf4019bfa2f05db6d81e378f399d93b47beb3e7f0",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "33-szron",
+      "orientation": "phone",
+      "original": {
+        "file": "33-szron-phone-941x1672.png",
+        "bytes": 2248300,
+        "sha256": "bb4fef88bf77c734d23eeb99f7c08f98dfc4a77dccb003399139661bd4320054",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/33-szron-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "33-szron-phone-2160x3840.png",
+        "bytes": 7815264,
+        "sha256": "aa1d7b94353b77723569282c8af996aad7c7332a83257d36a5575ab630c87d47",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/33-szron-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/33-szron-phone.webp",
+        "bytes": 53688,
+        "sha256": "0585d786e13135a29bd93d26a91048192e0573b0f08ec8fd191d811ea91d2cc6",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "33-szron",
+      "orientation": "desktop",
+      "original": {
+        "file": "33-szron-desktop-1672x941.png",
+        "bytes": 2116162,
+        "sha256": "6a8144bfbcf41db6c8992ebd43da6c7bbe651d8616a927c45d9936a78ea2e53d",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/33-szron-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "33-szron-desktop-3840x2160.png",
+        "bytes": 6955059,
+        "sha256": "1d7704eb6bf952b767ff99f8cfe295ca457fda2dba2ced381512a98e9d456b4c",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/33-szron-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/33-szron-desktop.webp",
+        "bytes": 39866,
+        "sha256": "938f327ca7cdfbc4d2defbeef327ae363e3617fbf0f694447a871dcfee948e24",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "34-rekaw",
+      "orientation": "phone",
+      "original": {
+        "file": "34-rekaw-phone-941x1672.png",
+        "bytes": 2033343,
+        "sha256": "94ad8b700aed19189e07abe35ad8b2a8904846a20d63f9c950ad26fddf5ecc1a",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/34-rekaw-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "34-rekaw-phone-2160x3840.png",
+        "bytes": 7044238,
+        "sha256": "c68db74fde250535c604aab429cd3050c8f7580eb1710267d83bddfb3e7769f0",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/34-rekaw-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/34-rekaw-phone.webp",
+        "bytes": 39036,
+        "sha256": "f912a326538fa173e941f9c9365aac3d05de15d60266e53f3ffe16322e43a4b6",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "34-rekaw",
+      "orientation": "desktop",
+      "original": {
+        "file": "34-rekaw-desktop-1672x941.png",
+        "bytes": 1956381,
+        "sha256": "8fc81d7f3467f693df75aac2e67dae395790166b861b2c37c7704aa9818a94f8",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/34-rekaw-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "34-rekaw-desktop-3840x2160.png",
+        "bytes": 5943203,
+        "sha256": "c728e3642bfebca2ba05e4823634b78ff6a268fac44507d3b92223de17cf6b05",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/34-rekaw-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/34-rekaw-desktop.webp",
+        "bytes": 29762,
+        "sha256": "2d3d019147c94aeca02defa5c850689cc21f32240347a452c8899deae60232ca",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "35-oranzeria",
+      "orientation": "phone",
+      "original": {
+        "file": "35-oranzeria-phone-941x1672.png",
+        "bytes": 2430204,
+        "sha256": "d1b40daa1c5da9dd89565c072c076433f7d19d1a4e0cb8ac69f079244e570127",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/35-oranzeria-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "35-oranzeria-phone-2160x3840.png",
+        "bytes": 8465817,
+        "sha256": "acd4dcf2bcfda5889d5fd8e4989da6ea29581d5e82ab3f7068b3780486d69037",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/35-oranzeria-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/35-oranzeria-phone.webp",
+        "bytes": 57760,
+        "sha256": "b7b65a7df45cb28b6d53dda098f7f01a4b2066929fbab7a38437aeb30a45a621",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "35-oranzeria",
+      "orientation": "desktop",
+      "original": {
+        "file": "35-oranzeria-desktop-1672x941.png",
+        "bytes": 2349040,
+        "sha256": "5015fe98a42bb4b1d64a07812da497e369b7ee195c5c0aa4bf5d46f422a27aaa",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/35-oranzeria-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "35-oranzeria-desktop-3840x2160.png",
+        "bytes": 7768308,
+        "sha256": "606d0d5107d0b9e80b8a6f49af65d2d7de6ebcc55c38202732ec242832218af0",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/35-oranzeria-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/35-oranzeria-desktop.webp",
+        "bytes": 54728,
+        "sha256": "f2de227109b2e00f3380b7239061b31bed9f88fa7b3e2049419f5ed16ea49b85",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "36-pryzmat",
+      "orientation": "phone",
+      "original": {
+        "file": "36-pryzmat-phone-941x1672.png",
+        "bytes": 2284992,
+        "sha256": "595bcad3ca265079a16bb4fcc0c7c554d4f28f49fc10312467f207d409f2f141",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/36-pryzmat-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "36-pryzmat-phone-2160x3840.png",
+        "bytes": 7887499,
+        "sha256": "e26efa8f71252daa221a32edb47365a0988b4dc19e3e583b24224020d5ab7afc",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/36-pryzmat-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/36-pryzmat-phone.webp",
+        "bytes": 39464,
+        "sha256": "fcb73a2f00f9f39dbe3a24d988114ca5acb52acf05181196928d9045a909615c",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "36-pryzmat",
+      "orientation": "desktop",
+      "original": {
+        "file": "36-pryzmat-desktop-1672x941.png",
+        "bytes": 2150999,
+        "sha256": "00af20034e2d810c068a8c74c9de60d1e111653cf262fb688e6e65ac15b48518",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/36-pryzmat-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "36-pryzmat-desktop-3840x2160.png",
+        "bytes": 6886132,
+        "sha256": "d2861686f183b42f13dca37c8cbbe14d5ea362fd75047f9aab52bda1ebf19976",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/36-pryzmat-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/36-pryzmat-desktop.webp",
+        "bytes": 29682,
+        "sha256": "68c6305a93753fe924b09692ee704f0ed78cf5a442e82bdfecb609489b23c147",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "37-mobil",
+      "orientation": "phone",
+      "original": {
+        "file": "37-mobil-phone-941x1672.png",
+        "bytes": 2051968,
+        "sha256": "946075382662834b62efb569a662f0dfb4d03a67ba9e28dd702bc07325789229",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/37-mobil-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "37-mobil-phone-2160x3840.png",
+        "bytes": 6614193,
+        "sha256": "9e72075f0bbd2c2cc4277647b2e4c610efdffb7784823afd3cab3db6149d8908",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/37-mobil-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/37-mobil-phone.webp",
+        "bytes": 31266,
+        "sha256": "045cfbc8921ec9291b002ab35a0347e272217aa60ad57bbe5f5f4931b38c5010",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "37-mobil",
+      "orientation": "desktop",
+      "original": {
+        "file": "37-mobil-desktop-1672x941.png",
+        "bytes": 1899526,
+        "sha256": "70643cd537941f944dc543a95898abd0e17ec3376e81c46f99eb632d72270320",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/37-mobil-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "37-mobil-desktop-3840x2160.png",
+        "bytes": 5398564,
+        "sha256": "4b8b34afbb8738d0d558ee980366e5c6869985cb6f633d476f450adca5e7d72d",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/37-mobil-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/37-mobil-desktop.webp",
+        "bytes": 26540,
+        "sha256": "ac9bddea92bd1673ed2136945136beec3e8c891a003ad2160d8088bd066e0883",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "38-kolejka",
+      "orientation": "phone",
+      "original": {
+        "file": "38-kolejka-phone-941x1672.png",
+        "bytes": 1914181,
+        "sha256": "aaa46a0cb4841c0307dc4a8d8e9304b28f456f603a59c11f5348dd86f8fc6de0",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/38-kolejka-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "38-kolejka-phone-2160x3840.png",
+        "bytes": 5897876,
+        "sha256": "1198474ba518743deff526c2f7711e10bb69230598ba5646590d741a97ba27de",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/38-kolejka-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/38-kolejka-phone.webp",
+        "bytes": 42320,
+        "sha256": "ed5574e54b8c282aa3dd9065cbe462a35985e5112103f78d6c23491dc5bf6780",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "38-kolejka",
+      "orientation": "desktop",
+      "original": {
+        "file": "38-kolejka-desktop-1672x941.png",
+        "bytes": 1985343,
+        "sha256": "b6cf238378a91d8b01f9be7ea85ab1b6020ba844ed70b40dee55f92d6deb8542",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/38-kolejka-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "38-kolejka-desktop-3840x2160.png",
+        "bytes": 6387244,
+        "sha256": "b5ace209647a26feef86e85b6e919358dc9bb65e1eab77b83cf7a8c30e6b2daa",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/38-kolejka-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/38-kolejka-desktop.webp",
+        "bytes": 35948,
+        "sha256": "0251ba9076636b5ca6f85008bc89d2c51d6955381a7b85d2c11a96ccfd15d3c0",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "39-klepsydra",
+      "orientation": "phone",
+      "original": {
+        "file": "39-klepsydra-phone-941x1672.png",
+        "bytes": 2255790,
+        "sha256": "8a3c4f9a4e884d19a9c32c113ab2e3831ae2cdc6ff01094c7e55a03008e89df0",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/39-klepsydra-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "39-klepsydra-phone-2160x3840.png",
+        "bytes": 7438627,
+        "sha256": "0a5c252f5ce1f6908edcd5fe305e9a5d1a4c0b4de613bef398272de4b3f289d6",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/39-klepsydra-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/39-klepsydra-phone.webp",
+        "bytes": 47480,
+        "sha256": "3a33805d90cf9dda951e444e01356b100db070a44517604e9b2d562506588f04",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "39-klepsydra",
+      "orientation": "desktop",
+      "original": {
+        "file": "39-klepsydra-desktop-1672x941.png",
+        "bytes": 2233509,
+        "sha256": "85b5d5c7d0bb17c7a776338f07cea685e5f5a69808220a573cff7850d99e2ac4",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/39-klepsydra-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "39-klepsydra-desktop-3840x2160.png",
+        "bytes": 7536116,
+        "sha256": "b04a3564e0a1ddcabd140dcd19c3ea99aa11a3a2cd99bf83ace0142bfa672a2d",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/39-klepsydra-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/39-klepsydra-desktop.webp",
+        "bytes": 40616,
+        "sha256": "0623bf8af4c9062975822108d0d3c70594a23f9d5e895095b8c8ff7533059505",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "40-filizana",
+      "orientation": "phone",
+      "original": {
+        "file": "40-filizana-phone-941x1672.png",
+        "bytes": 2261217,
+        "sha256": "b7a7b58a9e27c4c22338b6db1efa8f8d89f2f34e2a8ac5ea7e64bd6701cb43b6",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/40-filizana-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "40-filizana-phone-2160x3840.png",
+        "bytes": 7712008,
+        "sha256": "86956d56578a3ad0a59fe799de41f7d0cebda9fead9cf15c32797cfc48050e2a",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/40-filizana-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/40-filizana-phone.webp",
+        "bytes": 47094,
+        "sha256": "c81f4215a3f76c63eef781e11694c5147e4b6b5ad156552910c9ed2284bc145a",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "40-filizana",
+      "orientation": "desktop",
+      "original": {
+        "file": "40-filizana-desktop-1672x941.png",
+        "bytes": 2174367,
+        "sha256": "930b6114b8a9bfd539c51f871734dec255b2a56480514726a9a1044fbca3b1d3",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/40-filizana-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "40-filizana-desktop-3840x2160.png",
+        "bytes": 7071604,
+        "sha256": "ef93d5161ac2e8aa3519b964bcf03a03318d08b6183a3685750f38ae2b41fa48",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/40-filizana-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/40-filizana-desktop.webp",
+        "bytes": 40738,
+        "sha256": "99a8360852ff2104cf3b604cc13a7729b900ecea5c5915adb46d0076aa904f0a",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "41-wiadukt",
+      "orientation": "phone",
+      "original": {
+        "file": "41-wiadukt-phone-941x1672.png",
+        "bytes": 2315567,
+        "sha256": "13a726bab4ddbfef20420c9a9b5006251a963e6675046a32d07cd19b5529555a",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/41-wiadukt-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "41-wiadukt-phone-2160x3840.png",
+        "bytes": 8170865,
+        "sha256": "db72bc8d98d1fcb517596eb18924e6bbc545a9f2fc7faeec8f7584eeb4fb1431",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/41-wiadukt-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/41-wiadukt-phone.webp",
+        "bytes": 63110,
+        "sha256": "90b19c0948755dd95236044bdec36df7afec3a8e11ee0c70f86a35484c0abf12",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "41-wiadukt",
+      "orientation": "desktop",
+      "original": {
+        "file": "41-wiadukt-desktop-1672x941.png",
+        "bytes": 2176203,
+        "sha256": "9091d3008325004b8bca19a68eb2486e53527a89563f7cf95f5e011617b957f5",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/41-wiadukt-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "41-wiadukt-desktop-3840x2160.png",
+        "bytes": 7459311,
+        "sha256": "65dff47449f04c1eff14fa51b08f39bb2152b6fd84ce747961997c69b5ccd137",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/41-wiadukt-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/41-wiadukt-desktop.webp",
+        "bytes": 42232,
+        "sha256": "ef1f3454724bb540f511a3cb8b2c5653d9fe21641061ce7997b609f7721a6519",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "42-szpulka",
+      "orientation": "phone",
+      "original": {
+        "file": "42-szpulka-phone-941x1672.png",
+        "bytes": 2144126,
+        "sha256": "336d44a4e7d7b1912d1d043e88ce3b72985aeddef8512060e52333ea9ecb5a07",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/42-szpulka-phone-941x1672.png",
+        "width": 941,
+        "height": 1672
+      },
+      "enlarged": {
+        "file": "42-szpulka-phone-2160x3840.png",
+        "bytes": 6991090,
+        "sha256": "374ee92ddcb061b48d2289c1c15e6c8945ebb97a06eeea5437df0b7851674ca5",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/42-szpulka-phone-2160x3840.png",
+        "width": 2160,
+        "height": 3840
+      },
+      "preview": {
+        "file": "previews/42-szpulka-phone.webp",
+        "bytes": 38732,
+        "sha256": "49f5846582c1bcac50ec2eb93cd50334abcd8cde48f427a2293ce16de0597dd6",
+        "width": 720,
+        "height": 1280
+      }
+    },
+    {
+      "id": "42-szpulka",
+      "orientation": "desktop",
+      "original": {
+        "file": "42-szpulka-desktop-1672x941.png",
+        "bytes": 2122455,
+        "sha256": "0aae18dadcae8e1a8fc1d92f748d93c5481781aad8c163f39e1810dc30044954",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/42-szpulka-desktop-1672x941.png",
+        "width": 1672,
+        "height": 941
+      },
+      "enlarged": {
+        "file": "42-szpulka-desktop-3840x2160.png",
+        "bytes": 7064800,
+        "sha256": "f3bdcc7831ff02b2d985498f342c590bf0b5521527262c3d2ed7ed1bee734583",
+        "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/42-szpulka-desktop-3840x2160.png",
+        "width": 3840,
+        "height": 2160
+      },
+      "preview": {
+        "file": "previews/42-szpulka-desktop.webp",
+        "bytes": 33952,
+        "sha256": "c0d42977e1e4e1efa4fb4b7a6dff91425d9f7ad89e9a9c0947d84ed5d6dbed91",
+        "width": 1280,
+        "height": 720
+      }
+    }
+  ],
+  "archives": [
+    {
+      "file": "CHMURNIK-31-42-ORYGINALY.zip",
+      "bytes": 51584508,
+      "sha256": "197f149ef60f956fe120bcbb431d6233626e3bcb3f945f2cf3b3ce2dc9279812",
+      "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-ORYGINALY.zip",
+      "entries": [
+        "31-balon-phone-941x1672.png",
+        "31-balon-desktop-1672x941.png",
+        "32-gramofon-phone-941x1672.png",
+        "32-gramofon-desktop-1672x941.png",
+        "33-szron-phone-941x1672.png",
+        "33-szron-desktop-1672x941.png",
+        "34-rekaw-phone-941x1672.png",
+        "34-rekaw-desktop-1672x941.png",
+        "35-oranzeria-phone-941x1672.png",
+        "35-oranzeria-desktop-1672x941.png",
+        "36-pryzmat-phone-941x1672.png",
+        "36-pryzmat-desktop-1672x941.png",
+        "37-mobil-phone-941x1672.png",
+        "37-mobil-desktop-1672x941.png",
+        "38-kolejka-phone-941x1672.png",
+        "38-kolejka-desktop-1672x941.png",
+        "39-klepsydra-phone-941x1672.png",
+        "39-klepsydra-desktop-1672x941.png",
+        "40-filizana-phone-941x1672.png",
+        "40-filizana-desktop-1672x941.png",
+        "41-wiadukt-phone-941x1672.png",
+        "41-wiadukt-desktop-1672x941.png",
+        "42-szpulka-phone-941x1672.png",
+        "42-szpulka-desktop-1672x941.png"
+      ]
+    },
+    {
+      "file": "CHMURNIK-31-42-4K.zip",
+      "bytes": 171036594,
+      "sha256": "52fe39530c8b5a01538a1df159ccbbfcdba8e67a00c54f3fbc5cf0864474041b",
+      "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-4K.zip",
+      "entries": [
+        "31-balon-phone-2160x3840.png",
+        "31-balon-desktop-3840x2160.png",
+        "32-gramofon-phone-2160x3840.png",
+        "32-gramofon-desktop-3840x2160.png",
+        "33-szron-phone-2160x3840.png",
+        "33-szron-desktop-3840x2160.png",
+        "34-rekaw-phone-2160x3840.png",
+        "34-rekaw-desktop-3840x2160.png",
+        "35-oranzeria-phone-2160x3840.png",
+        "35-oranzeria-desktop-3840x2160.png",
+        "36-pryzmat-phone-2160x3840.png",
+        "36-pryzmat-desktop-3840x2160.png",
+        "37-mobil-phone-2160x3840.png",
+        "37-mobil-desktop-3840x2160.png",
+        "38-kolejka-phone-2160x3840.png",
+        "38-kolejka-desktop-3840x2160.png",
+        "39-klepsydra-phone-2160x3840.png",
+        "39-klepsydra-desktop-3840x2160.png",
+        "40-filizana-phone-2160x3840.png",
+        "40-filizana-desktop-3840x2160.png",
+        "41-wiadukt-phone-2160x3840.png",
+        "41-wiadukt-desktop-3840x2160.png",
+        "42-szpulka-phone-2160x3840.png",
+        "42-szpulka-desktop-3840x2160.png"
+      ]
+    },
+    {
+      "file": "CHMURNIK-31-42-TELEFON-4K.zip",
+      "bytes": 89240728,
+      "sha256": "741d556cc486b06ba23e9495576950f068034b18c840df8e055ce43566679e4a",
+      "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-TELEFON-4K.zip",
+      "entries": [
+        "31-balon-phone-2160x3840.png",
+        "32-gramofon-phone-2160x3840.png",
+        "33-szron-phone-2160x3840.png",
+        "34-rekaw-phone-2160x3840.png",
+        "35-oranzeria-phone-2160x3840.png",
+        "36-pryzmat-phone-2160x3840.png",
+        "37-mobil-phone-2160x3840.png",
+        "38-kolejka-phone-2160x3840.png",
+        "39-klepsydra-phone-2160x3840.png",
+        "40-filizana-phone-2160x3840.png",
+        "41-wiadukt-phone-2160x3840.png",
+        "42-szpulka-phone-2160x3840.png"
+      ]
+    },
+    {
+      "file": "CHMURNIK-31-42-KOMPUTER-4K.zip",
+      "bytes": 81795888,
+      "sha256": "f53bd575b8dce71b006e97c33eed07b25121c157d6a840ae074ab85c70049b48",
+      "url": "https://github.com/jakiesluchawki/chmurnik/releases/download/tapety-31-42-20261208/CHMURNIK-31-42-KOMPUTER-4K.zip",
+      "entries": [
+        "31-balon-desktop-3840x2160.png",
+        "32-gramofon-desktop-3840x2160.png",
+        "33-szron-desktop-3840x2160.png",
+        "34-rekaw-desktop-3840x2160.png",
+        "35-oranzeria-desktop-3840x2160.png",
+        "36-pryzmat-desktop-3840x2160.png",
+        "37-mobil-desktop-3840x2160.png",
+        "38-kolejka-desktop-3840x2160.png",
+        "39-klepsydra-desktop-3840x2160.png",
+        "40-filizana-desktop-3840x2160.png",
+        "41-wiadukt-desktop-3840x2160.png",
+        "42-szpulka-desktop-3840x2160.png"
+      ]
+    }
+  ]
+}
