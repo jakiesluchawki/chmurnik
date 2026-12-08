@@ -14,7 +14,7 @@ import { foundationWorkshops } from "../weather-preview/learning/foundation-work
 import { transferCases } from "../weather-preview/learning/transfer-cases.mjs";
 import { clouds } from "../src/data/clouds.js";
 import { lessons } from "../src/data/lessons.js";
-import { returnLesson } from "../weather-preview/tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
 import { weatherLessonLinks, weatherWorkshopCatalog } from "../src/lib/weather-lesson-links.js";
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), "utf8");
@@ -153,7 +153,8 @@ for (const id of ids) {
         workshop: foundationWorkshops[id], activity: activities[id] };
       const lesson = evaluate(lessonCall[0].getText(root), context);
       assert.equal(lesson, Object.hasOwn(lessons, from) ? from : defaultLesson(id));
-      Object.assign(context, { lesson, lessonLink: `${mainSite}#/learn/${lesson}`, lessonHref: `${mainSite}#/learn/${lesson}`, fullTool: undefined });
+      const lessonHref = returnLessonHref(mainSite, lesson, url.search);
+      Object.assign(context, { lesson, lessonLink: lessonHref, lessonHref, fullTool: undefined });
       const fullTool = nodes(root, node => ts.isVariableDeclaration(node) && node.name.getText(root) === "fullTool")[0];
       if (fullTool) context.fullTool = evaluate(`(${fullTool.initializer.getText(root)})`, context);
       const anchors = internalAnchors(root, context).filter(href => !href.includes("undefined"));
@@ -178,7 +179,8 @@ for (const id of ids) {
 
 test("Wind's actual crosslink retains index.html on Capacitor; directory query links would not", async () => {
   const wind = parsedComponents.get("WindWorkshop.jsx");
-  const link = internalAnchors(wind, { mainSite: "../", lesson: "wiatr" }).find(href => new URL(href, "https://example.test/index.html").hash === "#bryza");
+  const link = internalAnchors(wind, { mainSite: "../", lessonHref: returnLessonHref("../", "wiatr") })
+    .find(href => new URL(href, "https://example.test/index.html").hash === "#bryza");
   assert.ok(link, "the completed Wind case must offer the breeze continuation");
   for (const deployment of deployments) {
     const start = entryAt(deployment);

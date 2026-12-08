@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadJsx } from "./helpers/load-jsx.mjs";
 import { decodeMetar } from "../src/lib/metar-reader.js";
-import { skills, scales, reportFor, readout, readingParts, contrast } from "../src/laboratory/metar/reports.js";
+import { skills, scales, reportFor, readout, readingParts, contrast, skyCount } from "../src/laboratory/metar/reports.js";
 import { angle, positionFor, instrumentIndex, changeIndex } from "../src/laboratory/metar/geometry.js";
 import {
   dutyUpdate, newBook, restoreBook, getBook, keepBook, progressBySkill, resultFor, retrySkills, score,
@@ -20,7 +20,7 @@ const reload = book => restoreBook(JSON.parse(JSON.stringify(book)));
 
 function respond(book, { help = false, wrongValue = false, wrongToken = false } = {}) {
   const { number, order, index } = book[book.active];
-  const report = reportFor(number);
+  const report = reportFor(number, book[book.active].deck);
   const id = order[index];
   const { value, token } = report.question[id];
   let next = help ? act(book, "hint") : book;
@@ -89,6 +89,47 @@ test("synthetic reports decode cleanly; every evidence token and answer exists o
   }
   assert.equal(stations.size, 6);
   assert.equal(raw.size, 400);
+});
+
+test("the extended solo cycle has 52 skies and 120120 distinct reports with valid readings and fresh corrections", () => {
+  const reports = new Set(), skies = new Set();
+  let previous = reportFor(0);
+  for (let n = 1; n <= 120120; n++) {
+    const r = reportFor(n, 2);
+    reports.add(r.raw);
+    assert.ok(!r.decoded.warnings.length && !r.decoded.unsupported.length);
+    assert.ok(r.decoded.dewpoint <= r.decoded.temperature);
+    assert.equal(new Set(r.groups).size, r.groups.length);
+    skies.add(r.groups.slice(3, -1).join(" "));
+    for (const id of skills) {
+      const { token, value } = r.question[id];
+      assert.ok(r.groups.includes(token) && scales[id].values.includes(value), id);
+      assert.notEqual(value, previous.question[id].value, id + " " + n);
+    }
+    previous = r;
+  }
+  assert.equal(reports.size, 120120);
+  assert.equal(skyCount, 52);
+  assert.equal(skies.size, skyCount);
+  assert.ok(!skies.has(reportFor(0).groups.slice(3, -1).join(" ")));
+  assert.equal(reportFor(120121, 2).raw, reportFor(1, 2).raw);
+});
+
+test("legacy shifts, corrections and first scores keep their original weather; new shifts get the larger deck", () => {
+  let book = act({ ...newBook(), serial: 13 }, "start", "solo");
+  assert.equal(book.solo.deck, 2);
+  assert.notEqual(reportFor(14, 2).raw, reportFor(14).raw);
+  delete book.solo.deck;
+  book = finish(reload(book), { time: { help: true } });
+  assert.equal(score(book.first), 6);
+  book = act(book, "retry");
+  assert.equal(book.solo.deck, undefined);
+  book = act(finish(book), "start", "solo");
+  assert.equal(book.solo.deck, 2);
+  book = finish(reload(book));
+  assert.equal(score(book.first), 6);
+  assert.equal(score(book.last), 7);
+  assert.equal(book.best, 7);
 });
 
 test("the correction points to the specific misconception, including selecting a different group", () => {
@@ -176,6 +217,74 @@ test("the selection is a pair, not a single lucky tap; drafts, help and feedback
   assert.match(render(book.solo, book), /Próba z podpowiedzią/);
   for (const type of ["mark", "read", "hint", "commit"]) assert.equal(act(book, type, task.token), book);
   assert.equal(act(book, "next").solo.draft.helped, false);
+});
+
+test("a rehearsal survives interruption without rescoring the first attempt", () => {
+  for (const mode of ["guide", "solo"]) {
+    let book = act(newBook(), "start", mode);
+    for (const [i, id] of book[mode].order.entries()) {
+      const { token, value } = reportFor(book[mode].number).question[id];
+      book = respond(book, { wrongValue: true, wrongToken: true, help: i === 1 });
+      const original = book[mode].entries;
+      book = reload(act(book, "repair"));
+      assert.match(render(book[mode], book), /Korekta z pomocą/);
+      assert.equal(act(book, "repair-read", -9999), book);
+      assert.equal(act(book, "repair-mark", "NOT-A-GROUP"), book);
+      const first = i % 2 ? ["repair-mark", token] : ["repair-read", value];
+      const second = i % 2 ? ["repair-read", value] : ["repair-mark", token];
+      book = reload(act(book, ...first));
+      assert.equal(act(book, "next"), book, "leave or finish the rehearsal before advancing");
+      const partial = book[mode].repair;
+      assert.equal(partial.value, i % 2 ? original[i].value : value);
+      assert.equal(partial.token, i % 2 ? token : original[i].token);
+      book = act(reload(act(book, "lobby")), "start", mode);
+      assert.deepEqual(book[mode].repair, partial);
+      book = reload(act(book, "explain"));
+      assert.match(render(book[mode], book), /Twój wybór/);
+      assert.equal(act(book, ...second), book);
+      book = reload(act(book, "repair"));
+      assert.deepEqual(book[mode].repair, partial);
+      book = reload(act(book, ...second));
+      assert.match(render(book[mode], book), /Teraz się zgadza/);
+      assert.deepEqual(book[mode].entries, original);
+      assert.equal(score(book[mode]), 0);
+      book = act(book, "next");
+      assert.equal(book[mode].index, i + 1);
+      assert.ok(!Object.hasOwn(book[mode], "repair"));
+      book = reload(book);
+    }
+    if (mode === "solo") {
+      assert.equal(book.best, 0);
+      assert.deepEqual(retrySkills(book.first), book.first.order);
+      assert.equal(book.last.repair, undefined);
+      const retry = reload(act(respond(act(book, "retry"), { wrongToken: true }), "repair"));
+      assert.equal(retry.solo.repair.open, true);
+      assert.deepEqual(retry.first, book.first);
+      assert.deepEqual(retry.last, book.last);
+    }
+  }
+});
+
+test("repairs cannot reveal unsubmitted answers or overwrite a locked half", () => {
+  const start = act(newBook(), "start", "solo");
+  const answer = respond(start);
+  for (const state of [start, answer]) assert.equal(act(state, "repair"), state);
+  const damaged = (book, repair) => reload({ ...book, solo: { ...book.solo, repair } });
+  for (const wrongValue of [false, true]) {
+    const saved = respond(start, { wrongValue, wrongToken: !wrongValue });
+    const book = act(saved, "repair");
+    const { repair } = book.solo;
+    const wrong = respond(start, { wrongValue: true, wrongToken: true }).solo.entries[0];
+    const locked = wrongValue ? { token: wrong.token } : { value: wrong.value };
+    assert.equal(act(book, wrongValue ? "repair-mark" : "repair-read", wrongValue ? wrong.token : wrong.value), book);
+    assert.deepEqual(damaged(start, repair), start);
+    assert.deepEqual(damaged(answer, repair), answer);
+    for (const invalid of [null, {}, { ...repair, index: 1 }, { ...repair, open: 1 },
+      { ...repair, token: null }, { ...repair, value: -9999 }, { ...repair, ...locked }]) {
+      assert.deepEqual(damaged(saved, invalid), saved);
+    }
+    assert.deepEqual(act(act(book, "explain"), "next"), act(saved, "next"));
+  }
 });
 
 test("one error of each kind and one helped pair lead to three fresh cases, not a replacement score", () => {

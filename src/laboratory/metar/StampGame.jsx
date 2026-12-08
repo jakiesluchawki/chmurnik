@@ -14,20 +14,6 @@ const stationHref = "#/laboratorium/metar";
 const icons = { yes: Check, no: X, open: Question };
 const labels = Object.entries(verdicts);
 
-export function StampLink({ onClick }) {
-  const book = getStamps();
-  const { entries, index, draft } = book.retry || book.first;
-  const count = activeCards(book).length;
-  return <a className="met-game stamp-invite" href={stationHref + "/stemple"} onClick={onClick}>
-    <img alt="" src={labArt("stempel")} width="100" height="100" />
-    <div><h2>Co wiesz na pewno?</h2>
-      <p>{index === count ? "Zobacz wynik i otwórz nowy zestaw."
-        : entries.length || draft.mark || draft.token || book.retry ? "Wróć do " + (book.retry ? "powtórki" : "gry") + " · kartka " + (index + 1) + "/" + count
-        : "Przybij pieczątkę. Kiedy meldunek potwierdza notatkę, a kiedy brakuje danych?"}</p></div>
-    <ArrowRight weight="bold" />
-  </a>;
-}
-
 function StampNote({ task, mark, locked }) {
   return <section className="stamp-note">
     <h1 tabIndex={-1}>Co wiesz na pewno?</h1>
@@ -99,7 +85,7 @@ function Receipt({ rows, title }) {
 }
 
 function StampSummary({ cards, book, dispatch }) {
-  const first = tally(deal(book.series), book.first);
+  const first = tally(deal(book.series, book.deck), book.first);
   const rows = book.retry ? tally(cards, book.retry) : first;
   const missed = rows.filter(row => !row.right).length;
   return <section className="met-summary stamp-summary">

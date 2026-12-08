@@ -9,18 +9,6 @@ import ReportChoices from "./ReportChoices.jsx";
 import "./detective.css";
 
 const stationHref = "#/laboratorium/metar";
-export function DetectiveLink({ onClick }) {
-  const cases = getCases();
-  const ongoing = cases.index < caseCount && (cases.entries.length || cases.draft.given);
-  return <a className="met-game det-invite" href={stationHref + "/tropiciel"} onClick={onClick}>
-    <img alt="" src={labArt("tropiciel")} width="100" height="100" />
-    <div><h2>Znajdź błąd</h2>
-      <p>{cases.index === caseCount ? "Zobacz wynik i poszukaj kolejnych błędów."
-        : ongoing ? "Wróć do notatki · depesza " + (cases.index + 1) + "/" + caseCount :
-        "Trzy depesze. W każdej jedna pomyłka. Odszukaj ją i popraw kod."}</p></div>
-    <ArrowRight weight="bold" />
-  </a>;
-}
 
 function CaseBoard({ puzzle, draft, dispatch }) {
   const selected = puzzle.notes.find(note => note.given === draft.given);

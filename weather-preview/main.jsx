@@ -51,6 +51,7 @@ import {
   sceneHashes,
   sceneFromHash,
   returnLesson,
+  returnLessonHref,
 } from "./tutorial.mjs";
 import "./style.css";
 import { Slider } from "./Slider.jsx";
@@ -363,7 +364,7 @@ function App() {
   const guideDone = tutorial && !guideStep;
   const stepDone = guideStepComplete(scene, guideIndex, input);
   const lesson = returnLesson(location.search, data.lesson);
-  const lessonHref = `${mainSite}#/learn/${lesson}`;
+  const lessonHref = returnLessonHref(mainSite, lesson);
   const showControl = (key) => !assessment && (tutorial
     ? guideStep?.key === key
     : exploreControl[scene] === key);

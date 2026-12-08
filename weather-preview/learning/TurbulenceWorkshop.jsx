@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowsVertical, ArrowCounterClockwise, BookOpen,
 import { TransferTrial } from "./TransferTrial.jsx";
 import { Slider } from "../Slider.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import {
   turbulenceTrials, turbulenceSources, turbulenceTrial, initialTurbulenceInputs, readyToPredict,
   mechanicalTrace, thermalDrawing, windVector, layerDifference, windFromPointer,
@@ -143,7 +143,8 @@ export function TurbulenceWorkshop({ mainSite }) {
   const [prediction, setPrediction] = useState(null), [evidence, setEvidence] = useState(null), [hint, setHint] = useState(false);
   const [freeTrial, setFreeTrial] = useState("terrain"), [freeInputs, setFreeInputs] = useState(initialTurbulenceInputs);
   const [paused, setPaused] = useState(false), [reduced, setReduced] = useState(true), [hidden, setHidden] = useState(false);
-  const [lesson, setLesson] = useState("zagrozenia");
+  const lesson = returnLesson(typeof window === "undefined" ? "" : window.location?.search, "zagrozenia");
+  const [lessonLink] = useState(() => returnLessonHref(mainSite, lesson));
   const bench = useRef(null), feedback = useRef(null);
   const active = activeTurbulenceAttempt(state), trial = turbulenceTrial(mode === "explore" ? freeTrial : state.trialId);
   const index = turbulenceTrials.findIndex(item => item.id === state.trialId);
@@ -159,7 +160,7 @@ export function TurbulenceWorkshop({ mainSite }) {
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const motion = () => setReduced(media.matches), visibility = () => setHidden(document.hidden);
-    motion(); visibility(); setLesson(returnLesson(window.location.search, "zagrozenia"));
+    motion(); visibility();
     media.addEventListener("change", motion); document.addEventListener("visibilitychange", visibility);
     return () => { media.removeEventListener("change", motion); document.removeEventListener("visibilitychange", visibility); };
   }, []);
@@ -185,7 +186,6 @@ export function TurbulenceWorkshop({ mainSite }) {
     else dispatch({ type: "select", trialId: id, repeat });
     focusOn(bench);
   }
-  const lessonLink = `${mainSite}#/learn/${lesson}`;
   return <div className="turb-workshop">
     <header className="turb-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>TURBULENCJA</span><a href={lessonLink}><BookOpen /> Lekcja</a></header>
     <main>

@@ -30,3 +30,31 @@ export const metarStation = { id: "metar", title: "Stacja METAR", lessons: ["lot
 export const stationFor = id => id === metarStation.id ? metarStation : stations.find(station => station.id === id);
 export const stationHref = (station, lesson) => "#/laboratorium/" + station.id
   + (station.lessons.includes(lesson) ? "/" + lesson : "");
+
+// Keep the full menu at the start of a lesson, and offer just one relevant
+// experiment alongside a passage. No solution or outcome in the caption.
+const chapterStations = {
+  "obserwacja/02": "tecza",
+  "obserwacja/03": "halo",
+  "rodziny/02": "halo",
+  "procesy/05": "virga",
+  "fronty/02": "opad",
+  "wiatr/05": "virga",
+  "lotnictwo/01": "metar",
+  "warstwy/01": "wysokosc",
+  "zagrozenia/02": "opad",
+  "ekspert/04": "virga",
+};
+
+export function chapterExperiment(lesson, number) {
+  if (lesson === "lotnictwo" && number === "03") {
+    return { title: "O jedną ósmą", art: "lotnisko", href: "#/laboratorium/metar/pulap" };
+  }
+  const station = stationFor(chapterStations[lesson + "/" + number]);
+  if (!station?.lessons.includes(lesson)) return null;
+  return {
+    title: station.title,
+    art: station === metarStation ? "stacja" : station.id,
+    href: stationHref(station, lesson),
+  };
+}

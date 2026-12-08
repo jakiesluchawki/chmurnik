@@ -54,6 +54,32 @@
 .lab-intro { display: flex; align-items: flex-end; justify-content: space-between; column-gap: 4%; row-gap: 16px; }
 .lab-intro h1 { max-width: 100%; overflow-wrap: anywhere; }
 .lab-intro > div { width: min(33%, 405px); }
+.lab-returns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.lab-returns .met-game {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px 11px 10px;
+  background: #f9d5b9;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.lab-returns .stamp-invite { background: #d7e8ee; }
+.lab-returns .ceiling-invite { background: #e4d8f6; }
+.lab-returns .met-game > :is(img,span) { width: clamp(48px, 6vw, 72px); }
+.lab-returns .ceiling-invite img:first-child { width: 100%; }
+.lab .lab-returns .met-game h2 { font-size: clamp(1.35rem, 6.6vw, 1.8rem); }
+.lab-returns .met-game p { margin-top: 4px; font-size: .9rem; color: var(--violet-ink); }
+.lab-returns .met-game:only-child div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.lab-returns .met-game:only-child p { margin: 0 0 0 auto; }
 .lab-gallery {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -72,6 +98,7 @@
 .lab-gallery .met-invite { margin: 0; }
 .lab-caption .lab-row { flex-wrap: wrap; gap: 4px; }
 @media (min-width: 1041px) {
+  .lab-returns, .lab-returns + .lab-gallery { margin-top: clamp(28px, 2.7vw, 40px); }
   .lab-card[data-station="wysokosc"], .lab-gallery .met-invite {
     grid-column: span 2;
     gap: clamp(14px, 1.6vw, 26px);
@@ -283,6 +310,9 @@
   .lab-catalog { padding-top: 20px; }
   .lab-intro h1 { font-size: min(15vw, clamp(2.35rem, 8.95vw, 3.8rem)); }
   .lab-intro p { font-size: .97rem; }
+  .lab-returns .met-game { padding: 9px 10px; gap: 9px; }
+  .lab-returns .met-game:only-child div { display: grid; }
+  .lab-returns .met-game:only-child p { margin: 0; }
   .lab-gallery { grid-template-columns: 1fr; gap: 16px; margin-block: 22px; }
   .lab-card { grid-template-columns: 40% 1fr; }
   .lab-cover img { aspect-ratio: 1.2; }

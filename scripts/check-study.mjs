@@ -7,15 +7,20 @@ import { preview } from "vite";
 import { fieldQuestions } from "../src/laboratory/observer-questions.js";
 import { fieldFrame } from "../src/laboratory/field-frames.js";
 import { ceilingPairs, changes } from "../src/laboratory/metar/ceiling.js";
+import { caseFor, caseCount } from "../src/laboratory/metar/detective.js";
 import { learningModules, placementQuestions } from "../src/data/learning.js";
 import { lessons } from "../src/data/lessons.js";
+import { chapterExperiment } from "../src/laboratory/catalog.js";
+import { heightCases } from "../src/laboratory/height-practice.js";
+import { dailyPractice, machinePractice, packPractice } from "./study-metar.mjs";
 
 const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
   width: { type: "string" }, output: { type: "string", default: "build/study-qa" }, url: { type: "string" },
   ceiling: { type: "boolean" }, placement: { type: "boolean" }, observer: { type: "boolean" },
-  tour: { type: "boolean" }, rotate: { type: "boolean" },
-  axe: { type: "string" },
+  tour: { type: "boolean" }, rotate: { type: "boolean" }, returns: { type: "boolean" },
+  chapters: { type: "boolean" }, practice: { type: "boolean" }, axe: { type: "string" },
+  daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" },
 } });
 const engine = values.engine;
 assert.ok(!values.axe || !values.url, "Only run the optional accessibility scan against local builds");
@@ -24,6 +29,7 @@ const findings = [];
 assert.ok(["chromium", "webkit", "firefox"].includes(engine));
 const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 const sizes = values.rotate ? [[320, 568], [375, 667], [390, 844], [430, 932]]
+  : values.chapters || values.practice || values.daily || values.machine ? [[320, 568], [390, 844], [640, 800], [641, 800], [768, 1024], [1440, 900]]
   : values.observer ? [[375, 667], [721, 960], [900, 768], [1024, 768], [1366, 768]]
   : [[320, 568], [390, 844], [768, 1024], [1440, 900]];
 const widths = sizes.filter(([w]) => !values.width || w === +values.width);
@@ -43,8 +49,8 @@ const shot = async (p, label) => {
   }
 };
 
-async function fit(p, selector, checkFirstFrame = false) {
-  const issues = await p.evaluate(async ({ selector, checkFirstFrame }) => {
+async function fit(p, selector, { checkFirstFrame = false, zoomWide = false } = {}) {
+  const issues = await p.evaluate(async ({ selector, checkFirstFrame, zoomWide }) => {
     await document.fonts.ready;
     const root = document.documentElement;
     const original = root.style.fontSize;
@@ -54,13 +60,17 @@ async function fit(p, selector, checkFirstFrame = false) {
       for (const el of document.querySelectorAll(selector)) {
         const box = el.getBoundingClientRect();
         if (!box.width || getComputedStyle(el).visibility === "hidden") continue;
-        if (box.left < -1 || box.right > root.clientWidth + 1 || el.scrollWidth > el.clientWidth + 2) {
+        // Inline labels have no client box. Gecko still reports a scroll
+        // width for their text, so compare it with the rendered bounds.
+        const width = el.clientWidth === 0 && getComputedStyle(el).display === "inline"
+          ? box.width : el.clientWidth;
+        if (box.left < -1 || box.right > root.clientWidth + 1 || el.scrollWidth > width + 2) {
           errors.push([label, el.className, el.innerText.slice(0, 38), box.x, box.width, el.scrollWidth]);
         }
       }
     };
     try {
-      for (const zoom of innerWidth < 500 ? ["100%", "150%", "200%"] : ["100%"]) {
+      for (const zoom of innerWidth < 500 || zoomWide ? ["100%", "150%", "200%"] : ["100%"]) {
         root.style.fontSize = zoom;
         measure(zoom);
         if (checkFirstFrame) {
@@ -74,8 +84,18 @@ async function fit(p, selector, checkFirstFrame = false) {
       }
     } finally { root.style.fontSize = original; }
     return errors;
-  }, { selector, checkFirstFrame });
+  }, { selector, checkFirstFrame, zoomWide });
   assert.deepEqual(issues, [], selector);
+}
+
+// Gecko rejects decode() before a lazy image enters the loading queue.
+// Check the full visible set, then require the actual decode to succeed.
+async function decodeImages(p, selector, count) {
+  await p.waitForFunction(({ selector, count }) => {
+    const images = [...document.querySelectorAll(selector)];
+    return images.length === count && images.every(img => img.complete && img.naturalWidth > 0);
+  }, { selector, count });
+  await p.locator(selector).evaluateAll(images => Promise.all(images.map(img => img.decode())));
 }
 
 async function reachable(locator) {
@@ -132,14 +152,293 @@ async function choose(p, index, id) {
   await activate(p, action);
 }
 
+async function lessonReturns(p, base) {
+  const links = p.locator(".lesson-experiment-links a");
+  const trip = async (id, index, resume) => {
+    const target = links.nth(index);
+    const href = await target.getAttribute("href");
+    const workshop = href.includes("pogoda-preview/");
+    await activate(p, target);
+    await p.waitForURL(new URL(href, base).href);
+    const back = p.locator(`a[href*="#/learn/${id}"]:visible`).first();
+    await back.waitFor();
+    const expected = "#/learn/" + id + (resume ? "/czytaj" : "");
+    assert.equal(new URL(await back.getAttribute("href"), p.url()).hash, expected, href);
+    await activate(p, back);
+    await p.waitForURL(base + expected);
+    await p.locator(".lesson-hero").waitFor();
+    if (resume) {
+      const chapter = p.locator("#chapter-" + id + "-02.is-active:focus");
+      await chapter.waitFor();
+      await p.evaluate(() => document.fonts.ready);
+      const box = await chapter.locator("header h2").boundingBox();
+      const top = await p.locator(".lesson-mobile-progress").evaluate(el => el.offsetHeight);
+      assert.ok(box.y >= top - 1 && box.y < p.viewportSize().height / 2, href + JSON.stringify(box));
+    } else {
+      assert.equal(await p.evaluate(() => scrollY), 0);
+    }
+    return workshop;
+  };
+  await p.goto(base + "#/learn/procesy");
+  await trip("procesy", 0, false);
+  await trip("procesy", 2, false);
+  let workshops = 0, labs = 0;
+  for (const { id } of learningModules) {
+    await p.goto(base + "#/learn/" + id + "/czytaj/02");
+    await p.locator("#chapter-" + id + "-02.is-active:focus").waitFor();
+    const count = await links.count();
+    for (let index = 0; index < count; index++) {
+      if (await trip(id, index, true)) workshops++;
+      else labs++;
+    }
+  }
+  assert.equal(workshops, 14);
+  assert.equal(labs, 12);
+  await shot(p, "from-practice");
+}
+
+async function heightPractice(p, base) {
+  const card = p.locator(".height-card");
+  const inputs = card.getByRole("textbox");
+  const solution = card.locator(".height-solution");
+  const select = option => activate(p, card.getByRole("radio", { name: option, exact: true }));
+  const controls = ".lesson-practice, .lesson-practice h2, .lesson-practice button, .height-card, .height-card :is(header, p, fieldset, legend, label, .height-actions, .height-hint, .height-solution)";
+  const checkFit = () => fit(p, controls, { zoomWide: true });
+  for (const [lesson, buildCases] of Object.entries(heightCases)) {
+    const cases = buildCases();
+    const final = lessons[lesson].chapters.at(-1).number;
+    await p.goto(base + "#/learn/" + lesson + "/czytaj/" + final);
+    await p.locator("#chapter-" + lesson + "-" + final + ".is-active").waitFor();
+    const manual = button(p, "Oznacz jako ukończone");
+    for (const [i, task] of cases.entries()) {
+      const values = task.fields.map(f => String(f.value));
+      const right = task.choice;
+      const wrong = task.options.find(option => option !== right);
+      await card.getByText("Przykład " + (i + 1) + " z 3", { exact: true }).waitFor();
+      assert.equal(await solution.count(), 0);
+      assert.equal(await card.locator(":checked").count(), 0);
+      assert.deepEqual(await inputs.evaluateAll(nodes => nodes.map(n => n.value)), values.map(() => ""));
+      assert.equal(await card.locator(".source-button").count(), 0);
+      const markup = await card.innerHTML();
+      for (const value of values) assert.ok(!markup.includes(value + " " + task.unit), "solution leaked");
+      await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await decodeImages(p, ".height-card img", 1);
+      await checkFit();
+      if (!i) {
+        await shot(p, "worksheet-" + lesson);
+        const check = button(card, "Sprawdź wynik");
+        await activate(p, check);
+        await card.locator("input[type=radio]:focus").waitFor();
+        await select(wrong);
+        await inputs.first().fill("1e3");
+        await activate(p, check);
+        await card.locator("input[type=text]:focus").waitFor();
+        assert.equal(await card.locator(".height-hint").count(), 1);
+        for (const j of values.keys()) await inputs.nth(j).fill(task.report ? "42" : values[1 - j]);
+        await activate(p, check);
+        await card.locator(":checked:focus").waitFor();
+        assert.equal(await card.locator(".height-hint").count(), 1 + values.length);
+        assert.equal(await solution.count(), 0);
+        await checkFit();
+        await shot(p, "worksheet-hint-" + lesson);
+        await select(right);
+        if (p.viewportSize().width === 390) {
+          await p.reload();
+          await p.locator("#chapter-" + lesson + "-" + final + ".is-active").waitFor();
+          assert.ok(await card.getByRole("radio", { name: right, exact: true }).isChecked());
+        }
+        assert.equal(await inputs.first().inputValue(), task.report ? "42" : values[1]);
+        await activate(p, button(card, "Sprawdź poprawkę"));
+        await card.locator("input[type=text]:focus").waitFor();
+      }
+      if (i === 1) {
+        await activate(p, button(card, "Pokaż rozwiązanie"));
+      } else {
+        if (i) await select(right);
+        for (const j of values.keys()) await inputs.nth(j).fill(values[j].replace(/^(\d)(\d{3})$/, "$1 $2"));
+        await inputs.last().press("Enter");
+      }
+      await card.locator(".height-solution:focus").waitFor();
+      const text = await solution.innerText();
+      assert.ok(text.includes(task.calculation), text);
+      assert.ok(text.includes(["Teraz się zgadza", "Rozwiązanie z pomocą", "Dobrze za pierwszym razem"][i]));
+      assert.equal(text.includes("Pierwsza próba: " + wrong), i === 0);
+      if (i === 2) assert.match(text, /Samodzielnie za pierwszym razem: 1 z 3/);
+      assert.equal(await manual.getAttribute("aria-pressed"), "false");
+      await checkFit();
+      if (i === 0) {
+        await shot(p, "worksheet-feedback-" + lesson);
+        await activate(p, card.locator(".source-button"));
+        const drawer = p.getByRole("dialog", { name: "Źródła" });
+        await drawer.waitFor();
+        assert.ok(await drawer.getByRole("link").count() > 0);
+        await p.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+      }
+      await activate(p, button(card, i === 2 ? "Powtórz serię" : "Kolejny przykład"));
+      await p.locator(".height-card:focus").waitFor();
+    }
+    assert.match(await card.innerText(), /Powtórka 1 z 3/);
+    assert.equal(await solution.count(), 0);
+    await activate(p, manual);
+    await button(p, "Ukończono").waitFor();
+    await button(p, "Ukończono").click();
+  }
+}
+
+async function chapterTrips(p, base) {
+  let visits = 0;
+  for (const { id } of learningModules) {
+    for (const { number } of lessons[id].chapters) {
+      const trial = chapterExperiment(id, number);
+      if (!trial) continue;
+      const section = "#chapter-" + id + "-" + number;
+      const chapter = p.locator(section + ".is-active:focus");
+      const link = p.locator(section + " .chapter-trial");
+      await p.goto(base + "#/learn/" + id + "/czytaj/" + number);
+      await chapter.waitFor();
+      await fit(p, ".chapter-trial, .chapter-trial span, .chapter-trial strong, .lesson-chapter-nav, .lesson-chapter-nav button, .lesson-chapter-body button", { zoomWide: true });
+      const short = await chapter.locator("button:visible").evaluateAll(buttons =>
+        buttons.filter(b => b.getBoundingClientRect().height < 44).map(b => b.innerText));
+      assert.deepEqual(short, [], section + " needs 44px targets");
+      assert.equal(await link.getAttribute("href"), trial.href);
+      assert.equal(await link.locator("strong").innerText(), trial.title);
+      await link.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await decodeImages(p, section + " .chapter-trial img", trial.art === "lotnisko" ? 3 : 1);
+      await reachable(link);
+      const { heading, body, card, next } = await p.locator(section).evaluate(el =>
+        Object.fromEntries(Object.entries({ heading: "header", body: ".lesson-chapter-body",
+          card: ".chapter-trial", next: "nav" }).map(([k, selector]) => [k, el.querySelector(selector).getBoundingClientRect().toJSON()])));
+      const stacked = body.top >= heading.bottom;
+      assert.ok(stacked ? card.top >= body.bottom && (!next.height || next.top >= card.bottom)
+        : card.top >= heading.bottom && card.right <= body.left, id + " " + number + " overlap");
+      assert.equal(stacked, await p.locator(".lesson-chapters").evaluate(el =>
+        el.clientWidth < 50 * parseFloat(getComputedStyle(document.documentElement).fontSize)));
+      if (id === "wiatr" || trial.art === "lotnisko") await shot(p, "chapter-" + trial.art);
+      if (id === "procesy" && p.viewportSize().width === 320) {
+        await p.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+        await link.evaluate(el => el.scrollIntoView({ block: "end", behavior: "instant" }));
+        await shot(p, "chapter-zoom");
+        await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
+        await link.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      }
+      if (p.viewportSize().width >= 800) {
+        await link.focus();
+        await p.keyboard.press("Enter");
+      } else await activate(p, link);
+      await p.waitForURL(base + trial.href);
+      const back = p.getByRole("link", { name: "Lekcja", exact: true });
+      await back.waitFor();
+      assert.ok(await p.evaluate(() => scrollY < 2), trial.href);
+      await activate(p, back);
+      await chapter.waitFor();
+      const title = await chapter.locator("h2").first().boundingBox();
+      assert.ok(title.y >= 0 && title.y < p.viewportSize().height / 2, section);
+      visits++;
+    }
+  }
+  assert.equal(visits, 11);
+  if (engine === "chromium" && p.viewportSize().width === 1440) {
+    // A middle click opens a different chapter without navigating this tab.
+    await p.goto(base + "#/learn/obserwacja/czytaj/03");
+    await p.locator("#chapter-obserwacja-03.is-active:focus").waitFor();
+    const opening = p.context().waitForEvent("page", { timeout: 7500 });
+    await p.locator("#chapter-obserwacja-02 .chapter-trial").click({ button: "middle" });
+    const other = await opening;
+    try {
+      await other.waitForURL(base + "#/laboratorium/tecza/obserwacja");
+      await other.getByRole("link", { name: "Lekcja", exact: true }).click();
+      await other.locator("#chapter-obserwacja-02.is-active:focus").waitFor({ timeout: 7500 });
+      assert.equal(p.url(), base + "#/learn/obserwacja/czytaj");
+    } finally { await other.close(); }
+  }
+}
+
 async function rotatePhone(p, base) {
   const portrait = p.viewportSize();
   const landscape = { width: portrait.height, height: portrait.width };
+  const painted = () => p.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const turn = async size => {
     await p.setViewportSize(size);
     await p.waitForFunction(width => innerWidth === width, size.width);
-    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await painted();
   };
+  await p.goto(base + "#/learn/procesy/czytaj/04");
+  const chapter = p.locator("#chapter-procesy-04.is-active");
+  const head = chapter.locator("header h2");
+  const second = chapter.locator(".lesson-chapter-body > p").nth(1);
+  const visibleLine = async (target, message, aligned = false) => {
+    const box = await target.evaluate(el => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const start = document.querySelector(".lesson-mobile-progress").offsetHeight;
+      const end = innerHeight - (document.querySelector(".bottom-nav")?.offsetHeight || 0);
+      return { top, bottom, start, end };
+    });
+    assert.ok(Math.min(box.bottom, box.end) - Math.max(box.top, box.start) > 18, message + JSON.stringify(box));
+    if (aligned) assert.ok(Math.abs(box.top - Math.max(24, box.start)) < 8, message + JSON.stringify(box));
+  };
+  await p.locator("#chapter-procesy-04.is-active:focus").waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await visibleLine(head, "start");
+  await turn(landscape);
+  await visibleLine(head, "turn the heading");
+  await shot(p, "turned-reading");
+  await turn(portrait);
+  await visibleLine(head, "restore the heading");
+  // Keep the second paragraph at the top even though its wrapping, the
+  // chapter list, columns and sticky chrome all change with orientation.
+  await second.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 52, behavior: "instant" }));
+  await painted();
+  await visibleLine(second, "position the paragraph", true);
+  await turn(landscape);
+  await visibleLine(second, "turn the paragraph", true);
+  await shot(p, "turned-paragraph");
+  await turn(portrait);
+  await visibleLine(second, "restore the paragraph", true);
+  await p.reload();
+  await p.locator("#chapter-procesy-04.is-active:focus").waitFor();
+  await visibleLine(head, "keep the correct bookmark");
+  await button(p, "Ścieżka nauki").tap();
+  await p.locator(".learning-card").nth(2).tap();
+  await button(p, "Wróć do rozdziału 4").waitFor();
+  await turn(landscape);
+  await visibleLine(p.locator(".lesson-hero h1"), "do not jump past the introduction");
+  await turn(portrait);
+  await visibleLine(p.locator(".lesson-hero h1"), "restore introduction");
+  await p.locator(".lesson-contents button").last().tap();
+  await p.locator("#chapter-procesy-05.is-active:focus").waitFor();
+  await p.reload();
+  await p.locator("#chapter-procesy-05.is-active:focus").waitFor();
+  await visibleLine(p.locator("#chapter-procesy-05 h2"), "manual chapter after reload");
+  await button(p, "Podsumowanie").tap();
+  const recap = p.locator(".lesson-recap h2");
+  await p.waitForFunction(() => document.querySelector(".lesson-recap").getBoundingClientRect().top < 90);
+  await painted();
+  await visibleLine(recap, "open the recap");
+  await turn(landscape);
+  await visibleLine(recap, "retain the recap");
+  await turn(portrait);
+  await visibleLine(recap, "restore the recap");
+
+  // A reader may scroll through the long layout without touching the
+  // contents list. Saving the chapter must not move the paragraph.
+  await turn({ width: 721, height: 960 });
+  await p.goto(base + "#/learn/wiatr");
+  const wind = p.locator("#chapter-wiatr-05");
+  const windText = wind.locator(".lesson-chapter-body > p").nth(1);
+  await windText.waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await windText.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 24, behavior: "instant" }));
+  await p.locator("#chapter-wiatr-05.is-active").waitFor();
+  await painted();
+  await visibleLine(windText, "no jump when bookmarking a scroll", true);
+  await turn(portrait);
+  await visibleLine(windText, "keep paragraph on the narrow reader", true);
+  await p.reload();
+  await p.locator("#chapter-wiatr-05.is-active:focus").waitFor();
+  await visibleLine(wind.locator("header h2"), "manual scroll after reload");
+
   await p.goto(base + "#/atlas/observer");
   const selected = p.locator(".field-options button.selected");
   const next = button(p, "Następne pytanie");
@@ -325,7 +624,7 @@ async function observer(p, base) {
   assert.equal(await p.locator(".cloud-comparison").count(), 0);
   await p.goto(base + "#/atlas/compare/cumulonimbus");
   await p.getByRole("dialog", { name: "Monografia Cumulonimbus" }).waitFor();
-  await fit(p, ".atlas-plate-title, .atlas-plate-title h2, .atlas-plate-prompt h4, .atlas-plate-prompt .scientific-name", true);
+  await fit(p, ".atlas-plate-title, .atlas-plate-title h2, .atlas-plate-prompt h4, .atlas-plate-prompt .scientific-name", { checkFirstFrame: true });
   await p.keyboard.press("Escape");
   await p.locator(".cloud-detail").waitFor({ state: "hidden" });
 }
@@ -337,13 +636,7 @@ async function checkCard(p, cloud, index) {
   const image = dialog.locator(".diagnostic-gallery .lab-photo-pick img");
   const loupe = button(dialog, "Włącz lupę");
   await loupe.waitFor();
-  // A lazy thumbnail may not even have a current request on mount. In
-  // Gecko, decode() at that point rejects even for a valid photograph.
-  await p.waitForFunction(() => {
-    const images = [...document.querySelectorAll(".cloud-detail img")];
-    return images.length === 4 && images.every(img => img.complete && img.naturalWidth > 0);
-  });
-  await dialog.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await decodeImages(p, ".cloud-detail img", 4);
   await shot(p, "card-" + cloud);
   const [source, distance] = await image.evaluate(img => [img.getAttribute("src"), img.getBoundingClientRect().top]);
   assert.ok(source.endsWith(photo.src), source + " instead of " + photo.src + " at " + distance);
@@ -647,7 +940,7 @@ async function sharedBookmarks(p, base) {
   await p.locator(".lesson-contents button").nth(1).click();
   await other.locator(".lesson-contents button").last().click();
   await button(other, "Ukończono").click();
-  await p.waitForFunction(() => document.querySelector(".lesson-practice button")?.ariaPressed === "false");
+  await p.waitForFunction(() => document.querySelector(".lesson-practice > button")?.ariaPressed === "false");
   assert.equal(await p.locator(".lesson-contents [aria-current]").getAttribute("data-chapter-index"), "1");
   await p.goto(base + "#/learn");
   await p.getByText("8 z 9 modułów", { exact: true }).waitFor();
@@ -716,8 +1009,9 @@ async function unavailablePhotos(p, base) {
 }
 
 async function ceilingPractice(p, base) {
-  const cta = p.locator(".lesson-ceiling");
+  const cta = p.locator('.chapter-trial[href="#/laboratorium/metar/pulap"]');
   const lesson = p.getByRole("link", { name: "Lekcja", exact: true });
+  const shortcut = p.locator(".lab-returns .ceiling-invite");
   // Arrive from the station with a different chapter bookmarked.
   await p.goto(base + "#/learn/lotnictwo");
   await p.locator(".lesson-contents button").nth(1).click();
@@ -791,6 +1085,17 @@ async function ceilingPractice(p, base) {
       assert.ok(await radio(code).isChecked());
       assert.match(await p.locator(".ceiling-notes small").innerText(), /wspomagana/);
     } else await radio(code).click();
+    if (i === 3) {
+      await p.goto(base + "#/laboratorium");
+      await shortcut.waitFor();
+      assert.equal(await shortcut.locator("p").innerText(), "Wróć do gry · para 4/6");
+      assert.ok(!(await shortcut.ariaSnapshot()).includes(code));
+      await shot(p, "resume-pair");
+      await fit(p, ".lab-returns, .lab-returns a, .lab-returns p, .lab-returns h2");
+      await p.reload();
+      await activate(p, shortcut);
+      assert.ok(await radio(code).isChecked());
+    }
     assert.ok(await button(p, "Wybierz zmianę").isDisabled());
     await radio(changes[task.change]).click();
     if (i === 0) {
@@ -823,15 +1128,61 @@ async function ceilingPractice(p, base) {
   await p.locator(".met-log summary").nth(1).click();
   await shot(p, "ceiling-recap");
   await fitGame();
+  await p.getByRole("link", { name: "Stacja METAR", exact: true }).click();
+  await p.locator(".ceiling-invite").getByText("Zobacz wynik lub przejdź do kolejnych par.").waitFor();
+  await p.goto(base + "#/laboratorium");
+  await p.locator(".lab-catalog").waitFor();
+  assert.equal(await shortcut.count(), 0, "a completed series is not an interrupted exercise");
+  await p.goto(base + "#/laboratorium/metar/pulap");
   await lesson.click();
   await p.locator("#chapter-lotnictwo-03.is-active").waitFor();
   await cta.click();
   await button(p, "Powtórz te same pary").click();
   await radio(ceilingPairs[0].b.lower).click();
   await p.getByRole("link", { name: "Stacja METAR", exact: true }).click();
+  await p.locator(".ceiling-invite").getByText("Powtórka · para 1/6").waitFor();
   await p.locator(".ceiling-invite").click();
   assert.ok(await radio(ceilingPairs[0].b.lower).isChecked());
   assert.match(await p.locator(".ceiling .lab-kicker").innerText(), /Powtórka/i);
+}
+
+async function gamesInTwoTabs(p, base) {
+  // The replay above is open. Leave the catalogue in a second tab while
+  // starting two more games and completing one, without reloading it.
+  const other = await p.context().newPage();
+  other.setDefaultTimeout(7500);
+  const returns = other.locator(".lab-returns");
+  const detective = returns.locator(".det-invite");
+  const radio = name => p.getByRole("radio", { name, exact: true });
+  try {
+    await other.goto(base + "#/laboratorium");
+    await returns.getByText("Powtórka · para 1/6").waitFor();
+    assert.equal(await returns.locator("a").count(), 1);
+    await p.goto(base + "#/laboratorium/metar/stemple");
+    await radio("Nie wiadomo").check();
+    await returns.locator(".stamp-invite").waitFor();
+    await p.goto(base + "#/laboratorium/metar/tropiciel");
+    for (let i = 0; i < caseCount; i++) {
+      const { fault } = caseFor(i);
+      await radio(fault.given).check();
+      await radio(fault.answer).check();
+      if (!i) {
+        await detective.getByText("Wróć do notatki · depesza 1/3").waitFor();
+        assert.equal(await returns.locator("a").count(), 3);
+        const info = await returns.ariaSnapshot();
+        for (const hidden of [fault.given, fault.answer, "Nie wiadomo"]) assert.ok(!info.includes(hidden));
+        await shot(other, "three-games");
+        await fit(other, ".lab-returns, .lab-returns a, .lab-returns p, .lab-returns h2");
+      }
+      await p.locator(".det-patch .lab-primary").click();
+      await detective.getByText("Wyjaśnienie · depesza " + (i + 1) + "/3").waitFor();
+      await p.locator(".met-result .lab-primary").click();
+    }
+    await detective.waitFor({ state: "detached" });
+    assert.equal(await returns.locator("a").count(), 2);
+    await activate(other, returns.locator(".stamp-invite"));
+    assert.ok(await other.getByRole("radio", { name: "Nie wiadomo", exact: true }).isChecked());
+  } finally { await other.close(); }
 }
 
 let server, browser, page;
@@ -850,10 +1201,41 @@ try {
     page.setDefaultTimeout(7500);
     page.on("pageerror", e => errors.push(e.message));
     page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname); });
+    if (values.machine || values.daily || values.packs) {
+      const check = values.machine ? machinePractice : values.packs ? packPractice : dailyPractice;
+      await check(page, base, { button, activate, shot, fit, reachable, contrast, local: !values.url });
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, values.packs ? "15 stamp notes, 12 ceiling pairs, next packs and interrupted answers" :
+        values.machine ? "METAR encoding, manual input, help, correction, receipt and resume" :
+        "daily comparisons, evidence, hints, interrupted rounds, score and extra practice across tabs");
+      await context.close();
+      continue;
+    }
+    if (values.practice) {
+      await heightPractice(page, base);
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, "six worksheet cases, concealment, correction, help, repeat, sources and completion");
+      await context.close();
+      continue;
+    }
+    if (values.chapters) {
+      await chapterTrips(page, base);
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, "11 illustrated chapter shortcuts and their return links");
+      await context.close();
+      continue;
+    }
+    if (values.returns) {
+      await lessonReturns(page, base);
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, "intro, 14 workshops and 12 laboratory returns to bookmarked chapters");
+      await context.close();
+      continue;
+    }
     if (values.rotate) {
       await rotatePhone(page, base);
       assert.deepEqual(errors, []);
-      console.log("PASS", engine, width, "touch and rotation during observation, prediction and practice");
+      console.log("PASS", engine, width, "touch and rotation during reading, observation, prediction and practice");
       await context.close();
       continue;
     }
@@ -881,8 +1263,9 @@ try {
       }
     }
     await ceilingPractice(page, base);
+    await gamesInTwoTabs(page, base);
     assert.deepEqual(errors, []);
-    console.log("PASS", engine, width, "ceiling guide, six pairs, assisted scoring and replay");
+    console.log("PASS", engine, width, "ceiling guide, six pairs, assisted scoring, replay and three games across two tabs");
     if (values.ceiling) {
       await context.close();
       continue;

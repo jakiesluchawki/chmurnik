@@ -79,21 +79,163 @@ export const reports = [
     open: "Podczas najsilniejszego porywu wiatr wiał dokładnie z 260°.",
     why: "260 to średni kierunek, 16 to średnia prędkość w węzłach. G28 podaje prędkość porywu, lecz nie jego osobny kierunek.",
   },
+  {
+    code: "EPKK 070730Z 08005KT 9999 SCT022 M03/M08 Q1018", token: "M03/M08",
+    yes: "Punkt rosy podano jako −8°C.",
+    no: "Temperaturę powietrza podano jako 3°C powyżej zera.",
+    open: "Temperatura gruntu wynosiła −3°C.",
+    why: "M oznacza minus. Przed ukośnikiem jest temperatura powietrza (−3°C), po nim punkt rosy (−8°C). Brakuje temperatury gruntu.",
+  },
+  {
+    code: "EPWA 181000Z 19012KT 7000 -RA BKN014 11/09 Q0995", token: "Q0995",
+    yes: "Wartość QNH wynosiła 995 hPa.",
+    no: "QNH przekraczało 1000 hPa.",
+    open: "QNH spadło o 2 hPa w ciągu ostatniej godziny.",
+    why: "Cztery cyfry po Q to QNH w hektopaskalach. Zero na początku uzupełnia zapis 995. Do porównania brakuje wcześniejszej wartości.",
+  },
+  {
+    code: "EPGD 270030Z 33007KT 9999 BKN027 09/03 Q1024", token: "270030Z",
+    yes: "Obserwację wykonano 27. dnia miesiąca o 00:30 UTC.",
+    no: "Obserwację wykonano o 03:00 UTC.",
+    open: "Był to 27 grudnia.",
+    why: "27 to dzień, 00 to godzina, a 30 to minuty. Z wskazuje czas UTC. Z tej grupy nie odczytasz miesiąca ani roku.",
+  },
+  {
+    code: "EPPO 161200Z 14006KT 6000 -RA SCT009 OVC017 12/10 Q1010", token: "-RA",
+    yes: "Odnotowano słaby deszcz.",
+    no: "W meldunku podano silny deszcz.",
+    open: "W ciągu godziny spadły dokładnie 2 mm deszczu.",
+    why: "RA to deszcz. Minus przed RA oznacza słabe natężenie, a nie ujemną temperaturę. To nie jest suma opadu za godzinę.",
+  },
+  {
+    code: "EPKT 141400Z 33012KT 9999 FEW024 16/09 Q1014", token: "33012KT",
+    yes: "Wiatr wiał z kierunku 330°.",
+    no: "Wiatr wiał z kierunku 150°.",
+    open: "Pięć minut wcześniej kierunek wynosił dokładnie 330°.",
+    why: "330 oznacza kierunek, z którego wieje, nie kierunek przeciwny. Średnia nie mówi, skąd wiało w jednej konkretnej chwili.",
+  },
+  {
+    code: "EPWR 090600Z 05004KT 8000 OVC012 04/02 Q1021", token: "OVC012",
+    yes: "Zgłoszona warstwa pokrywała całe niebo.",
+    no: "Podstawa zgłoszonej warstwy była na 120 ft.",
+    open: "Wierzchołki tej warstwy sięgały 3000 ft nad lotniskiem.",
+    why: "OVC oznacza 8/8 nieba. 012 to podstawa na 1200 ft nad lotniskiem, nie wysokość wierzchołków ani grubość warstwy.",
+  },
+  {
+    code: "EPLL 110900Z 12004KT 4500 BR OVC010 06/05 Q1017", token: "4500",
+    yes: "Podana widzialność przeważająca to 4,5 km.",
+    no: "Widzialność przeważająca wynosiła co najmniej 10 km.",
+    open: "Dokładnie na zachód było widać na 4500 m.",
+    why: "4500 metrów to 4,5 kilometra. To widzialność przeważająca, nie oddzielny pomiar dla każdego kierunku patrzenia.",
+  },
+  {
+    code: "EPGD 221530Z 24009KT 9999 SCT018 15/09 Q1020", token: "SCT018",
+    yes: "Podstawa podanej warstwy znajdowała się na 1800 ft nad lotniskiem.",
+    no: "Warstwa zakrywała więcej niż połowę nieba.",
+    open: "Warstwa zakrywała dokładnie połowę nieba.",
+    why: "SCT to trzy lub cztery ósme nieba. Połowa jest możliwa, ale nie jest pewna. 018 podaje wysokość, nie pokrycie.",
+  },
+  {
+    code: "EPWA 080830Z 04007KT 3500 -SN BKN008 M02/M04 Q1010", token: "-SN",
+    yes: "Zgłoszono słaby opad śniegu.",
+    no: "Zgłoszono silny opad śniegu.",
+    open: "Na ziemi leżało pięć centymetrów śniegu.",
+    why: "SN to śnieg, a minus opisuje słabe natężenie opadu. Grupa nie podaje grubości pokrywy śnieżnej na ziemi.",
+  },
+  {
+    code: "EPKK 251330Z 20010KT 9999 SCT025TCU 23/15 Q1011", token: "SCT025TCU",
+    yes: "Podano chmury kłębiaste silnie rozbudowane w pionie (TCU).",
+    no: "Kod podaje chmury Cumulonimbus (CB).",
+    open: "Za pół godziny te chmury osiągną stadium Cumulonimbus.",
+    why: "TCU oznacza silnie wypiętrzone chmury kłębiaste. CB ma osobny kod. Obserwacja nie przesądza, co stanie się z chmurami później.",
+  },
+  {
+    code: "EPPO 081600Z 27014KT 9999 FEW018CB 21/16 Q1007", token: "FEW018CB",
+    yes: "Wskazano Cumulonimbus z podstawą na 1800 ft.",
+    no: "Chmury Cumulonimbus zajmowały ponad połowę nieba.",
+    open: "Wierzchołek Cumulonimbusa znajdował się na 30 000 ft.",
+    why: "FEW to jedna lub dwie ósme nieba, 018 oznacza podstawę na 1800 ft, a końcówka CB określa rodzaj chmury. Wysokości wierzchołka tu nie ma.",
+  },
+  {
+    code: "EPKT 031130Z 08005KT 4000 -DZ OVC006 07/06 Q1013", token: "-DZ",
+    yes: "Zaobserwowano słabą mżawkę.",
+    no: "W meldunku zamiast mżawki podano słaby deszcz.",
+    open: "Mżawka zaczęła się dokładnie o 11:15 UTC.",
+    why: "DZ oznacza mżawkę, RA to deszcz. Minus opisuje natężenie. W tej grupie nie podano godziny rozpoczęcia opadu.",
+  },
+  {
+    code: "EPWR 120530Z 21006KT 9000 BKN016 02/M04 Q1022", token: "02/M04",
+    yes: "Podane wartości temperatury i punktu rosy różniły się o 6°C.",
+    no: "Punkt rosy wynosił 4°C powyżej zera.",
+    open: "Godzinę wcześniej punkt rosy też wynosił −4°C.",
+    why: "Znak M dotyczy tylko liczby po ukośniku. Od 2°C do −4°C jest sześć stopni różnicy. To jeden odczyt, nie historia zmian.",
+  },
+  {
+    code: "EPWA 102230Z 36005KT 9999 FEW030 12/06 Q1025", token: "36005KT",
+    yes: "Zakodowano wiatr z północy.",
+    no: "Zakodowano ciszę na lotnisku.",
+    open: "W chwili zakończenia pomiaru wiatr miał prędkość 5 kt.",
+    why: "360 to kierunek północny. 05KT oznacza średnio pięć węzłów, nie pojedynczy pomiar. Ciszę zapisuje się jako 00000KT.",
+  },
+  {
+    code: "EPGD 211900Z 32003KT 8000 SCT014 14/08 Q1024", token: "Q1024",
+    yes: "Wartość QNH przekraczała 1020 hPa.",
+    no: "Podane QNH to 102,4 hPa.",
+    open: "W sąsiedniej stacji QNH było takie samo.",
+    why: "Po Q czytasz liczbę całkowitą w hPa: 1024, bez wstawiania przecinka. Nie dostajesz odczytu z innego lotniska.",
+  },
+  {
+    code: "EPLL 191630Z 28018G33KT 9999 BKN025 13/07 Q1002", token: "28018G33KT",
+    yes: "Poryw przewyższał średnią prędkość o 15 kt.",
+    no: "Średnia prędkość wiatru wynosiła 33 kt.",
+    open: "Podczas obserwacji wystąpiły dokładnie trzy porywy.",
+    why: "Średnia to 18 kt, poryw 33 kt. Różnica wynosi 33 − 18 = 15 kt. G33 nie jest licznikiem porywów.",
+  },
+  {
+    code: "EPPO 010000Z 05003KT 9999 FEW020 11/07 Q1017", token: "010000Z",
+    yes: "Jest północ UTC na początku pierwszego dnia miesiąca.",
+    no: "Depesza dotyczy godziny 01:00 UTC.",
+    open: "Była to pierwsza obserwacja tej stacji w nowym roku.",
+    why: "Pierwsze 01 oznacza dzień miesiąca. Dalej 0000 to północ UTC. Kod nie podaje miesiąca ani tego, czy stacja prowadziła wcześniej inne obserwacje.",
+  },
+  {
+    code: "EPKK 131830Z AUTO 10005KT 9999 SCT029 13/02 Q1019", token: "AUTO",
+    yes: "Meldunek pochodzi z obserwacji automatycznej.",
+    no: "To meldunek oznaczony jako sporządzony ręcznie.",
+    open: "Stacja korzysta z dokładnie dwóch czujników wiatru.",
+    why: "AUTO oznacza raport automatyczny. Nie określa marki, rozmieszczenia ani liczby przyrządów na stacji.",
+  },
+  {
+    code: "EPWR 121030Z 24009KT 210V280 9999 FEW021 17/11 Q1014", token: "210V280",
+    yes: "Podano zmienność kierunku od 210° do 280°.",
+    no: "Skrajne kierunki różniły się o 20°.",
+    open: "Kierunek 280° wystąpił później niż 210°.",
+    why: "V rozdziela kierunki skrajne, nie kolejne obserwacje. Rozpiętość tego zakresu to 280° − 210° = 70°. Nie znamy kolejności w czasie.",
+  },
+  {
+    code: "EPKT 200600Z 11004KT 3000 BR BKN007 06/05 Q1016", token: "BR",
+    yes: "Wśród zjawisk podano zamglenie.",
+    no: "Kod zjawiska oznacza mżawkę.",
+    open: "Zamglenie utrzyma się jeszcze przez godzinę.",
+    why: "BR oznacza zamglenie. Mżawka miałaby kod DZ. Ten opis dotyczy obserwacji, a nie czasu ustąpienia zjawiska.",
+  },
 ];
 
-export const packSize = reports.length / 2;
+export const packSize = 5;
 const offset = [2, 0, 1, 1, 0, 2, 2, 0, 0, 1];
 function card(id, mark) {
   const { code, token, why } = reports[id];
   return { id, groups: code.split(" "), token, claim: reports[id][mark], mark, why };
 }
 
-// Two adjacent sets cover all ten groups. Six sets cover all thirty claims.
-// Balance the three possible verdicts before shuffling the cards.
-export function deal(series) {
+// A learner can finish a saved v1 hand (including its retry) unchanged.
+// In v2 every group appears once in six hands, with a new claim on each pass.
+export function deal(series, deck = 2) {
+  const hands = deck === 2 ? reports.length / packSize : 2;
+  const start = Math.floor(series % hands / 2) * 10;
   const cards = Array.from({ length: packSize }, (_, i) => {
-    const id = i * 2 + series % 2;
-    return card(id, marks[(offset[id] + Math.floor(series / 2)) % marks.length]);
+    const id = start + i * 2 + series % 2;
+    return card(id, marks[(offset[id % 10] + Math.floor(series / hands) + start / 10) % marks.length]);
   });
   return shuffle(cards, seeded(series + 71));
 }
@@ -104,8 +246,8 @@ export function checkStamp(task, entry) {
   return { verdict, evidence, right: verdict && evidence };
 }
 
-export function retryPack(series, entries) {
-  return deal(series).flatMap((task, i) => {
+export function retryPack(series, entries, deck) {
+  return deal(series, deck).flatMap((task, i) => {
     if (!entries[i] || checkStamp(task, entries[i]).right) return [];
     const other = (marks.indexOf(task.mark) + 1 + (series + i) % 2) % marks.length;
     return [card(task.id, marks[other])];
@@ -114,8 +256,8 @@ export function retryPack(series, entries) {
 
 const emptyPair = () => ({ mark: null, token: null });
 const packet = () => ({ index: 0, entries: [], draft: emptyPair() });
-export const newStamps = (series = 0) => ({ series, first: packet(), retry: null });
-export const activeCards = ({ series, first, retry }) => retry ? retryPack(series, first.entries) : deal(series);
+export const newStamps = (series = 0, deck = 2) => ({ series, deck, first: packet(), retry: null });
+export const activeCards = ({ series, first, retry, deck }) => retry ? retryPack(series, first.entries, deck) : deal(series, deck);
 const hasMark = mark => marks.includes(mark);
 
 export function stampUpdate(book, { type, value }) {
@@ -124,7 +266,7 @@ export function stampUpdate(book, { type, value }) {
   const task = activeCards(book)[index];
   if (!task) {
     if (type === "again") return newStamps(book.series + 1);
-    if (type === "retry" && !book.retry && retryPack(book.series, entries).length) return { ...book, retry: packet() };
+    if (type === "retry" && !book.retry && retryPack(book.series, entries, book.deck).length) return { ...book, retry: packet() };
     return book;
   }
   const edit = changes => ({ ...book, [key]: { ...book[key], ...changes } });
@@ -157,10 +299,10 @@ function restorePacket(saved, cards) {
 
 export function restoreStamps(saved) {
   if (!Number.isInteger(saved?.series) || saved.series < 0 || saved.series > 10000000) return newStamps();
-  const book = newStamps(saved.series);
-  book.first = restorePacket(saved.first, deal(book.series));
+  const book = newStamps(saved.series, saved.deck === 2 ? 2 : 1);
+  book.first = restorePacket(saved.first, deal(book.series, book.deck));
   if (saved.retry && book.first.index === packSize) {
-    const cards = retryPack(book.series, book.first.entries);
+    const cards = retryPack(book.series, book.first.entries, book.deck);
     if (cards.length) book.retry = restorePacket(saved.retry, cards);
   }
   return book;

@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, BookOpen } from "@phosphor-icons/react";
 import { TransferTrial } from "./TransferTrial.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import { soundingStages, soundingSources, soundingRow, soundingPlot, soundingPoint, levelAtPlotY, keyboardLevel,
   soundingReady, updateSoundingWorkshop, loadSoundingWorkshop, saveSoundingWorkshop } from "./sounding-workshop.mjs";
 import "./sounding-workshop.css";
@@ -151,6 +151,7 @@ export function SoundingWorkshop({ mainSite = "../" }) {
   const [state, setState] = useState(loadSoundingWorkshop), [durable, setDurable] = useState(true);
   const current = useRef(state), top = useRef(null);
   const lesson = returnLesson(globalThis.location?.search || "", "warstwy");
+  const [lessonHref] = useState(() => returnLessonHref(mainSite, lesson));
   useEffect(() => { const previous = document.title; document.title = "Czytanie sondażu · Pracownia CHMURNIKA"; return () => { document.title = previous; }; }, []);
   function dispatch(action) {
     if (current.current.mode === "assessment" && action.type === "mode" && action.mode !== "assessment") markTransferHelp("sondaz");
@@ -162,7 +163,7 @@ export function SoundingWorkshop({ mainSite = "../" }) {
   }
   function lessonHelp() { if (current.current.mode !== "assessment") dispatch({ type: "help" }); }
   return <div className="sounding-workshop">
-    <header className="sounding-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>SONDAŻ · ODCZYT DANYCH</span><a href={`${mainSite}#/learn/${lesson}`} onClick={lessonHelp} onAuxClick={lessonHelp}><BookOpen /> Lekcja</a></header>
+    <header className="sounding-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>SONDAŻ · ODCZYT DANYCH</span><a href={lessonHref} onClick={lessonHelp} onAuxClick={lessonHelp}><BookOpen /> Lekcja</a></header>
     <main ref={top} tabIndex={-1}>
       <nav className="sounding-modes" aria-label="Tryb warsztatu sondażu">{[["guide", "Krok po kroku"], ["explore", "Swobodny odczyt"], ["assessment", "Sprawdź się"]].map(([mode, label]) => <button key={mode} type="button" aria-current={state.mode === mode ? "page" : undefined} onClick={() => dispatch({ type: "mode", mode })}>{label}</button>)}</nav>
       {!durable && <p role="status" className="sounding-storage">Nie udało się zapisać postępu na później. Jest dostępny tylko do zamknięcia tego warsztatu.</p>}

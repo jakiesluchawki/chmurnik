@@ -51,6 +51,19 @@ test("Excerpts use valid report codes and the same station thirty minutes later,
   assert.deepEqual(cases.sky, new Set([0, 1, 2]));
 });
 
+test("the extended deck handover uses the original sky even after the fourteenth shift", () => {
+  // The handover offsets have period 9, weather 52.
+  for (let n = 1; n <= 9 * 52; n++) {
+    const [a, b] = handoverFor(n, 2).frames;
+    const current = reportFor(n, 2).question;
+    assert.equal(a.sky, current.sky.value);
+    assert.equal(a.visibility, current.visibility.value);
+    assert.equal(a.ceiling, current.sky.token);
+    assert.ok(b.sky >= 500 && b.sky <= 5000 && (b.visibility !== a.visibility || b.code === "9999"));
+    assert.equal(b.visibility % (b.visibility >= 5000 ? 1000 : 100), 0);
+  }
+});
+
 test("Comparing the same 9999 threshold is inconclusive, not proof of constant visibility", () => {
   const { frames, answer } = handoverFor(2);
   assert.deepEqual(frames.map(f => f.code), ["9999", "9999"]);

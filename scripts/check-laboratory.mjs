@@ -277,6 +277,13 @@ async function finishPair(p, expected) {
   await p.locator(".met-result").waitFor();
   assert.equal(await p.locator(".met-result").getAttribute("data-ok"), String(expected));
 }
+async function checkRepair(p, original, token, value, open = true) {
+  const saved = await book(p);
+  const run = saved[saved.active];
+  assert.deepEqual(run.repair, { index: run.index, token, value, open });
+  delete run.repair;
+  assert.deepEqual(saved, original, "guided edits must never change the submitted pair or score");
+}
 async function handover(p, miss) {
   const before = await book(p);
   const { answer } = handoverFor(before[before.active].number);
@@ -351,16 +358,27 @@ async function guide(p) {
       await textZoom(p, ".met-repair .met-tokens label, .met-repair p, .met-repair button");
       await choice(p, token).check();
       if (id === "sky") {
+        await checkRepair(p, saved, token, report.decoded.clouds[0].height);
+        await p.reload();
+        await repair.locator("h1:focus").waitFor();
+        assert.ok(await choice(p, token).isChecked());
         assert.equal(await repair.locator(".lab-primary").count(), 0);
+        await button(p, "Stacja METAR").click();
+        await button(p, "Korekta z przewodnikiem").click();
+        assert.ok(await choice(p, token).isChecked());
         await repair.locator(".met-precise select").selectOption(String(index));
       } else {
         assert.equal(await repair.locator(".met-precise").count(), 0);
       }
       await repair.locator("p[data-correct=true]").waitFor();
       await snapshot(p, "fixed-" + id);
-      assert.deepEqual(await book(p), saved);
+      await checkRepair(p, saved, token, value);
       await button(p, "Wróć do wyjaśnienia").click();
       await p.locator(".met-result[data-ok=false] h2").waitFor();
+      await checkRepair(p, saved, token, value, false);
+      await button(p, "Wróć do korekty").click();
+      await repair.locator("p[data-correct=true]").waitFor();
+      await button(p, "Wróć do wyjaśnienia").click();
     }
     if (reverse) {
       const before = await book(p);
@@ -383,7 +401,7 @@ async function guide(p) {
 async function solo(p, mistakes = false) {
   await p.locator(".met-round").waitFor();
   const run = (await book(p)).solo;
-  const report = reportFor(run.number);
+  const report = reportFor(run.number, run.deck);
   for (const id of run.order) {
     const wrong = mistakes && id === "speed";
     const hint = mistakes && id === "temperature";
@@ -424,10 +442,20 @@ async function solo(p, mistakes = false) {
       await button(p, "Popraw odczyt na przyrządzie").click();
       await read(question.value);
       await p.locator(".met-repair [data-correct=true]").waitFor();
-      assert.deepEqual(await book(p), saved);
+      await checkRepair(p, saved, question.token, question.value);
+      await p.locator(".met-station .lab-top").getByRole("link", { name: "Laboratorium", exact: true }).click();
+      await p.getByRole("link", { name: "METAR · Wróć do korekty", exact: true }).click();
+      await p.locator(".met-repair [data-correct=true]").waitFor();
       await p.reload();
-      await p.locator(".met-result").waitFor();
-      assert.deepEqual(await book(p), saved);
+      await p.locator(".met-repair [data-correct=true]").waitFor();
+      await button(p, "Stacja METAR").click();
+      await p.getByRole("button", { name: /^Wróć do korekty · / }).click();
+      await p.locator(".met-repair [data-correct=true]").waitFor();
+      await checkRepair(p, saved, question.token, question.value);
+      await button(p, "Wróć do wyjaśnienia").click();
+      await p.reload();
+      await p.locator(".met-result[data-ok=false]").waitFor();
+      await checkRepair(p, saved, question.token, question.value, false);
     }
     await fit(p, "solo " + id);
     await p.locator(".met-result .lab-primary").click();
@@ -537,6 +565,16 @@ async function stamps(p, base) {
       await task.waitFor();
       assert.ok(await stamp.isChecked());
       await textZoom(p, ".stamp-note h1,.stamp-board button,.stamp-board label,.stamp-note p");
+      await p.goto(base + "#/laboratorium");
+      const returns = p.locator(".lab-returns");
+      await returns.locator(".stamp-invite").waitFor();
+      assert.equal(await returns.locator("a").count(), 2);
+      assert.match(await returns.locator(".det-invite p").innerText(), /depesza 1\/3/);
+      assert.match(await returns.locator(".stamp-invite p").innerText(), /kartka 1\//);
+      await textZoom(p, ".lab-returns a, .lab-returns h2, .lab-returns p");
+      await snapshot(p, "two-games");
+      await returns.locator(".stamp-invite").click();
+      assert.ok(await stamp.isChecked());
     }
     const code = choice(p, i === 1 ? card.groups[0] : card.token);
     await code.check();

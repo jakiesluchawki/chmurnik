@@ -29,8 +29,8 @@ const code = meters => meters >= 10000 ? "9999" : pad(meters, 4);
 
 // These are excerpts, not a second operational report. B is 30 minutes later
 // in the same fictional month. No other weather fields are implied by it.
-export function handoverFor(number) {
-  const { station, question, decoded } = reportFor(number);
+export function handoverFor(number, deck) {
+  const { station, question, decoded } = reportFor(number, deck);
   const a = {
     stamp: question.time.token,
     visibility: question.visibility.value,

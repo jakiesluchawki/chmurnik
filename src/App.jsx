@@ -74,7 +74,7 @@ import {
 } from "./data/learning.js";
 import { lessons } from "./data/lessons.js";
 import { weatherLessonLinks, weatherWorkshopCatalog } from "./lib/weather-lesson-links.js";
-import { stations, metarStation, stationFor, stationHref } from "./laboratory/catalog.js";
+import { stations, metarStation, stationFor, stationHref, chapterExperiment } from "./laboratory/catalog.js";
 import { labArt } from "./laboratory/art.js";
 import { PhotoLoupe } from "./components/PhotoLoupe.jsx";
 import { useAtlasFocus } from "./laboratory/useAtlasFocus.jsx";
@@ -86,6 +86,8 @@ import { ObservationResult } from "./laboratory/ObservationResult.jsx";
 import { fieldFrame, fieldReading } from "./laboratory/field-frames.js";
 import { nextLesson, studyPlan } from "./laboratory/study-path.js";
 import { usePhotoProgress, useStudyTrail } from "./laboratory/useStudyTrail.jsx";
+import { followReading } from "./laboratory/lesson-viewport.js";
+import HeightPractice from "./laboratory/HeightPractice.jsx";
 import { emptyObservation, readObservation, rememberObservation } from "./laboratory/observer-session.js";
 import {
   aviationBriefingSets,
@@ -1200,6 +1202,23 @@ function StudyLink({ module, chapter, onSelect }) {
   </button>;
 }
 
+function ChapterTrial({ lesson, number, onOpen }) {
+  const trial = chapterExperiment(lesson, number);
+  if (!trial) return null;
+  return <a className="chapter-trial" href={trial.href} onClick={onOpen}
+    onAuxClick={event => { if (event.button === 1) onOpen(); }}>
+    <span className="chapter-scene">
+      <img src={labArt(trial.art)} alt="" loading="lazy" width="840" height="560" />
+      {trial.art === "lotnisko" && <>
+        <img src={labArt("pulap")} alt="" loading="lazy" />
+        <img src={labArt("pulap")} alt="" loading="lazy" />
+      </>}
+    </span>
+    <span><small>Laboratorium</small><strong>{trial.title}</strong></span>
+    <ArrowRight size={22} aria-hidden="true" />
+  </a>;
+}
+
 function goToChapter(moduleId, index, instant = false) {
   const chapter = lessons[moduleId].chapters[index];
   const node = document.getElementById(`chapter-${moduleId}-${chapter.number}`);
@@ -1232,6 +1251,7 @@ function LearnPage({
     () => !window.matchMedia("(max-width: 640px)").matches,
   );
   const lastReadingChapter = useRef(null);
+  const scrollingIntoLesson = useRef(false);
   const remember = reading?.remember || saveLessonPosition;
   const plan = reading?.plan;
   const mastery = recognitionMastery(clouds.map((cloud) => cloud.id), recognitionStats);
@@ -1262,8 +1282,15 @@ function LearnPage({
       onSelectModule(selected, true, { replace: true });
       return;
     }
+    // Replacing the introduction URL during reading isn't a new visit.
+    // Keep the text (and keyboard focus) exactly where the reader left it.
+    if (jumpToReading && scrollingIntoLesson.current) {
+      scrollingIntoLesson.current = false;
+      return;
+    }
     // Restore only on entry; another tab must not move this reader mid-page.
     const chapter = reading.positions[selected];
+    lastReadingChapter.current = jumpToReading ? chapter : null;
     setActiveChapter(chapter);
     if (!jumpToReading) return;
     const frame = window.requestAnimationFrame(() => goToChapter(selected, chapter, true));
@@ -1283,9 +1310,18 @@ function LearnPage({
     if (!selected) return;
     const compactLesson = window.matchMedia("(max-width: 640px)");
     const chapters = [...document.querySelectorAll(".lesson-chapters .lesson-chapter")];
-    let frame;
-    let settled;
+    if (pagesPreview) return followReading(chapters, setActiveChapter, index => {
+      if (lastReadingChapter.current === index) return;
+      lastReadingChapter.current = index;
+      setActiveChapter(index);
+      remember(selected, index);
+      if (!jumpToReading) {
+        scrollingIntoLesson.current = true;
+        onSelectModule(selected, true, { replace: true });
+      }
+    });
     lastReadingChapter.current = null;
+    let frame;
     const rememberReadingChapter = () => {
       if (window.innerWidth <= 640 || compactLesson.matches) return;
       const readingLine = Math.min(window.innerHeight * 0.4, 240);
@@ -1293,16 +1329,9 @@ function LearnPage({
         const rect = chapter.getBoundingClientRect();
         return rect.top <= readingLine && rect.bottom > readingLine;
       });
-      if (index !== -1 && lastReadingChapter.current !== index) {
-        lastReadingChapter.current = index;
-        if (pagesPreview) {
-          setActiveChapter(index);
-          remember(selected, index);
-        }
-      }
+      if (index !== -1) lastReadingChapter.current = index;
     };
     const handleLessonWidth = (event) => {
-      clearTimeout(settled);
       if (event.matches && lastReadingChapter.current !== null) {
         setActiveChapter(lastReadingChapter.current);
         remember(selected, lastReadingChapter.current);
@@ -1311,23 +1340,15 @@ function LearnPage({
         frame = window.requestAnimationFrame(rememberReadingChapter);
       }
     };
-    const handleScroll = () => {
-      if (!pagesPreview) return rememberReadingChapter();
-      // Skimming past several chapters to reach the table of contents
-      // should not replace a bookmark with the last one scrolled past.
-      clearTimeout(settled);
-      if (!compactLesson.matches) settled = window.setTimeout(rememberReadingChapter, 240);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", rememberReadingChapter, { passive: true });
     compactLesson.addEventListener("change", handleLessonWidth);
-    handleScroll();
+    rememberReadingChapter();
     return () => {
-      clearTimeout(settled);
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", rememberReadingChapter);
       compactLesson.removeEventListener("change", handleLessonWidth);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [selected, remember]);
+  }, [selected, remember, jumpToReading]);
 
   useEffect(() => {
     if (!selected || !window.matchMedia("(max-width: 640px)").matches) return;
@@ -1346,6 +1367,7 @@ function LearnPage({
     const module = learningModules.find((item) => item.id === selected);
     const content = lessons[selected];
     const practice = lessonPractices[selected];
+    const heightPractice = pagesPreview && (selected === "lotnictwo" || selected === "warstwy");
     const check = moduleChecks[selected];
     const isDone = completed.includes(selected);
     const following = isDone && reading && nextLesson(completed, selected);
@@ -1355,6 +1377,11 @@ function LearnPage({
       if (pagesPreview) lastReadingChapter.current = nextIndex;
       setActiveChapter(nextIndex);
       remember(selected, nextIndex);
+      if (pagesPreview && !jumpToReading) {
+        // A refresh should reopen the chosen chapter, not the introduction.
+        onSelectModule(selected, true, { replace: true });
+        return;
+      }
       window.requestAnimationFrame(() => {
         goToChapter(selected, nextIndex, pagesPreview && window.innerWidth > 640);
       });
@@ -1501,35 +1528,33 @@ function LearnPage({
                   key={`${selected}-${chapter.number}`}
                   checkpoint={chapter.checkpoint}
                 />
-                {pagesPreview && selected === "lotnictwo" && chapter.number === "03" &&
-                  <a className="lesson-ceiling" href="#/laboratorium/metar/pulap" onClick={() => remember(selected, index)}>
-                    <Flask size={22} /> Laboratorium: O jedną ósmą <ArrowRight size={20} />
-                  </a>}
-                <nav className="lesson-chapter-nav" aria-label="Nawigacja między rozdziałami">
+              </div>
+              {pagesPreview && <ChapterTrial lesson={selected} number={chapter.number}
+                onOpen={() => remember(selected, index)} />}
+              <nav className="lesson-chapter-nav" aria-label="Nawigacja między rozdziałami">
+                <button
+                  type="button"
+                  onClick={() => chooseChapter(index - 1)}
+                  disabled={index === 0}
+                >
+                  <ArrowLeft size={17} /> Poprzedni
+                </button>
+                <span>{index + 1} / {content.chapters.length}</span>
+                {index < content.chapters.length - 1 ? (
+                  <button type="button" onClick={() => chooseChapter(index + 1)}>
+                    Następny <ArrowRight size={17} />
+                  </button>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => chooseChapter(index - 1)}
-                    disabled={index === 0}
+                    onClick={() => document
+                      .getElementById(`lesson-recap-${selected}`)
+                      ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
                   >
-                    <ArrowLeft size={17} /> Poprzedni
+                    Podsumowanie <ArrowRight size={17} />
                   </button>
-                  <span>{index + 1} / {content.chapters.length}</span>
-                  {index < content.chapters.length - 1 ? (
-                    <button type="button" onClick={() => chooseChapter(index + 1)}>
-                      Następny <ArrowRight size={17} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => document
-                        .getElementById(`lesson-recap-${selected}`)
-                        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
-                    >
-                      Podsumowanie <ArrowRight size={17} />
-                    </button>
-                  )}
-                </nav>
-              </div>
+                )}
+              </nav>
             </article>
           ))}
         </div>
@@ -1541,18 +1566,22 @@ function LearnPage({
           </ol>
         </section>
         <LessonCheck key={selected} check={check} />
-        <div className="lesson-practice">
+        <div className={heightPractice ? "lesson-practice lesson-practice--height" : "lesson-practice"}>
           <div>
-            <span className="eyebrow">Ćwiczenie · {practice.label}</span>
+            <span className="eyebrow">{heightPractice ? practice.label : "Ćwiczenie · " + practice.label}</span>
             <h2>{practice.title}</h2>
-            <p>{practice.body}</p>
-            <ol>
-              {practice.steps.map((step) => <li key={step}>{step}</li>)}
-            </ol>
-            <div className="practice-outcome">
-              <Check size={20} />
-              <span><strong>Warunek ukończenia:</strong> {practice.outcome}</span>
-            </div>
+            {heightPractice ? <HeightPractice key={selected} lesson={selected} reflection={practice.steps[2]}>
+              <SourceButton ids={module.sourceIds} onOpen={onSources} />
+            </HeightPractice> : <>
+              <p>{practice.body}</p>
+              <ol>
+                {practice.steps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+              <div className="practice-outcome">
+                <Check size={20} />
+                <span><strong>Warunek ukończenia:</strong> {practice.outcome}</span>
+              </div>
+            </>}
           </div>
           <button className={`button ${isDone ? "button--done" : "button--coral"}`}
             aria-pressed={pagesPreview ? isDone : undefined}
@@ -6451,7 +6480,8 @@ export function App() {
       <div id="main-content" tabIndex={-1}>
         {Laboratory && validRoute === "laboratorium" && (
           <Suspense fallback={<p role="status">Otwieram laboratorium…</p>}>
-            <Laboratory key={labStation?.id || "catalog"} station={labStation} from={routePayload} />
+            <Laboratory key={labStation?.id || "catalog"} station={labStation} from={routePayload} today={localDateKey(localDay)}
+              resumeLesson={reading.order.includes(routePayload) || reading.positions[routePayload] > 0} />
           </Suspense>
         )}
         {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay} onLibrary={() => openPhoto("photos")} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} onRecognition={openRecognition} />}

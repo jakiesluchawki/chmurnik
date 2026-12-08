@@ -5,9 +5,10 @@ export const skillNames = {
   time: "Godzina", speed: "Prędkość wiatru", temperature: "Termometr", pressure: "Ciśnienie",
 };
 export const skills = Object.keys(skillNames);
+export const wmoGuide = "https://www.imgw.pl/sites/default/files/2021-06/aerodromereportsandforecasts.pdf";
 export const references = [
   ["Met Office · grupy METAR", "https://docs.mavis.metoffice.gov.uk/guidance/metar-decode/"],
-  ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", "https://www.imgw.pl/sites/default/files/2021-06/aerodromereportsandforecasts.pdf"],
+  ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", wmoGuide],
   ["EASA · definicja pułapu, SERA art. 2 pkt 50", "https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-standardised-european?erules-id=ERULES-1963177438-9812"],
 ];
 
@@ -29,19 +30,68 @@ const skies = [
   "5000 -RA FEW007 OVC013 06/04",
   "9000 SCT011 OVC024 02/M04",
 ];
+
+// Existing cards refer to their weather by serial number. Never extend the
+// original modulus: a returning learner must get the same sky and answers.
+const soloSkies = [
+  ...skies.slice(1),
+  "4500 -DZ OVC007 08/07",
+  "9999 FEW012 SCT021 BKN041 21/13",
+  "6000 -SN SCT008 OVC016 M04/M08",
+  "3000 RA FEW004 BKN010 OVC018 10/08",
+  "8000 SCT014 BKN025 03/M03",
+  "9999 OVC035 12/06",
+  "4000 -RA BKN009 OVC014 07/06",
+  "7000 FEW007 SCT012 BKN019 04/01",
+  "9000 SCT012 OVC029 15/07",
+  "2500 SN OVC006 M06/M08",
+  "9999 BKN042 17/11",
+  "5000 -RA FEW005 SCT010 OVC015 09/06",
+  "8000 BKN023 OVC034 05/M01",
+  "3500 -SN FEW006 BKN011 M02/M03",
+  "9999 FEW022 BKN040 24/16",
+  "6000 -DZ SCT005 OVC009 07/05",
+  "9000 FEW012 SCT020 OVC036 16/09",
+  "4000 RA BKN013 12/10",
+  "7000 -SN FEW008 SCT014 BKN022 M02/M05",
+  "9999 SCT013 BKN026 OVC040 14/08",
+  "3000 -DZ OVC005 06/05",
+  "8000 FEW009 BKN017 00/M04",
+  "5000 -RA BKN015 OVC030 12/10",
+  "9999 SCT020 OVC039 M05/M11",
+  "4500 -SN SCT007 BKN012 M02/M04",
+  "6000 OVC018 08/05",
+  "9000 FEW017 SCT026 BKN033 18/12",
+  "3500 RA SCT006 OVC011 10/09",
+  "9999 BKN027 OVC041 13/06",
+  "7000 -RA FEW005 BKN014 09/07",
+  "2500 SN BKN006 OVC012 M04/M06",
+  "8000 SCT011 BKN020 OVC028 01/M03",
+  "9999 FEW014 OVC037 22/15",
+  "4000 -DZ SCT004 OVC008 05/04",
+  "6000 -SN BKN013 OVC020 M03/M07",
+  "9000 FEW008 SCT017 BKN031 11/07",
+  "5000 -RA OVC012 06/05",
+  "9999 FEW018 BKN034 OVC042 20/12",
+  "7000 SCT009 OVC016 03/00",
+];
+export const skyCount = soloSkies.length;
+export const pressureCount = 35;
+// LCM of the independent field cycles in the second deck.
+export const reportPeriod = 120120;
 const sites = ["EPWA", "EPGD", "EPPO", "EPWR", "EPKK", "EPKT"];
 const pad = (n, width = 2) => String(n).padStart(width, "0");
 const clock = n => pad(Math.floor(n / 60)) + ":" + pad(n % 60);
 
-export function reportFor(number) {
-  const sky = skies[number % skies.length];
+export function reportFor(number, deck = 1) {
+  const sky = number && deck === 2 ? soloSkies[(number - 1) % skyCount] : skies[number % skies.length];
   const stamp = pad(1 + (number * 5 + 13) % 28) + pad((number * 7 + 11) % 24)
     + (number % 2 ? "00" : "30") + "Z";
   const direction = ((number * 5 + 7) % 12 + 1) * 30;
   const speed = 9 + (number * 7 + 3) % 11;
   const gust = speed + 10 + (number * 3 + 4) % 9;
   const wind = pad(direction, 3) + pad(speed) + "G" + gust + "KT";
-  const qnh = "Q" + pad(992 + (number * 13 + 19) % 35, 4);
+  const qnh = "Q" + pad(992 + (number * 13 + 19) % pressureCount, 4);
   const raw = ["METAR", sites[number % sites.length], stamp, wind, sky, qnh].join(" ");
   const decoded = decodeMetar(raw);
   const { visibility, clouds, temperature, dewpoint, pressure } = decoded;
@@ -63,7 +113,9 @@ export function reportFor(number) {
       hint: "Szukaj najniższej warstwy BKN lub OVC. W SCT008 BKN019 decyduje BKN019: 19 setek stóp, czyli 1900 ft.",
       why: ceiling.cover + " zasłania " + (ceiling.cover === "BKN" ? "5 do 7 ósmych nieba" : "całe niebo")
         + ". " + ceiling.code.slice(3) + " × 100 = " + ceiling.height
-        + " ft nad lotniskiem. " + (ceiling === clouds[0] ? "Wyższa warstwa nie zmienia pułapu."
+        + " ft nad lotniskiem. " + (clouds.length === 1 ? "To jedyna zgłoszona warstwa."
+          : ceiling === clouds[0] ? "Wyższa warstwa nie zmienia pułapu."
+          : ceiling === clouds[2] ? "Niższe warstwy FEW i SCT nie pokrywają więcej niż połowy nieba."
           : clouds[0].cover + " to " + (clouds[0].cover === "FEW" ? "1–2/8" : "3–4/8")
             + " nieba. To za mało, żeby ta warstwa wyznaczała pułap."),
     },

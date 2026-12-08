@@ -8,7 +8,7 @@ import "./handover.css";
 export function HandoverLink({ run, dispatch }) {
   if (run.correction) return null;
   const { handover: pair } = run;
-  const points = pair?.submitted ? handoverScore(pair, handoverFor(run.number).answer) : null;
+  const points = pair?.submitted ? handoverScore(pair, handoverFor(run.number, run.deck).answer) : null;
   return <button className="hand-start" onClick={() => dispatch("compare")}>
     <img alt="" src={labArt("pulap")} />
     <span><small>Dogrywka{points !== null && " · " + points + "/2"}</small>
@@ -90,7 +90,7 @@ function Explanation({ task, pair, field }) {
 }
 
 export default function Handover({ run, dispatch, children }) {
-  const task = handoverFor(run.number);
+  const task = handoverFor(run.number, run.deck);
   const pair = run.handover;
   const result = handoverScore(pair, task.answer);
   return <section className="hand-round">

@@ -6,7 +6,7 @@ import {
 } from "./wind-workshop.mjs";
 import { TransferTrial } from "./TransferTrial.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import "./wind-workshop.css";
 
 export function WindField({ station, frame }) {
@@ -55,6 +55,7 @@ export function WindWorkshop({ mainSite }) {
   const ready = canReadSequence(seen), completed = Boolean(record?.evidence);
   const first = state.records.find(item => item.station === station.id);
   const lesson = returnLesson(globalThis.location?.search || "", "wiatr");
+  const [lessonHref] = useState(() => returnLessonHref(mainSite, lesson));
   const helpId = useId();
   useEffect(() => { document.title = "Czytaj ruch powietrza · CHMURNIK"; }, []);
   useEffect(() => { if (mode === "guide") markTransferHelp("wiatr"); }, [mode]);
@@ -81,7 +82,7 @@ export function WindWorkshop({ mainSite }) {
   function leaveWorkshop() { if (live.current.mode === "assessment") markTransferHelp("wiatr"); }
   return <div className="wind-workshop"><header className="wind-header">
     <a href="#pracownia" onClick={leaveWorkshop}><ArrowLeft aria-hidden="true" />Pracownia</a>
-    <a href={`${mainSite}#/learn/${lesson}`} onClick={leaveWorkshop}><BookOpen aria-hidden="true" />Lekcja o wietrze</a>
+    <a href={lessonHref} onClick={leaveWorkshop}><BookOpen aria-hidden="true" />Lekcja o wietrze</a>
   </header><main>
     <nav className="wind-modes" aria-label="Sposób pracy z wiatrem">
       <button aria-pressed={mode === "guide"} onClick={() => changeMode("guide")}>Czytaj obserwacje</button>

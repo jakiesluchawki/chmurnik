@@ -8,7 +8,7 @@ import vm from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { weatherLessonLinks, weatherWorkshopEntry, weatherWorkshopCatalog } from "../src/lib/weather-lesson-links.js";
-import { returnLesson } from "../weather-preview/tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
 import { lessons } from "../src/data/lessons.js";
 import { clouds } from "../src/data/clouds.js";
 import { loadLessonPosition, saveLessonPosition, saveProgress, loadProgress } from "../src/lib/storage.js";
@@ -69,6 +69,30 @@ function memoryWindow(t) {
   t.after(() => previous ? Object.defineProperty(globalThis, "window", previous) : delete globalThis.window);
   return values;
 }
+
+test("Pages workshops offer a local return only for a valid origin with a saved chapter", t => {
+  const values = memoryWindow(t);
+  const root = "https://example.test/chmurnik/";
+  const href = root + "#/learn/wiatr";
+  const back = (from = "?from=wiatr") => returnLessonHref(root, "wiatr", from);
+  assert.equal(back(), href);
+  for (const invalid of [-1, "1", false, {}, null]) {
+    saveLessonPosition("wiatr", invalid);
+    assert.equal(back(), href);
+  }
+  for (const index of [0, 3]) {
+    saveLessonPosition("wiatr", index);
+    const before = [...values];
+    assert.equal(back(), href + "/czytaj");
+    for (const from of ["", "?from=rodziny", "?from=../wiatr", "?from=constructor"]) assert.equal(back(from), href);
+    for (const base of ["https://chmurnik.cloud/", "capacitor://localhost/", "./", "/app/"]) {
+      assert.equal(returnLessonHref(base, "wiatr", "?from=wiatr"), base + "#/learn/wiatr");
+    }
+    assert.deepEqual([...values], before);
+  }
+  Object.defineProperty(window, "localStorage", { get() { throw new Error("storage disabled"); } });
+  assert.equal(back(), href);
+});
 
 test("actual lesson and Warstwy markup exposes bundled links; the same lesson position/progress and photo records survive", async t => {
   const values = memoryWindow(t);

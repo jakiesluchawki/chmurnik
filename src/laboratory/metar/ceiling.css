@@ -1,4 +1,4 @@
-.met-station .ceiling-invite { grid-column: 1 / -1; background: #e4d8f6; }
+.met-station .ceiling-invite { background: #e4d8f6; }
 .ceiling-invite > span { width: clamp(76px, 8.5vw, 118px); }
 .ceiling-invite img { display: block; }
 .ceiling-invite img:last-child { width: 72%; margin-left: 18%; scale: -1 1; }

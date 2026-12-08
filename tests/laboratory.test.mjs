@@ -5,7 +5,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadJsx } from "./helpers/load-jsx.mjs";
 import { learningModules } from "../src/data/learning.js";
-import { stations, metarStation, stationFor, stationHref } from "../src/laboratory/catalog.js";
+import { lessons } from "../src/data/lessons.js";
+import { stations, metarStation, stationFor, stationHref, chapterExperiment } from "../src/laboratory/catalog.js";
 import {
   defaults, validInputs, visibleKeys, sameScene, settingsLabel, observe, rainbow, rainTrail, winter,
   moonRing, phaseAt, cloudBase, fallSeconds, fallSpeed,
@@ -44,10 +45,36 @@ test("laboratory links cover the nine lessons, ignore unknown suffixes and have 
   assert.equal(stationFor("constructor"), undefined);
 });
 
+test("chapter shortcuts use real illustrations, approved routes and neutral captions", async () => {
+  const images = await readdir(new URL("../src/laboratory/art/", import.meta.url));
+  const found = new Set();
+  for (const { id } of learningModules) {
+    const links = lessons[id].chapters.map(({ number }) => chapterExperiment(id, number)).filter(Boolean);
+    assert.ok(links.length, id);
+    for (const { href, title, art } of links) {
+      assert.equal(found.has(href), false, href);
+      found.add(href);
+      assert.ok(images.includes("lab-" + art + ".webp"), art);
+      if (href === "#/laboratorium/metar/pulap") {
+        assert.equal(id, "lotnictwo");
+        assert.equal(title, "O jedną ósmą");
+      } else {
+        const station = stationFor(href.split("/")[2]);
+        assert.equal(href, stationHref(station, id));
+        assert.equal(title, station.title);
+      }
+    }
+  }
+  assert.equal(found.size, 11);
+  assert.equal(chapterExperiment("wiatr", "05").href, "#/laboratorium/virga/wiatr");
+  assert.equal(chapterExperiment("wiatr", "03"), null);
+  assert.equal(chapterExperiment("__proto__", "05"), null);
+});
+
 test("original, distinct WebP artwork stays inside the lightweight illustration budget", async () => {
   const dir = new URL("../src/laboratory/art/", import.meta.url);
   const names = (await readdir(dir)).filter(name => name.endsWith(".webp"));
-  const expected = ["hero", "naszywka", "stacja", "lotnisko", "lekcje", "tropiciel", "pulap", "stempel", "notes",
+  const expected = ["hero", "naszywka", "stacja", "lotnisko", "lekcje", "tropiciel", "pulap", "stempel", "notes", "maszyna",
     ...stations.flatMap(({ id }) => id === "wysokosc" ? [id, "balon", "klif", "morze"] : [id, id + "-scene"])];
   assert.deepEqual(new Set(names), new Set(expected.map(name => "lab-" + name + ".webp")));
   const art = new Set();

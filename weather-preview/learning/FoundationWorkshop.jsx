@@ -4,7 +4,7 @@ import { Slider } from "../Slider.jsx";
 import { ParcelControl } from "../parcel-control.jsx";
 import { LIMITS, cleanInputs, timeLabel, directionLabel } from "../model.mjs";
 import { useSceneMotion } from "../motion.jsx";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import { TransferTrial } from "./TransferTrial.jsx";
 import { VariantPair } from "./VariantPair.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
@@ -242,6 +242,7 @@ function FoundationSession({ id, mainSite }) {
   const [reduced, setReduced] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const top = useRef(null);
   const lesson = returnLesson(typeof location === "undefined" ? "" : location.search, workshop.lesson);
+  const [lessonHref] = useState(() => returnLessonHref(mainSite, lesson));
   const scrollTop = () => requestAnimationFrame(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: "start", behavior: "instant" }); });
   function dispatch(action, scroll = false) {
     const next = updateFoundation(current.current, action);
@@ -283,7 +284,7 @@ function FoundationSession({ id, mainSite }) {
     };
   }, [id]);
   return <div className="foundation-workshop">
-    <header className="foundation-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>{workshop.title}</span><a href={`${mainSite}#/learn/${lesson}`}><BookOpen /> Lekcja</a></header>
+    <header className="foundation-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>{workshop.title}</span><a href={lessonHref}><BookOpen /> Lekcja</a></header>
     <main ref={top} tabIndex={-1}>
       <nav className="foundation-modes" aria-label="Tryb pracowni">{[["guide", "Z przewodnikiem"], ["explore", "Swobodnie"], ["transfer", "Sprawdź się"]].map(([value, label]) =>
         <button key={value} aria-pressed={mode === value} onClick={() => navigate(value)}>{label}</button>)}</nav>

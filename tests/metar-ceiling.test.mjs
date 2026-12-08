@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { decodeMetar } from "../src/lib/metar-reader.js";
 import {
-  ceilingPairs, ceilingScene, ceilingUpdate, changes, checkCeiling, newCeiling, restoreCeiling,
+  ceilingPairs, ceilingScene, ceilingSetCount, ceilingUpdate, changes, checkCeiling, newCeiling, restoreCeiling, pairsFor,
 } from "../src/laboratory/metar/ceiling.js";
 
 const step = (book, type, value) => ceilingUpdate(book, { type, value });
@@ -61,6 +61,42 @@ test("all twelve sky groups agree with the app reader; every pair has exactly on
     assert.equal(solutions, 1);
   }
   assert.deepEqual(directions, [2, 2, 2]);
+});
+
+test("24 series vary the reasoning across 144 unique pairs and preserve first attempts after a full circuit", () => {
+  const unique = new Set();
+  let book = play(example(), "practice");
+  let sameHeightSwitch = false;
+  assert.equal(ceilingSetCount, 24);
+  for (let s = 0; s < ceilingSetCount; s++) {
+    const pairs = pairsFor(s);
+    assert.equal(book.series, s);
+    assert.deepEqual(pairs.map(p => p.change).sort(), [0, 0, 1, 1, 2, 2]);
+    assert.equal(step(book, "another"), book);
+    for (const [i, pair] of pairs.entries()) {
+      unique.add([pair.a.lower, pair.a.upper, pair.b.lower, pair.b.upper].join(" "));
+      for (const sky of [pair.a, pair.b]) {
+        const decoded = decodeMetar("METAR EPWA 011200Z 09006KT 9999 " + sky.lower + " " + sky.upper + " 12/06 Q1012");
+        assert.deepEqual(decoded.warnings, []);
+        assert.equal(decoded.ceiling.height, sky.height);
+        assert.ok(sky.base < sky.higher);
+      }
+      if (pair.a.low !== pair.b.low && pair.change === 1) sameHeightSwitch = true;
+      book = restored(play(book, ["change", pair.change], ["mark", pair.b.token], "commit"));
+      assert.ok(checkCeiling(book.entries[i], i, s).right);
+      book = step(book, "next");
+    }
+    const first = book.first;
+    book = restored(step(book, "another"));
+    assert.deepEqual(book.archive[s], first);
+  }
+  assert.equal(unique.size, 144);
+  assert.ok(sameHeightSwitch);
+  assert.equal(book.series, 0);
+  assert.ok(book.replay);
+  assert.deepEqual(book.first, book.archive[0]);
+  assert.deepEqual(restored({ ...book, series: 24 }), newCeiling());
+  assert.deepEqual(restored({ ...book, archive: [null] }), newCeiling());
 });
 
 test("the second layer matters even when the lower layer looks different", () => {

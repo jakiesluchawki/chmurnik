@@ -7,6 +7,11 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { clouds } from "../src/data/clouds.js";
+import { reportFor, scales, skills } from "../src/laboratory/metar/reports.js";
+import { deal, verdicts } from "../src/laboratory/metar/stamps.js";
+import { machineFor } from "../src/laboratory/metar/encoding.js";
+import { dailyKey, dailyTask } from "../src/laboratory/metar/daily.js";
+import { choices } from "../src/laboratory/metar/comparisons.js";
 
 const { values } = parseArgs({ options: {
   "before-dir": { type: "string" }, "after-dir": { type: "string" },
@@ -14,12 +19,15 @@ const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, "browser-path": { type: "string" },
   engine: { type: "string", default: "chromium" },
   persistent: { type: "boolean", default: false },
+  "legacy-metar": { type: "boolean", default: false },
   "tls-key": { type: "string" }, "tls-cert": { type: "string" },
   "offline-method": { type: "string", default: "browser" },
   output: { type: "string", default: "build/offline-upgrade-qa" },
 } });
 assert(values["before-dir"] && values["after-dir"], "Two immutable build directories are required");
 const prefix = values["path-prefix"];
+const oldStation = values["legacy-metar"];
+assert.ok(!oldStation || prefix === "/chmurnik/");
 assert(["/", "/chmurnik/"].includes(prefix), "Use root builds or the /chmurnik/ Pages build");
 assert(["chromium", "webkit"].includes(values.engine));
 assert(["browser", "server-disconnect"].includes(values["offline-method"]));
@@ -168,6 +176,21 @@ try {
     db.close(); return entries.length === 1 && entries[0].favorite === true;
   });
   const observationRoute = new URL(page.url()).hash;
+  // Only for baselines containing the original station. The old bundle,
+  // not a manually constructed storage fixture, writes the partial answers.
+  if (oldStation) {
+    const prior = await context.newPage();
+    try {
+      await prior.goto(base + "#/laboratorium/metar");
+      await prior.getByRole("button", { name: "Spróbuj samodzielnie" }).click();
+      const { token } = reportFor(1).question.time;
+      await prior.getByRole("radio", { name: token, exact: true }).check();
+      await prior.goto(base + "#/laboratorium/metar/stemple");
+      const card = deal(0, 1)[0];
+      await prior.getByRole("radio", { name: verdicts[card.mark], exact: true }).check();
+      await prior.getByRole("radio", { name: card.token, exact: true }).check();
+    } finally { await prior.close(); }
+  }
   const originalStorage = await stored();
   report.originalStorageSha256 = hash(JSON.stringify(originalStorage));
   assert.equal(originalStorage.stores.photos.length, 1);
@@ -284,12 +307,99 @@ try {
     assert.equal(await page.locator(".ceiling-level[data-active=true]").innerText(), "2600 ft");
     report.checks.offlineCeiling = true;
 
+    await page.goto(base + "#/laboratorium");
+    const pending = page.locator(".lab-returns .ceiling-invite");
+    await pending.getByText("Wróć do modelu").waitFor();
+    await pending.click();
+    await page.locator(".ceiling-key").waitFor();
+    assert.equal(await page.locator(".ceiling-level[data-active=true]").innerText(), "2600 ft");
+    await page.getByRole("link", { name: "Lekcja", exact: true }).click();
+    const card = page.locator("#chapter-lotnictwo-03.is-active:focus .chapter-trial");
+    await card.waitFor();
+    await card.scrollIntoViewIfNeeded();
+    for (const img of await card.locator("img").all()) await img.evaluate(el => el.decode());
+    await card.click();
+    await page.locator(".ceiling-key").waitFor();
+    report.checks.offlineChapterTrip = true;
+
     await page.goto(base + "#/laboratorium/metar");
     await page.reload();
+    if (oldStation) {
+      const question = reportFor(1).question;
+      const radio = name => page.getByRole("radio", { name, exact: true });
+      assert.ok(await radio(question.time.token).isChecked());
+      const order = [...skills.slice(3), ...skills.slice(0, 3)];
+      for (const id of order) {
+        await page.locator(".met-precise select").selectOption(String(scales[id].values.indexOf(question[id].value)));
+        if (id !== "time") await radio(question[id].token).check();
+        await page.locator(".met-board .lab-primary").click();
+        await page.locator(".met-result[data-ok=true] .lab-primary").click();
+      }
+      await page.getByText("Trafne pary bez podpowiedzi: 7 z 7.").waitFor();
+      await page.getByRole("button", { name: "Stacja METAR", exact: true }).click();
+      await page.locator(".stamp-invite").click();
+      for (const [i, card] of deal(0, 1).entries()) {
+        const mark = radio(verdicts[card.mark]), group = radio(card.token);
+        if (!i) assert.ok(await mark.isChecked() && await group.isChecked());
+        else { await mark.check(); await group.check(); }
+        await page.locator(".stamp-board .lab-primary").click();
+        await page.locator(".met-result[data-ok=true] .lab-primary").click();
+      }
+      await page.locator(".stamp-summary").waitFor();
+      await page.getByRole("link", { name: "Wróć na stację" }).click();
+      report.checks.legacyMetar = true;
+    }
     await page.locator(".met-art img").first().evaluate(img => img.decode());
-    await page.locator(".met-welcome .lab-primary").click();
+    await page.getByRole("button", { name: "Zacznij z przewodnikiem" }).click();
     await page.locator(".met-round .met-face").waitFor();
     report.checks.offlineStation = true;
+
+    // Interrupt a correction after just the instrument was fixed. No
+    // network or second scored attempt should be needed to finish it.
+    const { token, value } = reportFor(0).question.direction;
+    const position = scales.direction.values.indexOf(value);
+    const precise = page.locator(".met-precise select");
+    await precise.selectOption(String(position ? 0 : 1));
+    await page.getByRole("radio", { name: reportFor(0).question.sky.token, exact: true }).check();
+    await page.getByRole("button", { name: "Sprawdź parę" }).click();
+    await page.getByRole("button", { name: "Popraw odczyt i fragment" }).click();
+    await precise.selectOption(String(position));
+    await page.reload();
+    await page.locator(".met-repair h1:focus").waitFor();
+    assert.equal(await precise.inputValue(), String(position));
+    await page.getByRole("radio", { name: token, exact: true }).check();
+    await page.locator(".met-repair p[data-correct=true]").waitFor();
+    await page.getByRole("button", { name: "Wróć do wyjaśnienia" }).click();
+    await page.locator(".met-result[data-ok=false]").waitFor();
+    report.checks.offlineCorrection = true;
+
+    await page.goto(base + "#/laboratorium/metar/dzis");
+    await page.reload();
+    await page.locator(".daily-flight img").first().evaluate(img => img.decode());
+    await page.locator(".daily-message[data-side=a] input").first().check();
+    const storedDaily = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), dailyKey);
+    await page.reload();
+    assert.ok(await page.locator(".daily-message[data-side=a] input").first().isChecked());
+    const pair = dailyTask(storedDaily);
+    for (const side of ["a", "b"]) {
+      await page.locator(".daily-message[data-side=" + side + "]").getByRole("radio", { name: pair[side].token, exact: true }).check();
+    }
+    await page.locator(".daily-options").getByRole("radio", { name: choices[pair.answer], exact: true }).check();
+    await page.getByRole("button", { name: "Sprawdź porównanie" }).click();
+    await page.getByText("Trafnie! +1").waitFor();
+    report.checks.offlineDaily = true;
+
+    await page.goto(base + "#/laboratorium/metar/maszyna");
+    await page.locator(".machine-start img").evaluate(img => img.decode());
+    await page.getByRole("button", { name: "Piszę z pamięci" }).click();
+    const input = page.getByRole("textbox", { name: "Twój kod" });
+    const clock = machineFor(0).steps[0].code;
+    await input.fill(clock);
+    await page.reload();
+    assert.equal(await input.inputValue(), clock);
+    await input.press("Enter");
+    await page.getByText("Trafnie! +1").waitFor();
+    report.checks.offlineMachine = true;
 
     // A different local origin has neither an installed shell nor the album.
     // Refuse a required file until the user gets a chance to retry in place.

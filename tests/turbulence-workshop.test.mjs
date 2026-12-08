@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import * as model from "../weather-preview/learning/turbulence-workshop.mjs";
 import { transferCases } from "../weather-preview/learning/transfer-cases.mjs";
-import { returnLesson } from "../weather-preview/tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
 
 const { turbulenceTrials, initialTurbulenceInputs, initialTurbulenceState, updateTurbulence, activeTurbulenceAttempt,
   readyToPredict, mechanicalTrace, thermalDrawing, windVector, layerDifference, windFromPointer, restoreTurbulenceState, createTurbulenceStore, TURBULENCE_STORAGE } = model;
@@ -188,7 +188,7 @@ function componentHarness(name, props = {}, provided = {}) {
   document.hidden = false;
   const context = {
     Slider() {},
-    ...model, returnLesson, exports: {}, window, document, crypto: globalThis.crypto, structuredClone, URLSearchParams,
+    ...model, returnLesson, returnLessonHref, exports: {}, window, document, crypto: globalThis.crypto, structuredClone, URLSearchParams,
     markTransferHelp() {}, requestAnimationFrame: callback => callback(),
     ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowsVertical: "ArrowsVertical", ArrowCounterClockwise: "ArrowCounterClockwise", BookOpen: "BookOpen", Sun: "Sun", TransferTrial: "TransferTrial",
     React: { Fragment: "Fragment", createElement: (type, props, ...children) => ({ type, props: props || {}, children }) },

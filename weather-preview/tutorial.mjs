@@ -1,3 +1,5 @@
+import { loadLessonPositions } from "../src/lib/storage.js";
+
 export const guides = {
   breeze: {
     start: { hour: 14, heating: 0 },
@@ -187,4 +189,13 @@ export function sceneFromHash(hash) {
 export function returnLesson(search, fallback) {
   const from = new URLSearchParams(search).get("from");
   return ["obserwacja", "rodziny", "procesy", "fronty", "wiatr", "lotnictwo", "warstwy", "zagrozenia", "ekspert"].includes(from) ? from : fallback;
+}
+
+// Keep bookmarks local. The main reader resolves the current chapter, even
+// if it changed in another tab while the workshop was open.
+export function returnLessonHref(mainSite, lesson, search = globalThis.location?.search) {
+  const href = `${mainSite}#/learn/${lesson}`;
+  if (!mainSite.endsWith("/chmurnik/") || returnLesson(search, null) !== lesson) return href;
+  const saved = loadLessonPositions()[lesson];
+  return Number.isInteger(saved) && saved >= 0 ? href + "/czytaj" : href;
 }

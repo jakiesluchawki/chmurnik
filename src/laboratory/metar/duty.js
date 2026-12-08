@@ -12,8 +12,22 @@ const full = run => run.order.length === skills.length && !run.correction && run
 export const canReviewFullDuty = book => Boolean(finished(book.solo) && book.solo.correction &&
   finished(book.last) && full(book.last) && book.last.number < book.solo.number);
 const hasSetting = (skill, value) => scales[skill].values.includes(value);
+const matches = (pair, question) => pair.value === question.value && pair.token === question.token;
 
-export function resultFor(run, report = reportFor(run.number)) {
+// A repair is a rehearsal of one revealed answer, never a new scored entry.
+// The same checks apply to live edits and old tabs writing a saved shift.
+function validRepair(run, repair, report) {
+  const { index, entries, order } = run;
+  const original = entries[index];
+  if (!original || repair?.index !== index || typeof repair.open !== "boolean") return false;
+  const question = report.question[order[index]];
+  return !matches(original, question) && hasSetting(order[index], repair.value)
+    && report.groups.includes(repair.token)
+    && (original.value !== question.value || repair.value === original.value)
+    && (original.token !== question.token || repair.token === original.token);
+}
+
+export function resultFor(run, report = reportFor(run.number, run.deck)) {
   return run.entries.map((entry, index) => {
     const skill = run.order[index];
     const question = report.question[skill];
@@ -55,8 +69,10 @@ function begin(book, mode, correction) {
   // The optional handover is played after the original score was recorded.
   // Keep that work with the full card when a short drill takes the solo slot.
   const last = correction && full(prior) ? prior : book.last;
+  const deck = correction ? prior.deck : 2;
   return { ...book, serial: number || book.serial, active: mode, last,
-    [mode]: { number, order, index: 0, entries: [], draft: emptyPair(), correction } };
+    [mode]: { number, order, index: 0, entries: [], draft: emptyPair(), correction,
+      ...(number && deck === 2 ? { deck } : {}) } };
 }
 
 export function dutyUpdate(book, { type, value }) {
@@ -82,8 +98,24 @@ export function dutyUpdate(book, { type, value }) {
   const { entries, index, draft, order } = run;
   const answered = entries.length > index;
   if (answered) {
+    const { repair, ...rest } = run;
+    const report = reportFor(run.number, run.deck);
+    if (type === "repair" && !repair?.open) {
+      const { token, value } = repair || entries[index];
+      const opened = { index, token, value, open: true };
+      return validRepair(run, opened, report) ? change({ repair: opened }) : book;
+    }
+    if (repair?.open) {
+      if (type === "explain") return change({ repair: { ...repair, open: false } });
+      if (type === "repair-read" || type === "repair-mark") {
+        const key = type === "repair-read" ? "value" : "token";
+        const edit = { ...repair, [key]: value };
+        return value !== repair[key] && validRepair(run, edit, report) ? change({ repair: edit }) : book;
+      }
+      if (!matches(repair, report.question[order[index]])) return book;
+    }
     if (type !== "next") return book;
-    const next = change({ index: index + 1, draft: emptyPair() });
+    const next = { ...book, [book.active]: { ...rest, index: index + 1, draft: emptyPair() } };
     if (!finished(next.solo) || book.active !== "solo" || !full(run)) return next;
     const points = score(run);
     return { ...next, first: book.first || next.solo, last: next.solo, best: Math.max(book.best ?? 0, points) };
@@ -92,7 +124,7 @@ export function dutyUpdate(book, { type, value }) {
   if (type === "read" && draft.value !== value && (value === null || hasSetting(order[index], value))) {
     return change({ draft: { ...draft, value } });
   }
-  if (type === "mark" && reportFor(run.number).groups.includes(value)) {
+  if (type === "mark" && reportFor(run.number, run.deck).groups.includes(value)) {
     return change({ draft: { ...draft, token: value } });
   }
   if (type === "commit" && draft.value !== null && draft.token !== null) {
@@ -110,13 +142,19 @@ function restoreRun(run, guide, serial) {
     || !Number.isInteger(run.index) || run.index < 0 || run.index > run.order.length
     || !Array.isArray(run.entries) || run.entries.length > run.order.length
     || ![run.index, run.index + 1].includes(run.entries.length)) return null;
-  const report = reportFor(run.number);
+  if (run.deck !== undefined && run.deck !== 2) return null;
+  const report = reportFor(run.number, run.deck);
   const valid = (pair, i, partial) => typeof pair?.helped === "boolean"
     && ((partial && pair.value === null) || (i < run.order.length && hasSetting(run.order[i], pair.value)))
     && ((partial && pair.token === null) || report.groups.includes(pair.token));
   if (!run.entries.every((entry, i) => valid(entry, i, false)) || !valid(run.draft, run.index, true)) return null;
-  const { handover, ...core } = run;
-  return finished(run) && !run.correction && validHandover(handover) ? run : core;
+  const { handover, repair, ...core } = run;
+  if (finished(run) && !run.correction && validHandover(handover)) core.handover = handover;
+  if (validRepair(run, repair, report)) {
+    const { index, token, value, open } = repair;
+    core.repair = { index, token, value, open };
+  }
+  return core;
 }
 
 export function restoreBook(stored) {

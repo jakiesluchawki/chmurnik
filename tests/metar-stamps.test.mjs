@@ -11,9 +11,9 @@ const act = (book, type, value) => stampUpdate(book, { type, value });
 const other = task => Object.keys(verdicts).find(key => key !== task.mark);
 const copy = book => JSON.parse(JSON.stringify(book));
 
-test("the ten training reports pass the reader; the three claims depend on one unambiguous group", () => {
+test("all thirty training reports pass the reader; the three claims depend on one unambiguous group", () => {
   assert.equal(packSize, 5);
-  assert.equal(reports.length, 2 * packSize);
+  assert.equal(reports.length, 6 * packSize);
   assert.equal(new Set(reports.map(row => row.code)).size, reports.length);
   for (const row of reports) {
     const report = decodeMetar("METAR " + row.code);
@@ -43,10 +43,10 @@ test("the ten training reports pass the reader; the three claims depend on one u
   assert.equal(gust.wind.gust, 28);
 });
 
-test("six deals show all 30 distinct claims, without memorizing one answer for a token", () => {
-  for (let first = 0; first < 24; first += 6) {
+test("18 deals show 90 distinct claims, without memorizing one answer for a token", () => {
+  for (let first = 0; first < 72; first += 18) {
     const seen = new Set();
-    for (let i = first; i < first + 6; i++) {
+    for (let i = first; i < first + 18; i++) {
       const tasks = deal(i);
       assert.deepEqual(tasks, deal(i));
       assert.equal(tasks.length, 5);
@@ -62,7 +62,7 @@ test("six deals show all 30 distinct claims, without memorizing one answer for a
         }
       }
     }
-    assert.equal(seen.size, 30);
+    assert.equal(seen.size, 90);
   }
 });
 
@@ -86,7 +86,7 @@ test("only complete pairs are scored; a move survives reload and a locked choice
 });
 
 test("all patterns of missed cards get a new claim, preserving the original verdicts and scores", () => {
-  for (let series = 0; series < 6; series++) for (let mask = 0; mask < 32; mask++) {
+  for (let series = 0; series < 18; series++) for (let mask = 0; mask < 32; mask++) {
     let book = newStamps(series);
     const errors = [];
     for (const [i, task] of deal(series).entries()) {
@@ -126,7 +126,19 @@ test("malformed stamps, phantom retries and missing evidence never count", () =>
   book.first.index = 1;
   book.retry = { index: 1, entries: [{ mark: "yes", token: "NCD" }] };
   assert.deepEqual(restoreStamps(book), newStamps(3));
-  assert.deepEqual(restoreStamps({ series: 2, first: { entries: [null], index: 1 } }), newStamps(2));
+  assert.deepEqual(restoreStamps({ series: 2, first: { entries: [null], index: 1 } }), newStamps(2, 1));
+});
+
+test("a v1 hand keeps the old prompts and retry, then switches to the enlarged deck", () => {
+  const series = 3;
+  const first = deal(series, 1).map(t => ({ mark: other(t), token: t.token }));
+  const saved = { series, first: { index: 5, entries: first } };
+  const book = act(restoreStamps(saved), "retry");
+  assert.deepEqual(activeCards(book), retryPack(series, first, 1));
+  assert.deepEqual(restoreStamps(copy(book)), book);
+  assert.ok(activeCards(book).every(t => t.id < 10));
+  const next = act(restoreStamps(saved), "again");
+  assert.ok(activeCards(next).every(t => t.id >= 20));
 });
 
 test("a temporary draft wins over stale data until the next successful local save", () => {

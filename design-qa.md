@@ -1,5 +1,72 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-08: More decisions at Stacja METAR, Pages only
+
+The comparison site remains a separate release. No change to native
+recognition, App Store, TestFlight or the contents of the hosting ZIPs.
+
+- New solo shifts rotate 52 prepared weather combinations, excluding
+  the example from the guided shift.
+  Enumerated the full cycle: 120,120 distinct reports and 120,120 distinct
+  sets of seven requested readings. Tested against the local reader, dial
+  ranges and code choices. These are generated examples, not that many
+  hand-written scenarios, real observations or operational guidance.
+- “Depesze dnia” uses 22 question variants in seven topics. Simulated
+  365 local dates starting 2026-12-08 without a history of mistakes.
+  All 1,095 combinations of question and two required codes were distinct,
+  even ignoring A/B order and the other groups. This is a fixed test
+  window, not a guarantee of lifetime uniqueness. With every decision
+  wrong and the local history restored each day, six question/evidence
+  combinations recurred, all at least four weeks later with different
+  surrounding fragments. Checked midnight, ties, indeterminate comparisons,
+  wrong evidence with a correct verdict and assistance. The third slot
+  can deliberately revisit a weak skill.
+- The seven-day notebook records the first series only. Checked 100
+  more series after both perfect and unsuccessful starts. The automatic
+  next series always brings in at least one different topic; a chosen
+  topic comes first. Hints, further practice and review do not overwrite
+  first attempts. No account, telemetry or network feed is required.
+- “Maszyna depesz” reverses the task: compose six parts from notes,
+  with keys or from memory. The reader interprets the learner's input
+  separately from the answer. Checked 720,720 generated steps across
+  the cycle for reassembly, choices and read-back in a separate sweep.
+  Checked keyboard submission, malformed input, a mobile minus sign,
+  corrections, QNH change, assistance on one group and returning to a draft.
+  The new felt typewriter is decorative, not a reference photograph.
+- Stamp cards: 30 reports, 90 distinct claims in 18 hands of five.
+  Ceiling: 24 sets of six distinct pairs, including counterexamples
+  where the lower layer moves in the opposite direction to the ceiling.
+  Checked replay after the last set, restoration, and unfinished games
+  across two tabs. Repair after a wrong solo reading retains the corrected
+  half on reload, but does not award a retrospective point.
+- Chapter bookmarks now survive portrait/landscape changes and returns
+  from the labs or workshops. Checked 11 two-way illustrated links,
+  14 workshop and 12 laboratory returns, chapter selection by scrolling,
+  the second paragraph, recap, reload and four phone rotations. Checked
+  three ceiling and three height exercises with independent first scores,
+  partial corrections, explicit reveal, restart and source drawers.
+- Rebuild with `npm run build:pages`. Run
+  `npm run check:study -- --engine chromium --daily` and repeat separately
+  with `--machine`, `--packs`, `--chapters`, `--practice`, `--returns` and
+  `--rotate`. In Chromium, WebKit and Firefox both new games passed at
+  320, 390, 640, 641, 768 and 1440 px, including up to 200% text size.
+  Daily and machine journeys had 62 and 84 local axe scans per engine,
+  respectively, with no reported violations. These repeated views do not
+  substitute for testing on a physical device or with a screen reader.
+- Local unit run: 1,076 passed, zero failed. The read-only packaged iOS
+  audit was skipped because the package is absent here. All nine lesson
+  contracts, 156 chapter/viewport checks and the separate standard and
+  Pages field UI runs passed. The standard build has no lab artwork or
+  new games. The Pages app includes one new decorative WebP; all 22
+  laboratory images are in the offline shell.
+- Offline upgrade from the previous verified preview (baf6b3863b30):
+  use `scripts/check-offline-upgrade.mjs` with `--legacy-metar`. Chromium
+  offline mode and WebKit with only the local test server disconnected
+  each passed 16 checks, kept the fixture data and 30/30 photos, and
+  finished a shift and a hand begun on the earlier deck. Also checked
+  a chapter round trip, a partial correction, daily and typewriter input
+  after reload, and recovery after a failed first cache installation.
+
 ## 2026-12-08: From an observation to a lesson, Pages only
 
 The approved mobile reference and the live Pages build were the baseline.

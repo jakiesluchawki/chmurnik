@@ -15,16 +15,19 @@ import { Board, FreeBench, Setting } from "./Bench.jsx";
 import CloudDrift from "./CloudDrift.jsx";
 import "./style.css";
 import MetarStation from "./metar/MetarStation.jsx";
+import SideGames from "./metar/SideGames.jsx";
+import { DailyInvite } from "./metar/Daily.jsx";
 import { getBook } from "./metar/duty.js";
 
 const modes = { guide: "Z przewodnikiem", free: "Swobodnie", test: "Sprawdź się" };
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 
-function Catalogue() {
+function Catalogue({ today }) {
   const [book, setBook] = useState(() => stations.map(({ id }) => loadSession(id)));
   const [shifts, setShifts] = useState(getBook);
   const run = shifts.active && shifts[shifts.active];
   const invitation = !run ? "Ustaw przyrządy według meldunku i zdobądź naszywkę obserwatora."
+    : run.repair?.open ? "Wróć do korekty. Odczyt " + (run.index + 1) + " z " + run.order.length + "."
     : run.index < run.order.length ? "Wróć do stacji. Odczyt " + (run.index + 1) + " z " + run.order.length + "."
     : run.handover?.open ? "Wróć do porównania meldunków z lotniska."
     : "Zobacz swoją kartę odczytów lub zacznij kolejny dyżur.";
@@ -40,8 +43,13 @@ function Catalogue() {
     <div className="lab-intro">
       <h1 tabIndex={-1}>Laboratorium pogody</h1>
       <div><p>Przesuń tęczę, zatrzymaj deszcz w powietrzu albo odczytaj meldunek z lotniska.</p>
-        <a className="lab-text" href="#/laboratorium/metar">Trening METAR <ArrowRight weight="bold" /></a></div>
+        <div className="lab-inline">
+          <a className="lab-text" href="#/laboratorium/metar">{run?.repair?.open ? "METAR · Wróć do korekty" : "Trening METAR"}
+            <ArrowRight weight="bold" /></a>
+          <DailyInvite compact key={today} today={today} />
+        </div></div>
     </div>
+    <SideGames pendingOnly />
     <div className="lab-gallery">
       {stations.map((station, i) => {
         const { id, title, action, question } = station;
@@ -221,8 +229,8 @@ function HeightWorkspace({ workspace, Decoder, onSources }) {
   </section>;
 }
 
-function Station({ station, from }) {
-  const { id, title, lessons } = station;
+function Station({ station, lessonHref }) {
+  const { id, title } = station;
   const [state, setState] = useState(() => loadSession(id));
   const [durable, setDurable] = useState(() => !isTemporary(sessionKey(id)));
   const [reading, setReading] = useState(false);
@@ -232,7 +240,6 @@ function Station({ station, from }) {
   const { mode, paused } = state;
   const trial = activeTrial(state);
   const next = stations[(stations.indexOf(station) + 1) % stations.length];
-  const lesson = lessons.includes(from) ? from : lessons[0];
 
   function dispatch(event) {
     const current = live.current;
@@ -285,7 +292,7 @@ function Station({ station, from }) {
         {!reduced && <button aria-pressed={paused} onClick={() => dispatch({ type: "pause" })}>
           {paused ? <Play weight="fill" /> : <Pause weight="fill" />} {paused ? "Wznów ruch" : "Wstrzymaj ruch"}
         </button>}
-        <a href={"#/learn/" + lesson} onClick={help}><BookOpen /> Lekcja</a>
+        <a href={lessonHref} onClick={help}><BookOpen /> Lekcja</a>
       </div>
     </nav>
     <div className="lab-heading">
@@ -315,7 +322,7 @@ function Station({ station, from }) {
   </main>;
 }
 
-function LaboratoryPage({ station, from }) {
+function LaboratoryPage({ station, from, resumeLesson, today }) {
   useLayoutEffect(() => {
     const initial = document.title;
     document.title = (station ? station.title + " · " : "") + "Laboratorium pogody · Chmurnik";
@@ -323,8 +330,11 @@ function LaboratoryPage({ station, from }) {
     window.scrollTo({ top: 0, behavior: "instant" });
     return () => { document.title = initial; };
   }, [station, from]);
-  if (station?.id === "metar") return <MetarStation from={from} />;
-  return station ? <Station key={station.id} station={station} from={from} /> : <Catalogue />;
+  if (!station) return <Catalogue today={today} />;
+  const origin = station.lessons.includes(from);
+  const lessonHref = "#/learn/" + (origin ? from : station.lessons[0]) + (origin && resumeLesson ? "/czytaj" : "");
+  if (station.id === "metar") return <MetarStation from={from} lessonHref={lessonHref} today={today} />;
+  return <Station key={station.id} station={station} lessonHref={lessonHref} />;
 }
 
 export default function Laboratory(props) {

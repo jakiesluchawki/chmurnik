@@ -11,7 +11,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { activities, sources, lessonStateAt, lessonStepComplete } from "../weather-preview/learning/catalog.mjs";
 import { guideProbes } from "../weather-preview/learning/guide-probes.mjs";
-import { returnLesson } from "../weather-preview/tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
 import { transferCases } from "../weather-preview/learning/transfer-cases.mjs";
 import {
   TRANSFER_KEY, TRANSFER_REVISION, initialTransfer, nextTransfer, updateTransfer,
@@ -466,7 +466,7 @@ function componentHarness(code, props) {
   const effects = new Map();
   let cursor = 0, tree, pendingEffects = [], pendingState = [];
   const context = {
-    exports: {}, transferCases, activities, sources, lessonStateAt, lessonStepComplete, returnLesson, guideProbes,
+    exports: {}, transferCases, activities, sources, lessonStateAt, lessonStepComplete, returnLesson, returnLessonHref, guideProbes,
     loadTransfer, saveTransfer, nextTransfer, updateTransfer, evaluateTransfer, markTransferHelp,
     React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children }), Fragment: "fragment" },
     useState(initial) {

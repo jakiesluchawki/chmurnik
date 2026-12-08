@@ -4,7 +4,7 @@ import {
 } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
-import { ceilingKey, ceilingPairs, ceilingScene, ceilingUpdate, changes, checkCeiling, getCeiling, keepCeiling } from "./ceiling.js";
+import { ceilingKey, ceilingPairs, ceilingScene, ceilingSetCount, ceilingUpdate, changes, checkCeiling, getCeiling, keepCeiling, pairsFor } from "./ceiling.js";
 import { references } from "./reports.js";
 import { usePractice } from "./usePractice.js";
 import "./ceiling.css";
@@ -13,16 +13,6 @@ const station = "#/laboratorium/metar";
 const forecasts = ["Obniży się", "Bez zmiany", "Podniesie się"];
 const arrows = [ArrowDown, ArrowRight, ArrowUp];
 const count = ceilingPairs.length;
-
-export function CeilingLink({ onClick }) {
-  return <a className="met-game ceiling-invite" href={station + "/pulap"} onClick={onClick}>
-    <span aria-hidden="true"><img src={labArt("pulap")} alt="" /><img src={labArt("pulap")} alt="" /></span>
-    <div><h2>O jedną ósmą</h2>
-      <p>Zmień zachmurzenie nad lotniskiem. Czy pułap może się zmienić, kiedy chmury zostają na tej samej wysokości?</p>
-    </div>
-    <ArrowRight weight="bold" />
-  </a>;
-}
 
 function Airfield({ scene }) {
   // The runway horizon is 62% down this illustration. The two bases share
@@ -119,25 +109,28 @@ function Why({ task }) {
     <p>A: {a.token} wyznacza pułap {a.height} ft. B: {b.token} wyznacza pułap {b.height} ft.</p>
     <p>{b.low ? "Już dolna warstwa BKN zasłania więcej niż połowę nieba." :
       b.cover + " nie przekracza połowy nieba, więc w B liczy się dopiero wyższa warstwa OVC."}
-      {a.low !== b.low ? " Zmieniło się pokrycie, nie wysokość podstaw." :
+      {a.low !== b.low ? (a.base === b.base && a.higher === b.higher
+        ? " Zmieniło się pokrycie, nie wysokość podstaw."
+        : change === 1 ? " Pułap wyznacza teraz inna warstwa, ale na tej samej wysokości."
+        : " Zmieniły się pokrycie i wysokość podstawy. Pułap wyznacza teraz inna warstwa.") :
         change !== 1 ? " Zmieniła się wysokość podstawy warstwy wyznaczającej pułap." :
-        b.low ? " Górna warstwa jest teraz wyżej, ale pułap nadal wyznacza dolna." :
-        " Zmiana z FEW na SCT nie wystarcza do obniżenia pułapu."}</p>
+        b.low ? " Górna warstwa zmieniła wysokość, ale pułap nadal wyznacza dolna." :
+        " Ani FEW, ani SCT nie wyznacza pułapu."}</p>
   </div>;
 }
 
 function Practice({ book, dispatch }) {
   const name = useId();
   const { index, entries, draft, replay } = book;
-  const task = ceilingPairs[index];
+  const task = pairsFor(book.series)[index];
   const entry = entries[index];
-  const result = entry && checkCeiling(entry, index);
+  const result = entry && checkCeiling(entry, index, book.series);
   const ready = draft.token && draft.change !== null;
   return <div className="met-layout ceiling-test">
     <section className="met-task">
-      <span className="lab-kicker">{replay ? "Powtórka" : "Próba"} {index + 1} z {count} · METAR szkoleniowy</span>
+      <span className="lab-kicker">{replay ? "Powtórka" : "Próba"} {index + 1} z {count} · Zestaw {book.series + 1}/{ceilingSetCount}</span>
       <h1 tabIndex={-1}>Co z pułapem?</h1>
-      <p>To samo lotnisko, dwa meldunki. Porównaj warstwy chmur.</p>
+      <p>Dwa szkoleniowe meldunki z tego samego lotniska. Porównaj warstwy chmur.</p>
       <div className="ceiling-ticket">
         <div><b>A</b> Wcześniej</div>
         <div className="met-tokens">{[task.a.lower, task.a.upper].map(code =>
@@ -179,29 +172,34 @@ function Practice({ book, dispatch }) {
 }
 
 function Recap({ book, dispatch }) {
-  const solo = book.first.filter((row, i) => !row.helped && checkCeiling(row, i).right).length;
-  const total = book.entries.filter((row, i) => checkCeiling(row, i).right).length;
+  const pairs = pairsFor(book.series);
+  const solo = book.first.filter((row, i) => !row.helped && checkCeiling(row, i, book.series).right).length;
+  const total = book.entries.filter((row, i) => checkCeiling(row, i, book.series).right).length;
+  const next = (book.series + 1) % ceilingSetCount;
   return <div className="met-summary">
     <div>
-      <span className="lab-kicker">Pułap chmur · {book.replay ? "Powtórka" : "Pierwsza seria"}</span>
+      <span className="lab-kicker">Pułap chmur · {book.replay ? "Powtórka" : "Zestaw"} {book.series + 1}/{ceilingSetCount}</span>
       <h1 tabIndex={-1}>Trafne pary: {total}/{count}</h1>
       <p>Za pierwszym razem bez pomocy: {solo}/{count}. Powtórzenie tych samych przykładów nie zmieni tego wyniku ani wyniku dyżuru.</p>
-      <button className="lab-primary" onClick={() => dispatch("replay")}>Powtórz te same pary <ArrowRight /></button>
+      <button className="lab-primary" onClick={() => dispatch("another")}>
+        {book.archive[next] || next === 0 ? "Wróć do zestawu " + (next + 1) : "Kolejne 6 par"} <ArrowRight />
+      </button>
+      <button className="met-quiet" onClick={() => dispatch("replay")}>Powtórz te same pary <ArrowRight /></button>
       <button className="lab-text" onClick={() => dispatch("explore")}>Wróć do modelu</button>
     </div>
     <section className="met-log">
       <h2>Sprawdź rozumowanie</h2>
       {book.entries.map((entry, i) => {
-        const { right } = checkCeiling(entry, i);
+        const { right } = checkCeiling(entry, i, book.series);
         const original = book.first[i];
         return <details key={i}>
           <summary>{right ? <CheckCircle weight="fill" /> : <XCircle data-wrong="true" />}
             <span>Para {i + 1}<small>{right ? "Trafnie" : "Do powtórki"}{entry.helped && " · z pomocą"}</small></span>
-            <strong>{changes[ceilingPairs[i].change]}</strong>
+            <strong>{changes[pairs[i].change]}</strong>
           </summary>
           <p>Twój wybór: {entry.token} · {changes[entry.change]}.</p>
           {book.replay && <p>Pierwsza próba: {original.token} · {changes[original.change]}{original.helped && " · z pomocą"}.</p>}
-          <Why task={ceilingPairs[i]} />
+          <Why task={pairs[i]} />
         </details>;
       })}
     </section>

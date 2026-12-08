@@ -1,9 +1,12 @@
 import { useId, useRef } from "react";
-import { CaretDown, Minus, Plus } from "@phosphor-icons/react";
+import { CaretDown, Minus, Plus, Compass, Cloud, Eye, Clock, Wind, Thermometer, Gauge } from "@phosphor-icons/react";
 import { labArt } from "../art.js";
 import { angle, changeIndex, instrumentIndex, positionFor } from "./geometry.js";
 import { scales, readout, skillNames } from "./reports.js";
 
+export const symbols = {
+  direction: Compass, sky: Cloud, visibility: Eye, time: Clock, speed: Wind, temperature: Thermometer, pressure: Gauge,
+};
 const divisions = { direction: 3, time: 6, speed: 5, pressure: 10 };
 const dialLabel = (id, value) => {
   if (id === "time") return String(value / 60).padStart(2, "0");

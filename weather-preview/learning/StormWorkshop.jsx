@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowsVertical, Minus, Plus, ArrowCounterClockwise, BookOpen } from "@phosphor-icons/react";
 import { stormTrials, stormProfiles, stormParcel, initialResponse, inTrialWindow, appendStormAttempt, recordStormEvidence, illustrativeProgress } from "./storm-model.mjs";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import "./storm-workshop.css";
 
 const STORAGE = "chmurnik-storm-workshop-v1";
@@ -131,6 +131,7 @@ export function StormWorkshop({ mainSite }) {
   const [motionOff, setMotionOff] = useState(false);
   const trial = stormTrials[index], top = useRef(null);
   const lesson = returnLesson(location.search, "zagrozenia");
+  const [lessonHref] = useState(() => returnLessonHref(mainSite, lesson));
   useEffect(() => {
     document.title = "Co podtrzymuje unoszenie? · Pracownia CHMURNIKA";
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -149,7 +150,7 @@ export function StormWorkshop({ mainSite }) {
   const firstIndependent = ["d", "e"].map(id => history.find(r => r.trial === id)).filter(Boolean);
   const previous = index === 1 ? history.filter(r => r.trial === "a").slice(-1) : index === 2 ? ["a", "b"].map(id => history.filter(r => r.trial === id).at(-1)).filter(Boolean) : [];
   return <div className="storm-workshop">
-    <header className="storm-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>BURZA · UNOSZENIE POWIETRZA</span><a href={`${mainSite}#/learn/${lesson}`}><BookOpen /> Lekcja</a></header>
+    <header className="storm-topbar"><a href="#pracownia"><ArrowLeft /> Pracownia</a><span>BURZA · UNOSZENIE POWIETRZA</span><a href={lessonHref}><BookOpen /> Lekcja</a></header>
     <main ref={top} tabIndex={-1}>
       <nav className="storm-progress" aria-label="Etapy pracowni">{["Porównaj trzy próby", "Sprawdź się", "Wnioski"].map((name, step) => <button key={name} aria-current={(index < 3 ? 0 : index < 5 ? 1 : 2) === step ? "step" : undefined} onClick={() => go(step === 0 ? 0 : step === 1 ? 3 : 5)}>{step + 1}<span>{name}</span></button>)}</nav>
       {trial ? <TrialSession key={`${index}-${session}`} trial={trial}
@@ -168,7 +169,7 @@ export function StormWorkshop({ mainSite }) {
               </p>) : <p>Nie wykonałeś jeszcze nowych przypadków. Wnioski nie są zaliczeniem ćwiczenia.</p>}
             </div>
             <button className="storm-primary" onClick={() => go(3)}>Sprawdź się na nowych danych <ArrowRight /></button>
-            <a className="storm-lesson-link" href={`${mainSite}#/learn/${lesson}`}>Dalej w lekcji: rozwój i zagrożenia burz <BookOpen /></a>
+            <a className="storm-lesson-link" href={lessonHref}>Dalej w lekcji: rozwój i zagrożenia burz <BookOpen /></a>
           </div>
         </section>}
       <footer className="storm-footer">

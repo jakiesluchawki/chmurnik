@@ -5,7 +5,7 @@ import { ActivityScene } from "./Scenes.jsx";
 import { controlDisplay } from "./variants.mjs";
 import { VariantPair } from "./VariantPair.jsx";
 import { Slider } from "../Slider.jsx";
-import { returnLesson } from "../tutorial.mjs";
+import { returnLesson, returnLessonHref } from "../tutorial.mjs";
 import { catalogArtwork } from "./artwork.mjs";
 import { TransferTrial } from "./TransferTrial.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
@@ -120,6 +120,7 @@ export function LearningStudio({ id, mainSite }) {
   const step = activity.steps[index];
   const complete = lessonStepComplete(id, index, state);
   const lesson = returnLesson(location.search, activity.lesson);
+  const [lessonHref] = useState(() => returnLessonHref(mainSite, lesson));
   const fullTool = { sondaz: "sounding", metar: "metar", wiatr: "wind", wysokosc: "lab", oblodzenie: "hazards", turbulencja: "hazards", burza: "hazards" }[id];
   useEffect(() => {
     document.title = `${activity.short} · Pracownia CHMURNIKA`;
@@ -145,7 +146,7 @@ export function LearningStudio({ id, mainSite }) {
   const compactTitle = { metar: "METAR / TAF", front: "Front", obserwacja: "Obserwacja", rodziny: "Rodzaje", wiatr: "Wiatr", wysokosc: "Wysokość", sondaz: "Sondaż", oblodzenie: "Oblodzenie", turbulencja: "Turbulencja", burza: "Burza", nazwy: "Nazwy chmur" }[id];
   function leaving() { if (mode === "assessment") markTransferHelp(id); }
   return <div className="learning-studio learning-focused" data-motion={paused || hidden || reduced ? "paused" : "running"} onClickCapture={event => { if (event.target.closest("a") && !event.target.closest(".transfer-trial")) leaving(); }}>
-    <main className="learning-activity"><nav className="learning-breadcrumb"><a href="#pracownia"><ArrowLeft /> Pracownia</a><h1>{compactTitle}</h1><a href={`${mainSite}#/learn/${lesson}`} aria-label="Wróć do lekcji"><BookOpen /> Lekcja</a></nav>
+    <main className="learning-activity"><nav className="learning-breadcrumb"><a href="#pracownia"><ArrowLeft /> Pracownia</a><h1>{compactTitle}</h1><a href={lessonHref} aria-label="Wróć do lekcji"><BookOpen /> Lekcja</a></nav>
       <div className="learning-toolbar"><div role="group" aria-label="Sposób pracy"><button aria-pressed={guide} onClick={() => chooseMode("tutorial")}>Prowadź mnie</button><button aria-pressed={mode === "assessment"} onClick={() => chooseMode("assessment")}>Sprawdź się</button><button aria-pressed={mode === "explore"} onClick={() => chooseMode("explore")}>Swobodnie</button></div>
         <button className="learning-motion" onClick={() => setPaused(!paused)} aria-label={reduced ? "Ograniczony ruch" : paused ? "Wznów ruch" : "Zatrzymaj ruch"} aria-pressed={paused} disabled={reduced}>{paused || reduced ? <Play /> : <Pause />}<span>{reduced ? "Ograniczony ruch" : paused ? "Wznów ruch" : "Zatrzymaj ruch"}</span></button></div>
       {mode === "assessment" ? <TransferTrial key={id} activityId={id} /> : guide && guideProbes[id] ? <GuidedInvestigation key={id} id={id} resumeRef={investigationResume} externalHelp={guideHelpSeen} onAssessment={() => chooseMode("assessment")} renderControl={(control,value,onChange) => <Control control={control} value={value} onChange={onChange} />} /> : <section className="learning-workbench" aria-label={activity.short}>
@@ -175,7 +176,7 @@ export function LearningStudio({ id, mainSite }) {
         }} />}
       {guide && !done && !guideProbes[id] && <button className="learning-reset" onClick={restart}><ArrowCounterClockwise /> Zacznij przewodnik od początku</button>}
       <details className="learning-about"><summary>O tym ćwiczeniu</summary><p>{activity.lead}</p><p>Najpierw poznaj mechanizm w przewodniku. Potem sprawdź go w innym przypadku, bez gotowego rozwiązania. W eksperymentowaniu możesz swobodnie zmieniać warunki.</p></details>
-      <div className="learning-continuation"><a className="learning-return" href={`${mainSite}#/learn/${lesson}`}><BookOpen /><span>Wróć do pełnej lekcji<br /><small>Rozdziały i zapisany postęp pozostają w lekcji.</small></span><ArrowRight /></a>
+      <div className="learning-continuation"><a className="learning-return" href={lessonHref}><BookOpen /><span>Wróć do pełnej lekcji<br /><small>Rozdziały i zapisany postęp pozostają w lekcji.</small></span><ArrowRight /></a>
         {fullTool && <a href={`${mainSite}#/layers/${fullTool}`}>Przejdź do pełnego narzędzia: {id === "sondaz" ? "inne profile i Skew-T" : activity.short} <ArrowRight /></a>}</div>
       <details className="learning-sources"><summary>Źródła i granice tego ćwiczenia</summary><p>Materiał dydaktyczny. Nie korzysta z bieżącej pogody, nie określa bezpieczeństwa i nie zastępuje ostrzeżeń ani przygotowania do lotu. Schematy przedstawiają wybrane mechanizmy, nie kompletną atmosferę.</p><ul>{activity.sources.map(key => <li key={key}><a href={sources[key][1]} target="_blank" rel="noreferrer">{sources[key][0]}</a></li>)}</ul></details>
     </main></div>;
