@@ -456,7 +456,7 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
     }
     if (!discard) return setDiscard(true);
     if (!conflict && !clearObservationDraft()) {
-      setNotice("Nie udało się usunąć szkicu z tej przeglądarki.");
+      setNotice("Nie udało się usunąć zapisanego szkicu.");
       return;
     }
     onCancel(false);
@@ -742,10 +742,20 @@ export function SkyCollection({
       />
     );
   const startEntry = (
-    <button className={notebook ? "button button--primary" : "button button--secondary"}
+    <button className={notebook && !captureAvailable ? "button button--primary" : "button button--secondary"}
       onClick={() => setFormMode("open")}>
       <Plus size={19} /> {waiting ? "Wróć do szkicu" : "Dodaj wpis"}
     </button>
+  );
+  const entryActions = (
+    <div className="sky-top-actions">
+      {captureAvailable && (
+        <button className="button button--primary" onClick={onCapture}>
+          <Camera size={20} /> Rozpoznaj ze zdjęcia
+        </button>
+      )}
+      {startEntry}
+    </div>
   );
   return (
     <main className="page field-page sky-collection" data-notebook={notebook ? "" : undefined}>
@@ -757,14 +767,7 @@ export function SkyCollection({
             "Wpisy zostają w tej przeglądarce. Pobierz kopię przed usunięciem danych strony lub zamknięciem okna prywatnego."}
         </p>}
       </header>
-      {!formOpen && !loading && !error && (!notebook || entries.length > 0) && <div className="sky-top-actions">
-        {captureAvailable && (
-          <button className="button button--primary" onClick={onCapture}>
-            <Camera size={20} /> Rozpoznaj ze zdjęcia
-          </button>
-        )}
-        {startEntry}
-      </div>}
+      {!formOpen && !loading && !error && (!notebook || entries.length > 0) && entryActions}
       {loading && <p role="status">Otwieram Twoją kolekcję…</p>}
       {error && (
         <div className="sky-notice" role="alert">
@@ -971,7 +974,7 @@ export function SkyCollection({
                 ? "Zapisz obserwację, żeby dołączyć ją do kolekcji. Zdjęcie nie jest częścią kopii tekstu."
                 : "Zacznij od jednego szczegółu. Jak wygląda spód chmury? Co zmieniło się po kilku minutach?"}
               </p>
-              {notebook ? startEntry : formMode === "closed" && <button
+              {notebook ? (captureAvailable ? entryActions : startEntry) : formMode === "closed" && <button
                 className="button button--primary"
                 onClick={captureAvailable ? onCapture : () => setFormMode("open")}
               >

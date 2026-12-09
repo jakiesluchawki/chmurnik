@@ -4,7 +4,7 @@ import { labArt } from "../art.js";
 import {
   assess, caseCount, caseFor, caseIndex, caseKey, caseUpdate, getCases, keepCases,
 } from "./detective.js";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import Codebook from "./Codebook.jsx";
 import "./detective.css";
@@ -125,7 +125,7 @@ export default function Detective({ children }) {
       <a href={stationHref}><ArrowLeft />Stacja METAR</a>
       <a href="#/laboratorium">Laboratorium <ArrowUpRight /></a>
     </nav>
-    {!durable && <p className="lab-storage" role="status">Nie można zapisać wyniku. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {finished ? <CaseSummary state={state} dispatch={dispatch} /> : <>
       <div className="met-progress">
         <span>Depesza {index + 1}/{caseCount}</span>

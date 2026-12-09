@@ -280,6 +280,104 @@ final class AppStoreUITests: XCTestCase {
         capture("04-atlas")
     }
 
+    #if targetEnvironment(simulator)
+    func test13LaboratoryGuideRestoresAfterColdStart() throws {
+        // The regular production bundle deliberately omits the internal beta collection.
+        let invite = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Stacja METAR")).firstMatch
+        guard app.links["Laboratorium"].firstMatch.waitForExistence(timeout: 5) else {
+            throw XCTSkip("Requires the TestFlight bundle on a fresh simulator")
+        }
+        capture("beta-today")
+        tap("Moje niebo")
+        XCTAssertTrue(button("Rozpoznaj ze zdjęcia").waitForExistence(timeout: 15))
+        XCTAssertTrue(button("Dodaj wpis").exists)
+        capture("beta-notebook")
+        tap("Dziś")
+        XCTAssertTrue(invite.waitForExistence(timeout: 15))
+        XCTAssertTrue(invite.label.contains("Odczytaj pogodę na lotnisku"))
+        tapElement(invite, label: "Stacja METAR na ekranie Dziś")
+        XCTAssertTrue(visibleText("Dyżur na lotnisku"))
+        capture("beta-station")
+        tap("Zacznij od zera")
+        XCTAssertTrue(visibleText("Ile stopni jest na lotnisku?"))
+        capture("beta-question")
+        let code = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "14/09")).firstMatch
+        tapElement(code, label: "Kod temperatury")
+        tap("14°C")
+        capture("beta-answer")
+        let isTablet = app.frame.width > 700
+        if isTablet {
+            rotateTablet(landscape: true)
+            XCTAssertTrue(button("Sprawdź odpowiedź").isEnabled)
+            capture("beta-landscape", fullScreen: true)
+        }
+        tap("Sprawdź odpowiedź")
+        XCTAssertTrue(visibleText("Tak, kod i odpowiedź pasują"))
+        if isTablet {
+            capture("beta-landscape-checked", fullScreen: true)
+            rotateTablet(landscape: false)
+            XCTAssertTrue(visibleText("Tak, kod i odpowiedź pasują"))
+        }
+        capture("beta-explanation")
+        tap("Następne pytanie")
+        XCTAssertTrue(visibleText("Jak daleko widać?"))
+        app.terminate()
+        app.launch()
+        waitForBundledUI()
+        tapElement(invite, label: "Wróć do Stacji METAR")
+        XCTAssertTrue(visibleText("Jak daleko widać?"))
+        capture("beta-resume")
+        tapElement(app.links["Dziś"].firstMatch, label: "Wróć do Dziś")
+        XCTAssertTrue(visibleText("Poznaj chmury nad sobą"))
+        tapElement(app.links["Laboratorium"].firstMatch, label: "Laboratorium")
+        XCTAssertTrue(visibleText("Laboratorium pogody"))
+        capture("beta-catalogue")
+    }
+
+    func test14KeepsPhotosAndChapterAfterUpgrade() throws {
+        // Seed the previous version with test03 and test06, then install over it without erasing data.
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CHMURNIK_QA_UPGRADE"] == "1",
+                          "Only run on the prepared upgrade simulator")
+        XCTAssertTrue(app.links["Laboratorium"].firstMatch.waitForExistence(timeout: 10))
+        let entries = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Obserwacja bez rozpoznania"))
+        for index in 0..<2 {
+            tap("Moje niebo")
+            XCTAssertTrue(entries.element(boundBy: 1).waitForExistence(timeout: 15))
+            XCTAssertEqual(entries.count, 2)
+            tapElement(entries.element(boundBy: index), label: "Zapisana obserwacja")
+            XCTAssertTrue(app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "Własne zdjęcie nieba"))
+                .firstMatch.waitForExistence(timeout: 15))
+            XCTAssertTrue(button("Ukryj zaznaczenie").exists)
+            capture("upgrade-photo-\(index)")
+            tap("Szczegóły zapisanego wyniku")
+            XCTAssertTrue(visibleText("3.0-ensemble-selected-region-experimental"))
+            tap("Dziś")
+        }
+        tap("Pełne lekcje")
+        tap("Czytanie atmosfery w pionie", contains: true)
+        assertChapter(2, of: 6)
+        capture("upgrade-chapter")
+    }
+
+    func test15LaboratoryRainbowControls() throws {
+        let catalogue = app.links["Laboratorium"].firstMatch
+        try XCTSkipUnless(catalogue.waitForExistence(timeout: 5), "Requires the TestFlight bundle")
+        tapElement(catalogue, label: "Laboratorium")
+        let rainbow = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Jak wysoko sięga tęcza?")).firstMatch
+        tapElement(rainbow, label: "Tęcza")
+        tap("Swobodnie")
+        tap("Od początku")
+        XCTAssertTrue(visibleText("Pierwszy łuk: 30° nad horyzontem"))
+        tap("Zwiększ: Słońce za plecami")
+        XCTAssertTrue(visibleText("Pierwszy łuk: 29° nad horyzontem"))
+        capture("beta-rainbow-sun", fullScreen: true)
+        tap("Bez kropli")
+        XCTAssertTrue(visibleText("Nie ma łuku"))
+        tap("Kurtyna deszczu")
+        XCTAssertTrue(visibleText("Pierwszy łuk: 29° nad horyzontem"))
+    }
+    #endif
+
     func test02HelpAndPrivacyAreReachable() {
         tap("Pomoc i prywatność")
         XCTAssertTrue(visibleText("Aparat i biblioteka"))
@@ -290,8 +388,8 @@ final class AppStoreUITests: XCTestCase {
     }
 
     func test03PhotoLibraryAndPersistentObservation() throws {
-        #if targetEnvironment(macCatalyst)
-        throw XCTSkip("Uses the iOS photo picker; test the Mac file picker separately")
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Requires an isolated simulator with a fixture-only photo library")
         #else
         // Run on an isolated simulator, with camera denied and licensed atlas photos added.
         // This exercises the real picker/model/vault, not physical camera hardware.
@@ -307,7 +405,13 @@ final class AppStoreUITests: XCTestCase {
             if permissionAlert.waitForExistence(timeout: 4) {
                 permissionAlert.buttons["OK"].tap()
             }
-            XCTAssertTrue(visibleText("[0003]"))
+            // Some simulator runtimes report the missing camera before the denied permission.
+            let cameraNotice = app.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS %@ OR label CONTAINS %@",
+                "Włącz Aparat w Ustawieniach urządzenia. [0003]",
+                "Urządzenie nie udostępniło aparatu tej aplikacji. [0007]"
+            )).firstMatch
+            XCTAssertTrue(cameraNotice.waitForExistence(timeout: 15))
             let gallery = button("Wybierz z biblioteki")
             XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: gallery)], timeout: 20), .completed)
             tap("Wybierz z biblioteki")

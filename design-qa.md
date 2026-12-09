@@ -1,5 +1,62 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-09: Internal iPhone and iPad preview, 1.4
+
+The approved mobile layout stays portrait-first on phones. Dziś keeps the
+photo and journal actions first, then offers the illustrated Stacja METAR.
+The header opens Laboratorium. On small screens the station takes over the
+viewport and has its own return link; the original METAR/TAF reader and
+the concealed daily exercise remain separate. Moje niebo offers both
+recognition and a manual entry, including when there are no observations.
+
+- `npm run ios:sync:testflight` selects the local-root preview. The standard
+  root build has no Laboratory JS chunk or art. In Chromium and WebKit,
+  verified ordinary web and native layouts, Pages and the opt-in iOS build.
+  The Apple workspace checks include nine header widths and the return
+  path to Dziś. The compact screen and enlarged-text checks below still
+  apply, with the beginner path also exercised in the iOS layout.
+- Compared both built apps with `dist` using
+  `scripts/check-native-bundle.mjs --laboratory`. All 159 web files
+  matched, including the 22 illustrations; the two empty Cordova shims
+  are extra. No wallpaper archive, gallery, development fixture or
+  analytics report in the app. Verified the signed device archive,
+  local Capacitor configuration, iPhone and iPad targets, privacy manifest,
+  usage descriptions and unchanged model inputs and weights against 1.3.
+- Xcode 27.2, iOS 27.2 simulators: iPhone 17, iPhone Duo and iPad Pro 11.
+  Opened the guide from Dziś, chose 14/09 and 14°C, checked the explanation
+  and reopened the second question after a cold launch. On the compact
+  devices checked navigation and the hidden daily answer. The iPad kept
+  the Atlas selection through rotation and distinguished METAR and TAF.
+  Confirmed the selected temperature in landscape and read its explanation
+  after rotating back to portrait. On iPhone 17 and iPad, test15 opened
+  Tęcza → Swobodnie. Moving the sun from 12° to 13° lowered the displayed
+  primary arc from 30° to 29°. Removing and restoring the rain hid and
+  restored the arc without changing the new reading.
+- Exercised the native picker with two licensed atlas photos in a disposable
+  iPhone simulator. A missing camera and denied permission have distinct
+  messages. Checked the full image, suggested and manual regions, move and
+  resize, clearing a stale result after reframing, wider context and
+  reopening both photos with their frames and saved results.
+- Upgrade rehearsal on a separate iPhone 17 simulator: built 1.3 using the
+  unchanged native sources and verified archived 1.3 web assets. Ran
+  test03 and test06 with two fixtures, then installed 1.4 over that app
+  without uninstalling. Ran test13 and test14 with
+  `TEST_RUNNER_CHMURNIK_QA_UPGRADE=1`. Both photos, saved hypotheses and
+  frames opened, and the previous lesson offered chapter 2 of 6. The vault
+  index and both JPEGs had unchanged SHA-256 digests. Both simulator bundles
+  matched their respective archives' public assets byte-for-byte.
+- 1,082 local tests passed, nine lesson contracts passed. The root and Pages
+  field journeys passed with mobile and desktop routes, attribution, backup,
+  lessons, METAR/TAF, wind and maps. Rehearsed the Pages cache upgrade in
+  isolated Chromium and WebKit sessions: no lost observations or practice,
+  30/30 atlas photos available offline. No system connectivity changes.
+
+Internal TestFlight only. These checks do not establish physical-device
+behavior, camera quality, model accuracy or comprehension by a particular
+learner. For the latter, try the unsaved link described below without
+explaining the code first. Neither the App Store nor the comparison domain
+is a publication target for this preview.
+
 ## 2026-12-08: Reading a METAR without pilot training, Pages only
 
 The previous guide opened with wind direction, eight groups and a dial.

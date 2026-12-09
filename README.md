@@ -79,6 +79,26 @@ An iOS Simulator build cannot be installed on a physical iPad. Signing,
 device acceptance and a new TestFlight/App Store build remain separate release
 steps; enabling iPad support in source does not publish an App Store update.
 
+### Internal laboratory preview
+
+The GitHub Pages laboratory and beginner METAR games are opt-in on iOS.
+With the native dependencies already synced, run `npm run ios:sync:testflight`
+to build at the local root and copy those assets to Capacitor. This prepares
+files only. Keep the matching `dist/` until the simulator and archive checks
+are finished. To check the actual app, run:
+
+```sh
+node scripts/check-native-bundle.mjs --app path/to/App.app --laboratory
+```
+
+Use the App scheme directly for this preview. The ordinary `ios:build`,
+`ios:archive` and `release:ios:testflight` tasks rebuild the **standard**
+bundle without the laboratory. A preview build mode does not restrict
+distribution: for an authorized internal upload, set the Xcode export
+option `testFlightInternalTestingOnly` to true and verify the build audience
+and internal group in App Store Connect. The wallpaper gallery stays on
+Pages, outside both app bundles.
+
 ## macOS (Mac Catalyst)
 
 ```sh
@@ -108,7 +128,7 @@ sidebar appears from 1100 px. Its local collection is independent of iPhone/iPad
 
 ### Distribution
 
-The release target is `cloud.chmurnik.app`, version `1.0`, for Apple team
+The release target is `cloud.chmurnik.app` for Apple team
 `78N6WG8P57`. A TestFlight release requires either an Apple Account with App
 Store Connect access in Xcode or all three App Store Connect API variables:
 

@@ -203,7 +203,7 @@ const loadHeight = () => loadSession("wysokosc");
 function HeightWorkspace({ workspace, Decoder, onSources }) {
   const [book, dispatch, durable] = usePractice(sessionKey("wysokosc"), loadHeight, saveSession, updateWorkspace);
   const apply = event => dispatch("free", event);
-  const warning = !durable && <p role="status">Ustawienia zostaną tylko do przeładowania strony. Przeglądarka zablokowała zapis.</p>;
+  const warning = !durable && <p role="status">Zapis jest niedostępny. Po ponownym otwarciu Chmurnika ustawienia mogą zniknąć.</p>;
   if (workspace === "decoder") return <>
     {warning}
     <Decoder reader={book.reader} onReader={dispatch} onSources={onSources}
@@ -302,7 +302,7 @@ function Station({ station, lessonHref }) {
           onClick={() => dispatch({ type: "mode", value: key })}>{text}</button>)}
       </nav>
     </div>
-    {!durable && <p className="lab-storage" role="status">Przeglądarka zablokowała zapis. Próby zostaną tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Po ponownym otwarciu Chmurnika próby mogą zniknąć.</p>}
     {mode === "free" ? <FreeBench state={state} dispatch={dispatch} reduced={reduced} />
       : <Exercise state={state} dispatch={dispatch} reduced={reduced} next={next} />}
     {!concealed && <div className="lab-notes">

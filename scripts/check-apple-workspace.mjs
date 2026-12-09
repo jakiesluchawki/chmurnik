@@ -9,12 +9,14 @@ const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, "browser-path": { type: "string" },
   output: { type: "string", default: "build/apple-workspace-qa" },
   browser: { type: "string", default: "chromium" },
+  testflight: { type: "boolean" },
 } });
 assert(["chromium", "webkit"].includes(values.browser));
 const browsers = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 const output = resolve(values.output);
 await mkdir(output, { recursive: true });
-const server = await createServer({ server: { host: "127.0.0.1", port: 4181 }, define: {
+const server = await createServer({ mode: values.testflight ? "testflight" : "development",
+  server: { host: "127.0.0.1", port: 4181 }, define: {
   "import.meta.env.VITE_QA_NATIVE_LAYOUT": '"1"', "import.meta.env.VITE_QA_NO_ONBOARDING": '"1"',
 } });
 let browser;
@@ -51,6 +53,10 @@ try {
         .map((node) => node.textContent || node.getAttribute("aria-label")));
       if (clipped.length) await page.screenshot({ path: resolve(output, "clipped-controls.png") });
       assert.deepEqual(clipped, [], `${width}: ${route} clipped controls`);
+      if (route === "home") {
+        assert.equal(await page.locator(".field-home .met-invite").count(), values.testflight ? 1 : 0);
+        assert.equal(await page.locator(".app-header .lab-nav").count(), values.testflight ? 1 : 0);
+      }
       if (route === "layers") {
         const overlaps = await page.locator(".workbench-heading").evaluate((heading) => {
           const source = heading.querySelector(":scope > .source-button").getBoundingClientRect();
@@ -72,6 +78,24 @@ try {
   await phone.addInitScript(() => { window.__CHMURNIK_NATIVE_DEVICE__ = "iphone"; });
   await phone.goto(`${base}/#/home`);
   await phone.locator("h1").first().waitFor();
+  if (values.testflight) {
+    for (const width of [320, 375, 640, 721, 900, 901, 1024, 1100, 1366]) {
+      await phone.setViewportSize({ width, height: 768 });
+      const bounds = await phone.locator(".app-header :is(.brand, .desktop-nav, .lab-nav):visible")
+        .evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+      assert.equal(bounds.length, width > 900 && width < 1100 ? 3 : 2);
+      assert(bounds.every(({ left, right }, i) => left >= (bounds[i - 1]?.right || 0) - 1 && right <= width + 1),
+        `${width}: header overflow or overlap`);
+      await phone.locator(".field-home .met-invite").click();
+      await phone.getByRole("button", { name: "Zacznij od zera" }).waitFor();
+      assert.equal(await phone.locator(".bottom-nav, .native-workspace-sidebar, .app-header").count(), 0);
+      const box = await phone.locator(".lab-station").boundingBox();
+      assert(Math.abs(box.x * 2 + box.width - width) < 3, `${width}: station is not centered`);
+      await phone.getByRole("link", { name: "Dziś", exact: true }).click();
+      await phone.locator(".field-home").waitFor();
+    }
+    console.log("PASS: nine native header widths, METAR guide entry separate from daily reports, return to Dziś");
+  }
   for (const width of [640, 641, 669, 720, 721, 900, 901, 951]) {
     await phone.setViewportSize({ width, height: 678 });
     const bottomVisible = await phone.locator(".bottom-nav").isVisible();

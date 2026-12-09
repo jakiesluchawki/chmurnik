@@ -4,7 +4,7 @@ import { labArt } from "../art.js";
 import { wmoGuide } from "./reports.js";
 import { Choice } from "./ReportChoices.jsx";
 import ReadingExample from "./ReadingExample.jsx";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import { changes, checkLine, lineCount, machineFor, readBack } from "./encoding.js";
 import { fromMemory, getMachine, keepMachine, machineKey, machineLine, machineUpdate, typedCode } from "./machine.js";
 import "./machine.css";
@@ -186,7 +186,7 @@ export default function Machine({ children }) {
       <a href={station}><ArrowLeft />Stacja METAR</a>
       <a href="#/laboratorium">Laboratorium <ArrowUpRight /></a>
     </nav>
-    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {!mode ? <Start series={series} dispatch={dispatch} />
       : !step ? <Printout book={book} dispatch={dispatch} report={report} />
         : <div className="machine-desk" key={index}>

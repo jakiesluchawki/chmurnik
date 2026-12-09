@@ -7,7 +7,7 @@ import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import { ceilingKey, ceilingPairs, ceilingScene, ceilingSetCount, ceilingUpdate, changes, checkCeiling, getCeiling, keepCeiling, pairsFor } from "./ceiling.js";
 import { references } from "./reports.js";
 import { ceilingMeaning } from "./examples.js";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import "./ceiling.css";
 
 const station = "#/laboratorium/metar";
@@ -233,7 +233,7 @@ export default function Ceiling() {
         <BookOpen /> Lekcja
       </a>
     </nav>
-    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {mode !== "practice" ? <Example book={book} dispatch={dispatch} /> :
       index === count ? <Recap book={book} dispatch={dispatch} /> : <Practice book={book} dispatch={dispatch} />}
     <details className="met-method" key={mode}>
@@ -243,7 +243,7 @@ export default function Ceiling() {
         012 oznacza 1200 ft. Sam kod, np. BKN, podaje zakres, nie dokładną liczbę ósmych.</p>}
       <p>Ilustracja to przekrój, a nie widok rzeczywistego nieba. Podstawy warstw są na wspólnej skali.
         Wielkość obłoków jest umowna. W ćwiczeniu widzisz jedynie grupy chmur z fikcyjnych meldunków.</p>
-      <p>To materiał do nauki, nie informacja do planowania lotu. Wynik pozostaje w tej przeglądarce.</p>
+      <p>To materiał do nauki, nie informacja do planowania lotu. Wynik pozostaje na tym urządzeniu.</p>
       {testing ? <p>Źródła zobaczysz po sprawdzeniu pary.</p> :
         references.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">
         {label} <ArrowUpRight aria-label="Otwiera się w nowej karcie" /></a>)}

@@ -6,7 +6,7 @@ import { labArt } from "../art.js";
 import {
   activeCards, checkStamp, deal, getStamps, keepStamps, stampKey, stampUpdate, verdicts,
 } from "./stamps.js";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import Codebook from "./Codebook.jsx";
 import "./stamps.css";
@@ -133,7 +133,7 @@ export default function StampGame({ children }) {
       <a href={stationHref}><ArrowLeft />Stacja METAR</a>
       <a href="#/laboratorium">Laboratorium <ArrowUpRight /></a>
     </nav>
-    {!durable && <p className="lab-storage" role="status">Nie można zapisać wyniku. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {!task ? <StampSummary cards={cards} book={book} dispatch={dispatch} /> : <>
       <div className="met-progress">
         <span>{book.retry ? "Powtórka · " : ""}Kartka {index + 1}/{cards.length}</span>

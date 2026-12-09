@@ -115,7 +115,7 @@ export default function CloudDrift() {
           Chmura płynie <strong>{cloud}</strong>. Jeśli niesie ją wiatr, na jej wysokości wieje <strong>{wind}</strong>.
         </p>
         <p>Każde piętro ma własny przykład. Zmień kierunek na jednym i przełącz piętro, żeby porównać ruch.</p>
-        {!durable && <p role="status">Przeglądarka zablokowała zapis. Ustawienia zostaną tylko do przeładowania strony.</p>}
+        {!durable && <p role="status">Zapis jest niedostępny. Po ponownym otwarciu Chmurnika ustawienia mogą zniknąć.</p>}
       </div>
     </div>
     <div className="drift-reading">

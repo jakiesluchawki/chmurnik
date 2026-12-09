@@ -205,8 +205,9 @@ const nativeNavigation = [
   { id: "layers", label: "Warstwy", icon: Stack },
 ];
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
-// This collection is being compared on Pages. The 14 existing workshops stay universal.
-const pagesPreview = import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout;
+// The Pages collection also ships in the opt-in internal beta. Production keeps the original workshops.
+const pagesPreview = (import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout)
+  || (import.meta.env.MODE === "testflight" && import.meta.env.BASE_URL === "/" && nativeLayout);
 const fieldQuestions = pagesPreview ? observerQuestions : originalQuestions;
 const offlineScript = import.meta.env.PROD && !Capacitor.isNativePlatform() && "serviceWorker" in navigator
   ? new URL(import.meta.env.BASE_URL + "service-worker.js", window.location.href).href : null;
@@ -218,7 +219,8 @@ const Laboratory = pagesPreview
       const Wrapper = workspace ? "section" : "main";
       const Title = workspace ? "h2" : "h1";
       return <Wrapper className="page"><Title>Nie udało się otworzyć laboratorium</Title>
-      <p>Sprawdź połączenie lub odśwież stronę, aby pobrać aktualne doświadczenia.</p>
+      <p>{nativeLayout ? "Nie udało się wczytać ćwiczeń z aplikacji. Spróbuj ponownie."
+        : "Sprawdź połączenie lub odśwież stronę, aby pobrać aktualne doświadczenia."}</p>
       <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
       <a className="back-button" href="#/home">Wróć na start</a></Wrapper>;
     },
@@ -1228,7 +1230,7 @@ function goToChapter(moduleId, index, instant = false) {
   node?.scrollIntoView({ behavior: instant || far ? "instant" : scrollBehavior(), block: "start" });
 }
 
-const temporaryProgress = "Nie udało się zapisać części postępu. Po odświeżeniu strony możesz utracić ostatnie zmiany.";
+const temporaryProgress = "Nie udało się zapisać części postępu. Po ponownym otwarciu Chmurnika możesz utracić ostatnie zmiany.";
 
 function LearnPage({
   completed,
@@ -1620,7 +1622,7 @@ function LearnPage({
           <span style={{ width: `${(completed.length / learningModules.length) * 100}%` }} />
         </div>
         <strong>{completed.length} z {learningModules.length} modułów</strong>
-        <span>{reading?.temporary ? temporaryProgress : pagesPreview ? "Postęp w tej przeglądarce" : "Postęp zapisany na tym urządzeniu"}</span>
+        <span>{reading?.temporary ? temporaryProgress : pagesPreview && !nativeLayout ? "Postęp w tej przeglądarce" : "Postęp zapisany na tym urządzeniu"}</span>
       </div>
       {plan?.active && !plan.finished && <StudyLink module={plan.module}
         chapter={plan.resume ? plan.chapter : undefined} onSelect={onSelectModule} />}
@@ -2311,7 +2313,8 @@ function FieldObserver({ onOpenCloud, onCompareClouds, onSaveObservation, onSour
   };
 
   const resumeNotice = pagesPreview && !canResume && coverage > 0 && (
-    <p role="status">Odpowiedzi są dostępne w tej karcie tylko do odświeżenia strony.</p>
+    <p role="status">{nativeLayout ? "Po ponownym uruchomieniu aplikacji te odpowiedzi znikną."
+      : "Odpowiedzi są dostępne w tej karcie tylko do odświeżenia strony."}</p>
   );
 
   if (pagesPreview && resultsOpen) {
@@ -4318,8 +4321,9 @@ function TrainingQuestion({
 function MetarInvite({ from }) {
   return <a className="met-invite" href={"#/laboratorium/metar/" + from}>
     <img src={labArt("stacja")} alt="" width="1160" height="652" />
-    <span><strong>Trening METAR</strong>
-      <span>Zacznij od temperatury. Zobacz przykład i odczytaj pogodę krok po kroku.</span></span>
+    <span><strong>{from === "home" ? "Stacja METAR" : "Trening METAR"}</strong>
+      <span>{from === "home" ? "Odczytaj pogodę na lotnisku krok po kroku."
+        : "Zacznij od temperatury. Zobacz przykład i odczytaj pogodę krok po kroku."}</span></span>
     <ArrowRight weight="bold" />
   </a>;
 }
@@ -4609,7 +4613,7 @@ function MetarPanel({ onSources }) {
 
   const resetAviationReview = () => {
     if (!clearAviationReview()) {
-      setReviewWarning("Nie udało się usunąć wyników z pamięci przeglądarki. Spróbuj ponownie.");
+      setReviewWarning("Nie udało się usunąć zapisanych wyników. Spróbuj ponownie.");
       return;
     }
     setReviewWarning("");
@@ -6240,7 +6244,7 @@ function RecognitionTest({
           >
             <span className="eyebrow">{answer === question.cloudId ? "Trafnie" : pagesPreview
               ? "Twój wybór: " + chosenCloud.name + ". Na zdjęciu: " + cloud.name : `Poprawna odpowiedź: ${cloud.name}`}</span>
-            {!recorded && <p role="status">Nie udało się zapisać wyniku. Jest dostępny do odświeżenia strony.</p>}
+            {!recorded && <p role="status">Nie udało się zapisać wyniku. Po ponownym otwarciu Chmurnika wynik zniknie.</p>}
             <h3>{cloud.headline}</h3>
             {inspection.comparison}
             <RecognitionNotes>
@@ -6294,7 +6298,7 @@ function RecognitionTest({
           <p>
             Porównujesz podobne chmury. Każdy rodzaj jest ćwiczony na kilku niezależnych fotografiach.
             Częściej wracają te, które zdarza Ci się pomylić. {recorded && "Wynik zostaje na tym urządzeniu."}
-            {!recorded && (!answer || reviewing) && "Część odpowiedzi jest dostępna tylko do odświeżenia strony."}
+            {!recorded && (!answer || reviewing) && "Po ponownym otwarciu Chmurnika część odpowiedzi zniknie."}
           </p>
         </div>
       </section>
@@ -6462,7 +6466,7 @@ export function App() {
         </aside>
       )}
       {!labStation && <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>}
-      {nativeLayout && <aside className="native-workspace-sidebar">
+      {nativeLayout && !labStation && <aside className="native-workspace-sidebar">
         <span className="eyebrow">Chmury i pogoda</span>
         <nav aria-label="Pracownia">
           {workspaceItems.map((item, index) => {
@@ -6484,7 +6488,9 @@ export function App() {
               resumeLesson={reading.order.includes(routePayload) || reading.positions[routePayload] > 0} />
           </Suspense>
         )}
-        {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay} onLibrary={() => openPhoto("photos")} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} onRecognition={openRecognition} />}
+        {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay}
+          metarInvite={Laboratory && <MetarInvite from="home" />}
+          onLibrary={() => openPhoto("photos")} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} onRecognition={openRecognition} />}
         {validRoute === "home" && !nativeLayout && (
           <HomePage
             key={localDateKey(localDay)}

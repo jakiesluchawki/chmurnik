@@ -1,4 +1,4 @@
-// Pages-only regression checks in disposable browser contexts, never a user's profile.
+// Preview regression checks in disposable browser contexts, never a user's profile.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -21,8 +21,11 @@ const { values } = parseArgs({ options: {
   tour: { type: "boolean" }, rotate: { type: "boolean" }, returns: { type: "boolean" },
   chapters: { type: "boolean" }, practice: { type: "boolean" }, axe: { type: "string" },
   daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" }, beginner: { type: "boolean" },
+  testflight: { type: "boolean" },
 } });
 const engine = values.engine;
+assert.ok(!values.testflight || (!values.url && (values.beginner || values.daily || values.machine || values.packs)),
+  "TestFlight checks only use the local native METAR bundle");
 assert.ok(!values.axe || !values.url, "Only run the optional accessibility scan against local builds");
 let scanned = 0;
 const findings = [];
@@ -1187,9 +1190,10 @@ async function gamesInTwoTabs(p, base) {
 
 let server, browser, page;
 try {
-  if (!values.url) server = await preview({ base: "/chmurnik/", preview: { host: "127.0.0.1", port: 0 } });
-  const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + "/chmurnik/";
-  assert.equal(new URL(base).pathname, "/chmurnik/");
+  const prefix = values.testflight ? "/" : "/chmurnik/";
+  if (!values.url) server = await preview({ base: prefix, preview: { host: "127.0.0.1", port: 0 } });
+  const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + prefix;
+  assert.equal(new URL(base).pathname, prefix);
   await mkdir(values.output, { recursive: true });
   browser = await playwright[engine].launch();
   for (const [width, height] of widths) {
@@ -1197,6 +1201,8 @@ try {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 800, serviceWorkers: "block",
       ...(values.rotate && engine !== "firefox" ? { isMobile: true } : {}),
       locale: "pl-PL", timezoneId: "Europe/Warsaw", reducedMotion: width === 390 || width === 768 ? "no-preference" : "reduce" });
+    // Choose the iOS layout only. The real Capacitor bridge and cold starts are tested by XCUITest.
+    if (values.testflight) await context.addInitScript(() => { window.CapacitorCustomPlatform = { name: "ios" }; });
     page = await context.newPage();
     page.setDefaultTimeout(7500);
     page.on("pageerror", e => errors.push(e.message));
@@ -1204,6 +1210,7 @@ try {
     if (values.machine || values.daily || values.packs || values.beginner) {
       const check = values.beginner ? beginnerPractice : values.machine ? machinePractice : values.packs ? packPractice : dailyPractice;
       await check(page, base, { button, activate, shot, fit, reachable, contrast, local: !values.url });
+      if (values.testflight) assert.equal(await page.locator(".native-field-layout .lab-station").count(), 1);
       assert.deepEqual(errors, []);
       console.log("PASS", engine, width, values.beginner ? "28 guided readings, separate trial, interruption, feedback and restart" :
         values.packs ? "15 stamp notes, 12 ceiling pairs, next packs and interrupted answers" :

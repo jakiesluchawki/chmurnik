@@ -20,6 +20,7 @@ export function FieldHome({
   onLibrary,
   onRecognition,
   onSources,
+  metarInvite,
   day,
   desktop = false,
 }) {
@@ -69,6 +70,7 @@ export function FieldHome({
         <ArrowRight size={21} />
       </button>
       <section className="field-home-practice">
+        {metarInvite}
         <div className="field-section-label">
           <span className="eyebrow">Pogoda w praktyce</span>
           <Compass size={21} />

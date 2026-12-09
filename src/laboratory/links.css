@@ -35,13 +35,13 @@
 }
 .app-header .quick-test-button:hover { background: #5423ad; }
 @media (min-width: 901px) {
-  [data-pages].app-shell .app-header {
+  [data-pages].app-shell:not(.native-field-layout) .app-header {
     height: auto;
     min-height: 132px;
     align-items: flex-start;
   }
-  [data-pages] .app-header .brand-wordmark-mark { width: clamp(196px, 22.5vw, 310px); }
-  [data-pages] .app-header .desktop-nav {
+  [data-pages]:not(.native-field-layout) .app-header .brand-wordmark-mark { width: clamp(196px, 22.5vw, 310px); }
+  [data-pages]:not(.native-field-layout) .app-header .desktop-nav {
     position: static;
     transform: none;
     flex: 1;
@@ -108,7 +108,7 @@
   .app-header:has(.lab-nav) .lab-nav { margin-left: auto; }
 }
 @media (max-width: 720px) {
-  .app-header:has(.lab-nav), .app-shell:has(.page) .app-header:has(.lab-nav) {
+  .app-shell:not(.native-field-layout) .app-header:has(.lab-nav) {
     height: auto;
     min-height: 72px;
     align-items: center;
@@ -159,6 +159,11 @@
 .met-invite strong { font: 400 clamp(1.7rem, 3vw, 2.8rem)/1.07 var(--serif); letter-spacing: -.045em; }
 .met-invite > svg, .lab .met-invite > svg:not(.lab-canvas > svg) { width: 42px; height: 42px; padding: 10px; background: #6331be; color: white; border-radius: 50%; }
 .met-invite:hover { background: #ffddc9; }
+.field-home-practice .met-invite { margin-bottom: 28px; }
+.native-field-layout .app-header:has(.lab-nav) .brand-wordmark-mark { width: min(40vw, 156px); }
+.native-field-layout .lab-nav { margin: 0 0 0 auto; }
+.native-field-layout #main-content:has(.lab-station) { margin-left: 0; }
+.native-field-layout .lab-station { padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
 .metar-workshop .met-training-note { font-size: 1rem; line-height: 1.4; margin: 14px 0; }
 .lab .met-invite { margin-bottom: 32px; }
 @container shift (width < 16rem) {
@@ -171,7 +176,7 @@
   .met-invite > span { font-size: .86rem; padding-block: 12px; }
   .met-invite strong { font-size: clamp(1.37rem, 5.85vw, 1.9rem); }
   .met-invite > svg, .lab .met-invite > svg:not(.lab-canvas > svg) { width: 30px; height: 30px; padding: 6px; }
-  .field-page .met-invite span span { display: none; }
+  .field-page:not(.field-home) .met-invite span span { display: none; }
   .metar-workshop .met-training-note { font-size: .9rem; }
 }
 .lesson-symbol {
@@ -926,6 +931,11 @@
   letter-spacing: -.04em; text-wrap: balance;
 }
 [data-notebook] .sky-empty p { text-wrap: pretty; max-width: 40ch; line-height: 1.4; }
+[data-notebook] .sky-empty .sky-top-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin-bottom: 0;
+}
 [data-notebook] .button--primary:not(:disabled) { background: #6634c8; border-color: #6634c8; color: white; }
 [data-notebook] .button--primary:not(:disabled):hover { background: #4a2095; }
 [data-notebook] .button:disabled { opacity: .62; cursor: default; }

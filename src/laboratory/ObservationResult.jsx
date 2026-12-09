@@ -61,7 +61,7 @@ export function ObservationResult({ answers, results, verdict, uncertain, headin
     }
     if (!onSaveObservation(fieldDraft(answers, results, uncertain))) {
       setPending(null);
-      setError("Nie udało się otworzyć szkicu. Sprawdź dostęp do pamięci przeglądarki i spróbuj ponownie.");
+      setError("Nie udało się otworzyć szkicu. Sprawdź, czy masz wolne miejsce na urządzeniu, i spróbuj ponownie.");
     }
   };
 

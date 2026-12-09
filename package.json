@@ -21,6 +21,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "ios:assets": "node scripts/generate-ios-assets.mjs",
     "ios:sync": "npm run build && cap sync ios",
+    "ios:sync:testflight": "CHMURNIK_BASE_PATH=/ npm run build -- --mode testflight && cap copy ios",
     "ios:open": "cap open ios",
     "ios:build": "npm run ios:sync && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build/ios-simulator CODE_SIGNING_ALLOWED=NO build",
     "macos:build": "node scripts/build-macos.mjs",

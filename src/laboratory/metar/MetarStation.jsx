@@ -10,7 +10,7 @@ import Instrument, { symbols } from "./Instruments.jsx";
 import ReportChoices from "./ReportChoices.jsx";
 import ReadingExample from "./ReadingExample.jsx";
 import { guideReports, guideStep } from "./examples.js";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import "./station.css";
 import Detective from "./Detective.jsx";
 import Handover, { HandoverLink } from "./Handover.jsx";
@@ -23,6 +23,7 @@ import Machine from "./Machine.jsx";
 const ongoing = run => run && run.index < run.order.length;
 const trialHref = "#/laboratorium/metar/na-probe";
 const destinations = {
+  home: ["#/home", "Dziś"],
   teren: ["#/practice/metar", "Czytnik depesz"], warstwy: ["#/layers/metar", "METAR i TAF"],
 };
 
@@ -45,7 +46,7 @@ function Methods({ game }) {
       a spacja zaznacza bieżącą odpowiedź. Wynik liczy się dopiero po sprawdzeniu.</p>
     <p>{game === "trial"
       ? "Nie zapisujemy odpowiedzi z tej próby. Po odświeżeniu zaczniesz od temperatury. Twoje zapisane rundy pozostaną bez zmian."
-      : "Jeśli zapis jest dostępny, postęp zostaje tylko w tej przeglądarce."}
+      : "Jeśli zapis jest dostępny, postęp zostaje tylko na tym urządzeniu."}
       {" "}Nie wysyłamy wyników ani nie pobieramy danych pogodowych.</p>
     {references.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">
       {label} <ArrowUpRight aria-label="Otwiera się w nowej karcie" /></a>)}
@@ -474,7 +475,7 @@ function Duty({ from, lessonHref = "#/learn/lotnictwo", today }) {
         : <a href={href}><ArrowLeft />{label}</a>}
       {run ? <a href={href}>{label} <ArrowUpRight /></a> : <a href={lessonHref}><BookOpen /> Lekcja</a>}
     </nav>
-    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {!run ? <Lobby book={book} dispatch={dispatch} today={today} />
       : comparing ? <Handover run={run} dispatch={dispatch}><Methods /></Handover>
       : playing ? <Round key={[run.number, run.index, run.lesson].join(":")} run={run} dispatch={dispatch} />

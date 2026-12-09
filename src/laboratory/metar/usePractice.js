@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { isTemporary } from "../progress.js";
 
+export const unsavedPractice = "Zapis jest niedostępny. Po ponownym otwarciu Chmurnika możesz stracić ostatnie odpowiedzi.";
+
 // Save each committed move before a route change. Keep rapid dial movements
 // and storage events in sync without performing writes inside a state updater.
 export function usePractice(key, load, save, update) {

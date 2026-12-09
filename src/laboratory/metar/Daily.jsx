@@ -12,7 +12,7 @@ import {
 import { symbols } from "./Instruments.jsx";
 import ReportChoices, { Choice } from "./ReportChoices.jsx";
 import ReadingExample from "./ReadingExample.jsx";
-import { usePractice } from "./usePractice.js";
+import { unsavedPractice, usePractice } from "./usePractice.js";
 import "./daily.css";
 
 const station = "#/laboratorium/metar";
@@ -243,7 +243,7 @@ export default function Daily({ today, children }) {
       <a href={station}><ArrowLeft />Stacja METAR</a>
       <a href="#/laboratorium">Laboratorium <ArrowUpRight /></a>
     </nav>
-    {!durable && <p className="lab-storage" role="status">Zapis jest niedostępny. Postęp zostanie tylko do przeładowania strony.</p>}
+    {!durable && <p className="lab-storage" role="status">{unsavedPractice}</p>}
     {!done && <Flight index={index} />}
     {done ? <Recap book={book} dispatch={dispatch} today={today} /> :
       <div className="daily-round" key={day + ":" + series + ":" + index}>
