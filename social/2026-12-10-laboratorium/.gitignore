@@ -1,0 +1,2 @@
+# CI recreates the download from the five verified PNGs.
+site/*.zip

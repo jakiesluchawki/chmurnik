@@ -1,0 +1,117 @@
+{
+  "copyHash": "332199b2c9730aa61df5c6e7fad7b7a2d70d593f5411952d7c1bd204493b78b4",
+  "sticker": {
+    "x": 200,
+    "y": 1510,
+    "width": 680,
+    "height": 130
+  },
+  "images": [
+    {
+      "id": "01-chmurnik",
+      "file": "stories/01-chmurnik.png",
+      "preview": "previews/01-chmurnik.webp",
+      "title": [
+        "Miał być atlas chmur.",
+        "Dorobiłem lotnisko."
+      ],
+      "body": [
+        "Dawno nie pokazywałem tu Chmurnika.",
+        "Wciąż robię go z tej samej ciekawości,",
+        "która każe mi zadzierać głowę.",
+        "A pomysłów przybywa. Na chmurnik.cloud",
+        "właśnie wylądowała duża aktualizacja."
+      ],
+      "sourceHash": "80aaf285234bbdc4bda5c251f6714665e9a41aa5146a465647866f307ebdc835",
+      "sha256": "538d0143576869493f0403d35f976158c952e066eb42d1fb6b9a3e57817b7103",
+      "previewHash": "69e408ecc7e7d12b9a736d10a9c55949c3c52c847a74f3e1b6ff6428e44904dc",
+      "bytes": 1130616,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "id": "02-metar",
+      "file": "stories/02-metar.png",
+      "preview": "previews/02-metar.webp",
+      "title": [
+        "Na tym lotnisku",
+        "czyta się pogodę."
+      ],
+      "body": [
+        "METAR to lotniskowy meldunek o pogodzie.",
+        "Czyta się go trochę jak nuty. Zasady są",
+        "proste, ale trzeba poćwiczyć, zanim",
+        "z jednej linijki wyłoni się niebo nad pasem."
+      ],
+      "sourceHash": "516aafca5876a6420a160a11104deae9a0d97fd05652d1ba5b46f63313315cb3",
+      "sha256": "1bae2868a33695c88ef22753c13d90fb4ab22b75c464cfe1686894689bb58692",
+      "previewHash": "05c1859f42c8a54ac4e701d6f907657b71c4975182fc79ccc24621011816154c",
+      "bytes": 1142855,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "id": "03-wiatr",
+      "file": "stories/03-wiatr.png",
+      "preview": "previews/03-wiatr.webp",
+      "title": [
+        "24012G26KT"
+      ],
+      "body": [
+        "Dziesięć znaków i niemal słychać wiatr.",
+        "Wieje z kierunku 240°, średnio 12 węzłów.",
+        "Za literą G kryją się porywy do 26 węzłów.",
+        "Ponad dwa razy tyle."
+      ],
+      "sourceHash": "ea3da4d23847dc5e961cf3c0e2eae6e51a001658cdd41b1d584499ab0050692c",
+      "sha256": "a09c74ac854578e6eaefbb163ecba3f3a47e3ebd9e36a82720085301ce0388e5",
+      "previewHash": "e975b98c2f626b903fdd3266f6167c5c8b159de4af7b51a4f0614f0a2e9c94a6",
+      "bytes": 1183930,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "id": "04-dyzur",
+      "file": "stories/04-dyzur.png",
+      "preview": "previews/04-dyzur.webp",
+      "title": [
+        "Jeden dyżur",
+        "i ochota na kolejny."
+      ],
+      "body": [
+        "Tak wyobrażałem sobie nową Stację METAR.",
+        "Pierwszy dyżur możesz przejść",
+        "z przewodnikiem. Za siedem trafnych",
+        "odczytów bez pomocy dostajesz naszywkę.",
+        "Jeśli coś umknie, wróci w innej depeszy."
+      ],
+      "sourceHash": "e2461678a34ad98eedee3fa927e27fd0cd95d022e0b8ead9fb7cb0feaea93ba3",
+      "sha256": "926845bcb94938ae1a39895c7974d9b024cf3c559c28fa8aa6903c7fc56c9191",
+      "previewHash": "57f4e4a87a20514479a277b93111d4ce7a84e9060b8de6b1079a1386d8e869cb",
+      "bytes": 1226050,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "id": "05-depesze-dnia",
+      "file": "stories/05-depesze-dnia.png",
+      "preview": "previews/05-depesze-dnia.webp",
+      "title": [
+        "Trzy zadania na dziś."
+      ],
+      "body": [
+        "Przy najbliższej kawie zapraszam na",
+        "chmurnik.cloud. W „Depeszach dnia”",
+        "porównasz dwa meldunki i wskażesz,",
+        "z czego wynika odpowiedź. Jutro nowy zestaw.",
+        "Bezpłatnie, bez logowania."
+      ],
+      "sourceHash": "a4b11e54f444a9c66cdfb32de7c393658db4c595aacca3b021030e99bb44dd66",
+      "sha256": "6f5fe322fa4bb1743313213494fc955e563ff047988b073c780bc5710b38afcd",
+      "previewHash": "2d175a0df23e6953a9fb10163e62781cf075e54bf5dde0974335aea5ac1849e7",
+      "bytes": 1298139,
+      "width": 1080,
+      "height": 1920
+    }
+  ]
+}

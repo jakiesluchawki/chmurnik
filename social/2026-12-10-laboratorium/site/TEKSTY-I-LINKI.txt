@@ -1,0 +1,42 @@
+CHMURNIK · Stacja METAR · 10 grudnia 2026
+Instagram Stories · 5 PNG · 1080 × 1920
+
+Dodaj obrazy do relacji w kolejności 01–05. Nie przycinaj ich.
+W wolnym miejscu pod tekstem, nad trasą samolotu, dodaj naklejkę „Link”.
+Wklej adres i ustaw podany niżej tekst naklejki. Adres na obrazie nie jest klikalny.
+Jeśli dodajesz tylko jeden link, wybierz „Depesze dnia” na planszy 05.
+
+01-chmurnik.png
+Miał być atlas chmur. Dorobiłem lotnisko.
+Dawno nie pokazywałem tu Chmurnika. Wciąż robię go z tej samej ciekawości, która każe mi zadzierać głowę. A pomysłów przybywa. Na chmurnik.cloud właśnie wylądowała duża aktualizacja.
+Tekst naklejki: Zobacz, co nowego
+https://chmurnik.cloud/#/laboratorium
+
+02-metar.png
+Na tym lotnisku czyta się pogodę.
+METAR to lotniskowy meldunek o pogodzie. Czyta się go trochę jak nuty. Zasady są proste, ale trzeba poćwiczyć, zanim z jednej linijki wyłoni się niebo nad pasem.
+Tekst naklejki: Poznaj METAR
+https://chmurnik.cloud/#/laboratorium/metar
+
+03-wiatr.png
+24012G26KT
+Dziesięć znaków i niemal słychać wiatr. Wieje z kierunku 240°, średnio 12 węzłów. Za literą G kryją się porywy do 26 węzłów. Ponad dwa razy tyle.
+Tekst naklejki: Poćwicz odczyty
+https://chmurnik.cloud/#/laboratorium/metar
+
+04-dyzur.png
+Jeden dyżur i ochota na kolejny.
+Tak wyobrażałem sobie nową Stację METAR. Pierwszy dyżur możesz przejść z przewodnikiem. Za siedem trafnych odczytów bez pomocy dostajesz naszywkę. Jeśli coś umknie, wróci w innej depeszy.
+Tekst naklejki: Zacznij dyżur
+https://chmurnik.cloud/#/laboratorium/metar
+
+05-depesze-dnia.png
+Trzy zadania na dziś.
+Przy najbliższej kawie zapraszam na chmurnik.cloud. W „Depeszach dnia” porównasz dwa meldunki i wskażesz, z czego wynika odpowiedź. Jutro nowy zestaw. Bezpłatnie, bez logowania.
+Tekst naklejki: Depesze dnia
+https://chmurnik.cloud/#/laboratorium/metar/dzis
+
+Źródła i przykłady
+Aviation Weather Center · METAR, Wind, Wind gust: https://aviationweather.gov/help/data/
+Stacja METAR · trening: https://chmurnik.cloud/#/laboratorium/metar
+Depesze dnia · trzy porównania: https://chmurnik.cloud/#/laboratorium/metar/dzis

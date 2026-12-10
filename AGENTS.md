@@ -148,6 +148,14 @@ Writing production code without an active Lore task is forbidden.
   gallery at `/premiera/`: dated packs, individual files, ZIP downloads and
   copyable App Store sticker links. On 2026-09-02 the owner explicitly asked
   to reuse this format; keep already-published packs available.
+- On 2026-12-10 the owner clarified the contrast to keep in social Stories:
+  the illustrations may be whimsical, but write for adults. Start from the
+  motivation to read the sky in everyday life, sailing or flying. Prefer a
+  specific observation and its explanation over a children's quiz. Use web
+  links for a web launch and keep the store announcement separate until the
+  update is actually available. For a return after a break, open with a
+  personal invitation, show one real example and let the challenges and
+  rewards explain why it is worth practising. Avoid gamification jargon.
 - Social copy revisions must always present the complete set, including
   unchanged items. The owner approves copy before visual production. Preserve
   the approved warm, restrained romantic tone and practical technical detail.

@@ -1,7 +1,35 @@
 {
-  "updatedOn": "2026-12-08",
+  "updatedOn": "2026-12-10",
   "canonicalUrl": "https://jakiesluchawki.github.io/chmurnik/assetySM/",
   "packs": [
+    {
+      "id": "stacja-metar",
+      "source": "2026-12-10-laboratorium",
+      "date": "2026-12-10",
+      "dateLabel": "10 grudnia 2026",
+      "status": "Instagram Stories · WWW",
+      "title": "Miał być atlas chmur. Dorobiłem lotnisko.",
+      "description": "Z kart atlasu prosto na pierwszy dyżur w Stacji METAR. Pięć plansz o czytaniu pogody na lotnisku, porywach wiatru i Depeszach dnia na chmurnik.cloud.",
+      "base": "../premiera/stacja-metar/",
+      "preview": "previews/01-chmurnik.webp",
+      "formats": [
+        "5 Stories PNG",
+        "1080 × 1920",
+        "Linki do naklejek"
+      ],
+      "downloads": [
+        [
+          "Pięć plansz na telefon",
+          "CHMURNIK-LABORATORIUM-5-STORIES.zip",
+          "zip"
+        ],
+        [
+          "Teksty i linki do naklejek",
+          "TEKSTY-I-LINKI.txt",
+          "txt"
+        ]
+      ]
+    },
     {
       "id": "miniatury",
       "source": "2026-12-08-miniatury",

@@ -2,6 +2,18 @@ import { bundles, release } from '../2026-12-08-miniatury/collection.mjs';
 
 export const packs = [
   {
+    id: 'stacja-metar', source: '2026-12-10-laboratorium', date: '2026-12-10',
+    dateLabel: '10 grudnia 2026', status: 'Instagram Stories · WWW',
+    title: 'Miał być atlas chmur. Dorobiłem lotnisko.',
+    description: 'Z kart atlasu prosto na pierwszy dyżur w Stacji METAR. Pięć plansz o czytaniu pogody na lotnisku, porywach wiatru i Depeszach dnia na chmurnik.cloud.',
+    base: '../premiera/stacja-metar/', preview: 'previews/01-chmurnik.webp',
+    formats: ['5 Stories PNG', '1080 × 1920', 'Linki do naklejek'],
+    downloads: [
+      ['Pięć plansz na telefon', 'CHMURNIK-LABORATORIUM-5-STORIES.zip', 'zip'],
+      ['Teksty i linki do naklejek', 'TEKSTY-I-LINKI.txt', 'txt'],
+    ],
+  },
+  {
     id: 'miniatury', source: '2026-12-08-miniatury', date: '2026-12-08',
     dateLabel: '8 grudnia 2026', status: 'Tapety · 31–42',
     title: 'Pogoda w miniaturze',
