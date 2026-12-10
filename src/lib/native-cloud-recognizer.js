@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { Camera, CameraDirection, MediaTypeSelection } from "@capacitor/camera";
+import { Camera, CameraDirection } from "@capacitor/camera";
 import { interpretCloudProbabilities } from "./photo-recognition.js";
 import { isMacWorkspace } from "./native-workspace.js";
 import { validatePhotoRegion } from "./photo-frame.js";
@@ -66,36 +66,45 @@ export function normalizeCapturedPhoto(result) {
 }
 
 export function isPhotoCaptureCancellation(error) {
-  return ["OS-PLUG-CAMR-0006", "OS-PLUG-CAMR-0020"].includes(error?.code)
+  return ["photo-cancelled", "OS-PLUG-CAMR-0006", "OS-PLUG-CAMR-0020"].includes(error?.code)
     || /cancel|anulow/i.test(String(error?.message || error || ""));
 }
 
 export function photoCaptureErrorMessage(error) {
-  const code = error?.code;
-  if (code === "OS-PLUG-CAMR-0003") {
-    return "CHMURNIK nie ma dostępu do aparatu. Włącz Aparat w Ustawieniach urządzenia. [0003]";
+  switch (error?.code) {
+    case "OS-PLUG-CAMR-0003":
+      return "CHMURNIK nie ma dostępu do aparatu. Wybierz zdjęcie z biblioteki lub włącz Aparat w Ustawieniach.";
+    case "OS-PLUG-CAMR-0007":
+      return "Aparat jest niedostępny. Możesz wybrać zdjęcie z biblioteki.";
+    case "OS-PLUG-CAMR-0010":
+      return "Aparat nie zdołał zapisać zdjęcia. Spróbuj zrobić je ponownie.";
+    case "photo-size-or-format":
+      return "Wybierz zdjęcie w obsługiwanym formacie, np. JPEG lub HEIC, o rozmiarze do 30 MB.";
+    default:
+      return "Nie udało się odczytać zdjęcia. Spróbuj ponownie albo wybierz inne ujęcie.";
   }
-  if (code === "OS-PLUG-CAMR-0005") {
-    return "CHMURNIK nie ma dostępu do biblioteki zdjęć. Zmień dostęp w Ustawieniach urządzenia. [0005]";
-  }
-  if (code === "OS-PLUG-CAMR-0007") {
-    return "Urządzenie nie udostępniło aparatu tej aplikacji. [0007]";
-  }
-  if (code === "OS-PLUG-CAMR-0010") {
-    return "Aparat nie zdołał zapisać zdjęcia. Spróbuj zrobić je ponownie. [0010]";
-  }
-  if (code === "OS-PLUG-CAMR-0012" || code === "OS-PLUG-CAMR-0019") {
-    return `Nie udało się przygotować zdjęcia do analizy. [${code.slice(-4)}]`;
-  }
-  const suffix = code ? ` [${String(code).replace("OS-PLUG-CAMR-", "")}]` : "";
-  return `Nie udało się odczytać tego zdjęcia.${suffix}`;
 }
 
-export async function captureCloudPhoto(source) {
-  if (isMacWorkspace()) {
-    return { ...normalizeCapturedPhoto(await CloudRecognizer.pickPhoto()), source: "photos" };
+export function discardPhotoPreview(photo, picker = CloudRecognizer) {
+  if (photo?.previewId) {
+    picker.discardPreview({ previewId: photo.previewId }).catch(() => {});
   }
-  const commonOptions = {
+}
+
+export async function captureCloudPhoto(source, { camera = Camera, picker = CloudRecognizer } = {}) {
+  if (source !== "camera" || isMacWorkspace()) {
+    const picked = await picker.pickPhoto();
+    return { ...normalizeCapturedPhoto(picked), source: "photos", previewId: picked.previewId };
+  }
+  // Ask for the camera alone. A denied request shouldn't open the plugin's second, unlocalized alert.
+  let { camera: status } = await camera.checkPermissions();
+  if (status === "prompt" || status === "prompt-with-rationale") {
+    status = (await camera.requestPermissions({ permissions: ["camera"] })).camera;
+  }
+  if (status !== "granted") {
+    throw Object.assign(new Error("Brak dostępu do aparatu."), { code: "OS-PLUG-CAMR-0003" });
+  }
+  const result = await camera.takePhoto({
     quality: 86,
     targetWidth: 1800,
     targetHeight: 1800,
@@ -103,19 +112,9 @@ export async function captureCloudPhoto(source) {
     editable: "no",
     includeMetadata: false,
     presentationStyle: "fullscreen",
-  };
-  const result = source === "camera"
-    ? await Camera.takePhoto({
-      ...commonOptions,
-      cameraDirection: CameraDirection.Rear,
-      saveToGallery: false,
-    })
-    : (await Camera.chooseFromGallery({
-      ...commonOptions,
-      mediaType: MediaTypeSelection.Photo,
-      allowMultipleSelection: false,
-      limit: 1,
-    })).results?.[0];
+    cameraDirection: CameraDirection.Rear,
+    saveToGallery: false,
+  });
   return { ...normalizeCapturedPhoto(result), source };
 }
 

@@ -3,6 +3,19 @@ import { sourceList } from "../src/data/sources.js";
 import { notebook } from "../src/laboratory/notebook.js";
 import { references } from "../src/laboratory/metar/reports.js";
 import { genusSource } from "../src/laboratory/photo-pairs.js";
+import { plates } from "../src/sky-atlas/plates.js";
+import { fieldExample, licenseLink } from "../src/sky-atlas/observations.js";
+import { nightScenes } from "../src/sky-atlas/night.js";
+import { decks, flightCases } from "../src/sky-atlas/flights.js";
+
+const fieldPhotos = [...plates.map(fieldExample), ...nightScenes.map(scene => scene.photo)];
+const lessons = [...nightScenes, ...decks, ...decks.flatMap(deck => flightCases(deck.id, () => 0.5))];
+const atlasLinks = [
+  ...plates.map(p => ({ label: "WMO: " + p.name, url: p.url, expectedText: p.cloud.name })),
+  ...lessons.flatMap(item => item.sources).map(([label, url]) => ({ label, url })),
+  ...fieldPhotos.map(photo => ({ label: "Fot. " + photo.author, url: photo.page })),
+  ...fieldPhotos.map(photo => ({ label: photo.license, url: licenseLink(photo.license) })).filter(link => link.url),
+];
 
 const TIMEOUT_MS = 20_000;
 const RETRIES = 2;
@@ -26,6 +39,13 @@ const links = [
     url: image.page,
   }))),
 ];
+
+const checkedUrls = new Set(links.map(link => link.url));
+for (const link of atlasLinks) {
+  if (checkedUrls.has(link.url)) continue;
+  links.push(link);
+  checkedUrls.add(link.url);
+}
 
 function sleep(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));

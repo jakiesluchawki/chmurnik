@@ -8,11 +8,14 @@ import { fieldQuestions } from "../src/laboratory/observer-questions.js";
 import { fieldFrame } from "../src/laboratory/field-frames.js";
 import { ceilingPairs, changes } from "../src/laboratory/metar/ceiling.js";
 import { caseFor, caseCount } from "../src/laboratory/metar/detective.js";
-import { learningModules, placementQuestions } from "../src/data/learning.js";
+import { learningModules } from "../src/data/learning.js";
+import { illustratedPlacement as placementQuestions } from "../src/sky-atlas/placement.js";
 import { lessons } from "../src/data/lessons.js";
 import { chapterExperiment } from "../src/laboratory/catalog.js";
 import { heightCases } from "../src/laboratory/height-practice.js";
 import { beginnerPractice, dailyPractice, machinePractice, packPractice } from "./study-metar.mjs";
+import { skyTrials } from "./study-trials.mjs";
+import { skyPlates } from "./study-plates.mjs";
 
 const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
@@ -21,17 +24,20 @@ const { values } = parseArgs({ options: {
   tour: { type: "boolean" }, rotate: { type: "boolean" }, returns: { type: "boolean" },
   chapters: { type: "boolean" }, practice: { type: "boolean" }, axe: { type: "string" },
   daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" }, beginner: { type: "boolean" },
-  testflight: { type: "boolean" },
+  testflight: { type: "boolean" }, trials: { type: "boolean" }, plates: { type: "boolean" },
 } });
 const engine = values.engine;
-assert.ok(!values.testflight || (!values.url && (values.beginner || values.daily || values.machine || values.packs)),
-  "TestFlight checks only use the local native METAR bundle");
+assert.ok(!values.trials || (!values.url && !values.testflight), "Synthetic trial notes only belong in local Pages tests");
+assert.ok(!values.testflight || (!values.url && (values.beginner || values.daily || values.machine || values.packs || values.plates)),
+  "TestFlight checks only use the local native bundle");
 assert.ok(!values.axe || !values.url, "Only run the optional accessibility scan against local builds");
 let scanned = 0;
 const findings = [];
 assert.ok(["chromium", "webkit", "firefox"].includes(engine));
 const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
-const sizes = values.rotate ? [[320, 568], [375, 667], [390, 844], [430, 932]]
+const sizes = values.trials || values.plates ? [[320, 568], [375, 667], [390, 844], [430, 932], [600, 800], [667, 375], [720, 880],
+  [721, 860], [768, 1024], [844, 390], [901, 720], [1024, 768], [1440, 900]]
+  : values.rotate ? [[320, 568], [375, 667], [390, 844], [430, 932]]
   : values.chapters || values.practice || values.daily || values.machine || values.beginner ? [[320, 568], [390, 844], [640, 800], [641, 800], [768, 1024], [1440, 900]]
   : values.observer ? [[375, 667], [721, 960], [900, 768], [1024, 768], [1366, 768]]
   : [[320, 568], [390, 844], [768, 1024], [1440, 900]];
@@ -676,20 +682,28 @@ async function placement(p, base) {
   await home.click();
   await button(p, "Dobierz lekcje dla siebie").click();
   const modal = p.locator(".placement-modal");
-  const at = i => modal.getByRole("heading", { name: placementQuestions[i].prompt, exact: true }).waitFor();
+  const at = async i => {
+    await modal.getByRole("heading", { name: placementQuestions[i].prompt, exact: true }).waitFor();
+    if ([0, 3].includes(i)) {
+      await decodeImages(p, ".placement-pair img", 2);
+      const photos = await modal.locator(".placement-pair img").evaluateAll(items => items.map(item => [item.src, item.alt]));
+      assert.notEqual(photos[0][0], photos[1][0]);
+      assert.ok(photos.every(([, alt]) => alt.length > 10 && !/cumulus|nimbus/i.test(alt)));
+    } else assert.equal(await modal.locator(".placement-pair").count(), 0);
+  };
   const checkFit = () => fit(p, ".placement-modal, .placement-modal button, .placement-modal h2");
   await at(0);
   await shot(p, "placement");
   await button(modal, "Nie wiem jeszcze").click();
   await at(1);
   await button(modal, "Poprzednie pytanie").click();
-  // Two distractors used to score as much as another correct answer,
-  // qualifying these three correct answers for module 06 instead of 03.
-  for (const [i, choice] of [1, 0, 2, 2, 0].entries()) {
+  // Three correct answers and two distractors lead to 03, not 06.
+  for (const [i, choice] of [1, 0, 1, 2, 0].entries()) {
     await at(i);
     await checkFit();
     assert.equal(await button(modal, "Nie wiem jeszcze").count(), 1);
     if (i === 3) await shot(p, "placement-long");
+    if (placementQuestions[i].pair) await reachable(button(modal, "Nie wiem jeszcze"));
     await button(modal, placementQuestions[i].answers[choice].label).click();
     await p.waitForFunction(() => document.activeElement?.matches(".placement-modal"));
   }
@@ -806,7 +820,7 @@ async function homeTour(p, base) {
     assert.equal(await bar.locator(".active").count(), i);
     assert.equal(await bar.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 3);
     await reachable(button(tour, steps[i - 1][0]));
-    await reachable(button(tour, i === 3 ? "Zaczynam" : "Dalej"));
+    await reachable(button(tour, i === 3 ? "Lekcja 01" : "Dalej"));
     await fit(p, ".onboarding-modal, .onboarding-copy, .onboarding-copy button, .onboarding-copy h2");
     if (i < 3) await button(tour, "Dalej").click();
   }
@@ -827,6 +841,12 @@ async function homeTour(p, base) {
     assert.ok(await p.evaluate(() => window.scrollY < 10), path + " should start at the top");
     await p.goBack();
   }
+  await p.locator(".home-tour-card").click();
+  for (let i = 0; i < 2; i++) await button(tour, "Dalej").click();
+  await activate(p, button(tour, "Lekcja 01"));
+  await p.locator("#chapter-obserwacja-01.is-active:focus").waitFor();
+  assert.equal(new URL(p.url()).hash, "#/learn/obserwacja/czytaj");
+  assert.equal(await tour.count(), 0);
 }
 
 async function photosInTwoTabs(p, base) {
@@ -872,7 +892,7 @@ async function photosInTwoTabs(p, base) {
     assert.equal(await total(other).innerText(), "4");
     await p.waitForFunction(() => document.querySelector(".recognition-method strong")?.textContent === "5");
     await button(p, "Następna chmura · Dalej").click();
-    await p.getByText(/Część odpowiedzi jest dostępna tylko/).waitFor();
+    await p.getByText(/Po ponownym otwarciu Chmurnika część odpowiedzi zniknie/).waitFor();
     await answer(p);
     assert.equal(await total(p).innerText(), "6");
     await other.reload();
@@ -1207,6 +1227,20 @@ try {
     page.setDefaultTimeout(7500);
     page.on("pageerror", e => errors.push(e.message));
     page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname); });
+    if (values.plates) {
+      await skyPlates(page, base, { activate, shot, fit, decodeImages, native: values.testflight });
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, "illustrated atlas, comparison, builder, photo and independent puzzle");
+      await context.close();
+      continue;
+    }
+    if (values.trials) {
+      await skyTrials(page, base, { activate, shot, fit, reachable, contrast, decodeImages });
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine, width, "three sky trials, first evidence, standalone notes, transfer and returns");
+      await context.close();
+      continue;
+    }
     if (values.machine || values.daily || values.packs || values.beginner) {
       const check = values.beginner ? beginnerPractice : values.machine ? machinePractice : values.packs ? packPractice : dailyPractice;
       await check(page, base, { button, activate, shot, fit, reachable, contrast, local: !values.url });

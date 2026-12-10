@@ -1,5 +1,80 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-11: Illustrated atlas, Pages and internal TestFlight 1.5
+
+The visual reference is the existing pink, olive and violet field companion,
+with Romie titles, Roobert labels and softly lit wool. The daytime plates use
+one lake, horizon and viewing direction. Key contours and internal shadows
+change. They are teaching drawings, not photos or a geometric scale. Photos
+keep their real colours and have a source and licence. The noctilucent,
+auroral and nacreous subjects are separate from the ten cloud genera.
+
+- All 1,109 tests passed locally after the opt-in Capacitor sync. Nine
+  lesson contracts passed. The source check resolved 128 links including
+  the new WMO, aviation, optical and photo references. Compared the
+  three added photos byte for byte with their public Commons sources
+  (two originals and the 1280 px version of the aurora).
+- Used a clean install to build the standard root and Pages targets. The
+  former excludes the preview artwork and activities. The latter includes
+  the course and the atlas but excludes the native camera cover. No audio,
+  analytics exports, test photographs from devices or store credentials.
+  Rehearsed the Pages upgrade from 8faea77 using isolated persistent
+  Chromium and WebKit profiles. Disconnected the local test server only;
+  checked the previous observation, practice, real photo library, new
+  lessons, drawings, night and pilot routes with the server offline.
+- Both browser engines passed the illustrated atlas and trial paths at
+  13 widths. The Chromium axe runs covered 407 atlas and 156 trial states.
+  Also checked compact, enlarged text, keyboard and desktop layouts.
+  Moved from an illustration to an attributed photograph, compared
+  similar skies with a draggable divider and tap controls, then switched
+  between both photos and a close-up. The same two subjects stay selected
+  across views, including within a genus (120 distinct pairs checked in
+  data tests). Drew and named examples, tried invalid input, changed an
+  incorrect answer and kept the initial puzzle record across an atlas
+  visit. At 390 px a full round reached all 16 valid examples before a
+  repeat. Checked all three night-sky photographs and four scenarios
+  per pilot track. These are study examples with invented data, not a
+  briefing or exam certification.
+- Replayed the course tour, direct start and illustrated placement on
+  both engines. Checked bookmark recovery and a second tab, the METAR
+  guide, journal, wind, maps, laboratory and the original photo gallery.
+  The Apple viewport suite exercised 64 layout/route combinations per
+  engine, including asymmetric safe areas and desktop shortcuts.
+- In the native-layout test harness, checked the crop against the pixels
+  of the JPEG sent to the classifier, plus keyboard, undo, wider context,
+  save and reload. The editor discards a previous result after a change.
+  A 16 px minimum for the atlas search prevents automatic zoom in the
+  following iPhone dialog. The picker returns just the selected image.
+  Abandoned previews are removed on relaunch without touching the vault.
+- Both signed release archives and the iOS simulator app matched all
+  197 files of the internal bundle, including 53 teaching assets. Compared
+  the local Capacitor settings, consent strings, privacy manifests, four
+  sets of model weights and signing teams with the 1.4 archives. Verified
+  iPhone/iPad targets, arm64 iOS, arm64 and x86_64 Mac Catalyst, including
+  the signed Capacitor and Cordova frameworks. Model weights did not change.
+- Rehearsed the 1.4 to 1.5 upgrade on an isolated iPhone 17 simulator:
+  two public test photographs with different frames, the same observation
+  index and photo hashes after the upgrade, and chapter 2 of 6 reopened.
+  Verified the library picker, cancel, denied/unavailable camera, local
+  inference, pinch, undo, keyboard controls and recovery after relaunch.
+  A WebKit fixture run hit its 15-second save timeout. Three consecutive
+  fresh runs passed with the same timeout, including persistence and delete.
+- On the iPhone Duo simulator checked the builder, naming, night sky, pilot
+  example, concealed daily report and a real no-proposal input. Selected
+  the area manually, ran the model, discarded the draft and returned.
+  The photo comparison test initially flicked a control under the status
+  bar. Switched that test to short, bounded drags and verified both photos,
+  each close-up and the return to illustrations on Duo and iPhone 17.
+- On the 11-inch iPad Pro simulator checked portrait and landscape, photo
+  and TAF routes, interrupted METAR practice and the rainbow workshop.
+  After an interrupted XCTest accessibility snapshot, the same photo
+  comparison passed in isolation on iPad without changing the app or test.
+- Checked Mac import and detector geometry with 32 public images before
+  and after conversion. One provided no proposed region in either form;
+  this was the manual selection case on Duo. Models are experimental:
+  these are integration checks, not an accuracy study. No physical camera,
+  physical device, Mac GUI or Intel execution was tested for this preview.
+
 ## 2026-12-09: Internal iPhone and iPad preview, 1.4
 
 The approved mobile layout stays portrait-first on phones. Dziś keeps the

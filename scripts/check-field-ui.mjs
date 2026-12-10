@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { clouds } from "../src/data/clouds.js";
+import { photoContrast } from "../src/laboratory/photo-pairs.js";
 import { practiceCases, tafExamples } from "../src/data/field-practice.js";
 import { learningModules } from "../src/data/learning.js";
 import { parseObservationBackup } from "../src/lib/observations.js";
@@ -19,12 +20,17 @@ const { values } = parseArgs({
     preview: { type: "boolean", default: false },
     "build-dir": { type: "string" },
     capture: { type: "boolean", default: false },
+    testflight: { type: "boolean", default: false },
+    engine: { type: "string", default: "chromium" },
     "path-prefix": { type: "string", default: "/" },
   },
 });
 assert.ok(!values["build-dir"] || (values.preview && !values.base),
   "A build directory requires the local production preview.");
-const { chromium } = await import(
+assert.ok(!values.testflight || (values.capture && values.native && !values.base && !values.preview),
+  "Use the TestFlight fixture only with the isolated native capture test.");
+assert.ok(["chromium", "webkit"].includes(values.engine));
+const { [values.engine]: engine } = await import(
   values["playwright-path"]
     ? pathToFileURL(values["playwright-path"]).href
     : "playwright"
@@ -58,6 +64,7 @@ try {
       });
     } else {
       server = await createServer({
+        mode: values.testflight ? "testflight" : "development",
         server: { host: "127.0.0.1", port: 4177 },
         define: {
           "import.meta.env.VITE_QA_NATIVE_LAYOUT": JSON.stringify(
@@ -76,7 +83,7 @@ try {
     values.base ||
     `http://127.0.0.1:${server.httpServer.address().port}${server.config.base}`;
   // A fresh temporary profile only. Never connect to the user's browser session.
-  browser = await chromium.launch({
+  browser = await engine.launch({
     headless: true,
     executablePath: values["browser-path"],
   });
@@ -159,6 +166,22 @@ try {
       const proposed = await bounds();
       assert.ok(proposed.width > 0 && proposed.height > 0);
       const selection = picker.locator(".photo-region-selection");
+      const checkCrop = async (selector, shown) => {
+        const preview = await picker.locator(selector).evaluate(async img => {
+          await img.decode();
+          const lens = img.parentElement.getBoundingClientRect(), original = img.getBoundingClientRect();
+          return { x: (lens.x-original.x)/original.width*100, y: (lens.y-original.y)/original.height*100,
+            width: lens.width/original.width*100, height: lens.height/original.height*100 };
+        });
+        for (const axis of Object.keys(preview)) assert.ok(Math.abs(preview[axis]-shown[axis]) < .25,
+          selector + " must show the selected photo coordinates on axis " + axis);
+      };
+      await checkCrop('.photo-suggestions button[aria-pressed=true] img', proposed);
+      const undo = picker.getByRole("button", { name: "Cofnij zmianę kadru" });
+      await undo.click();
+      assert.equal(await selection.count(), 0);
+      await picker.getByRole("button", { name: "Fragment " + (attempt + 1), exact: true }).click();
+      assert.deepEqual(await bounds(), proposed, "The thumbnail and marker select the same sample");
       for (const reducedMotion of ["no-preference", "reduce"]) {
         await page.emulateMedia({ reducedMotion });
         const duration = await selection.evaluate(e => getComputedStyle(e).transitionDuration);
@@ -219,16 +242,21 @@ try {
         const centered = await bounds();
         assert.notEqual(centered.x, afterResize.x, "A cloud inside the existing frame can still be selected");
         assert.equal(centered.width, afterResize.width, "Touch selection inside the frame retains its size");
+        const area = await surface.boundingBox();
+        const edge = centered.x + centered.width / 2 < 50 ? area.width - 18 : 18;
+        await surface.click({ position: { x: edge, y: area.height / 2 } });
+        const outside = await bounds();
+        assert.notEqual(outside.x, centered.x);
+        assert.equal(outside.width, centered.width, "A new point outside the frame must not reset a custom size");
+        await undo.click();
+        assert.deepEqual(await bounds(), centered);
+        await picker.getByRole("button", { name: "Usuń zaznaczenie" }).click();
+        assert.equal(await selection.count(), 0);
+        await undo.click();
+        assert.deepEqual(await bounds(), centered);
       }
       await screenshot(`capture-${attempt + 1}-selection`);
-      const preview = await picker.locator(".photo-crop-loupe img").evaluate(img => {
-        const lens = img.parentElement.getBoundingClientRect(), original = img.getBoundingClientRect();
-        return { x: (lens.x-original.x)/original.width*100, y: (lens.y-original.y)/original.height*100,
-          width: lens.width/original.width*100, height: lens.height/original.height*100 };
-      });
-      const shown = await bounds();
-      for (const axis of Object.keys(preview)) assert.ok(Math.abs(preview[axis]-shown[axis]) < .25,
-        "Live preview must show the selected photo coordinates on axis "+axis);
+      await checkCrop(".photo-crop-loupe img", await bounds());
       await picker.getByRole("button", { name: "Sprawdź zaznaczony fragment", exact: true }).click();
       await page.getByText("Wynik dotyczy zaznaczonego fragmentu.", { exact: true }).waitFor();
       await page.getByRole("region", { name: "Porównanie własnego zdjęcia z atlasem" }).waitFor();
@@ -256,7 +284,42 @@ try {
       });
       assert.ok(pixelError < 4, `JPEG does not match the visible crop: mean channel error ${pixelError}/255`);
       if (attempt === 0) {
+        console.log("Mean channel error of selected JPEG: " + pixelError.toFixed(3) + "/255");
         const result = page.locator(".photo-recognition-result");
+        await page.screenshot({path: path.join(output, "capture-response.png")});
+        const names = await result.locator(".photo-evidence-options strong").allTextContents();
+        const ids = names.map(name => clouds.find(cloud => cloud.name === name).id);
+        assert.equal(ids.length, 2);
+        assert.ok((await result.locator(".photo-pair-cue").textContent()).includes(photoContrast(...ids)));
+        const buttons = result.locator(".photo-evidence-images button");
+        for (const index of [0, 1]) {
+          const image = buttons.nth(index);
+          const initial = await image.boundingBox();
+          await image.click();
+          assert.match(await image.getAttribute("aria-label"), /^Pomniejsz:/);
+          assert.ok((await image.boundingBox()).width > initial.width);
+          await image.click();
+          assert.match(await image.getAttribute("aria-label"), /^Powiększ:/);
+        }
+        const drawing = result.getByRole("button", {name: "Pokaż ilustrację"});
+        assert.equal(await drawing.count(), values.testflight ? 1 : 0);
+        if (values.testflight) {
+          await drawing.click();
+          const guide = result.getByRole("region", {name: "Wzór z atlasu"});
+          await guide.getByText(/nie wynik analizy/).waitFor();
+          await guide.locator(".felt-print").evaluate(img => img.decode());
+          const note = guide.getByRole("status");
+          const text = await note.innerText();
+          await guide.locator(".felt-pin").first().click();
+          assert.notEqual(await note.innerText(), text);
+          await guide.evaluate(el => el.scrollIntoView({block:"center"}));
+          await page.screenshot({path: path.join(output, "capture-guide.png")});
+          await result.getByRole("button", {name: "Ukryj ilustrację"}).click();
+          assert.deepEqual(await bounds(), proposed, "Illustrations are instruction only");
+        }
+        await page.getByRole("button", { name: "Wróć do kadru" }).click();
+        await picker.locator(".photo-frame-grip:focus").waitFor();
+        assert.deepEqual(await bounds(), proposed);
         await page.locator(".modal-backdrop--center").click({ position: { x: 1, y: 1 } });
         assert.ok(await result.isVisible(), "A stray tap outside must not discard an open photo");
         await picker.getByRole("button", { name: "Zaznacz proponowany fragment 2", exact: true }).click();
@@ -283,6 +346,8 @@ try {
         ]) {
           await page.setViewportSize(viewport);
           const modal = page.getByRole("dialog", { name: "Rozpoznawanie chmur ze zdjęcia" });
+          await modal.evaluate(el => el.scrollTo({top: 0, behavior: "instant"}));
+          await page.screenshot({path: path.join(output, `capture-picker-${viewport.width}.png`)});
           const technical = modal.locator(".photo-technical summary");
           await technical.click();
           await technical.click();
@@ -292,7 +357,7 @@ try {
             const modalRect = element.getBoundingClientRect();
             const headerRect = header.getBoundingClientRect();
             const probe = document.elementFromPoint(modalRect.left + modalRect.width / 2, modalRect.top + 2);
-            const close = header.querySelector("button");
+            const close = header.querySelector("button.icon-button");
             const rect = close.getBoundingClientRect();
             return {
               gap: headerRect.top - modalRect.top,
@@ -313,6 +378,7 @@ try {
       const selectedFrame = await bounds();
       await page.getByRole("button", { name: "Sprawdź szerszy kadr" }).click();
       await page.locator(".photo-context img").waitFor();
+      await page.locator(".photo-context-note").waitFor();
       assert.deepEqual(await bounds(), selectedFrame);
       await page.getByRole("button", { name: "Otwórz opisy w atlasie" }).click();
       await page.locator(".atlas-page").waitFor();
@@ -812,6 +878,12 @@ try {
       assert.match(await page.locator(".atlas-results .cloud-card").first().innerText(), /Cumulonimbus/i);
       await screenshot(`storm-${width}`);
       await page.getByRole("tab", { name: "Porównaj" }).click();
+      if (new URL(base).pathname === "/chmurnik/") {
+        await page.getByRole("region", { name: "Porównanie ilustracji" }).waitFor();
+        await page.getByRole("button", { name: "Porównaj zdjęcia", exact: true }).click();
+        await page.locator(".felt-photo-pair img").first().waitFor();
+        await page.getByRole("button", { name: "Więcej zdjęć i cech", exact: true }).click();
+      }
       const names = page.locator(".comparison-replace");
       await names.first().waitFor();
       const fixed = await names.nth(1).inputValue();

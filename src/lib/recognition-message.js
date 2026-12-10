@@ -1,3 +1,17 @@
+export function widerRecognitionMessage(original, wider) {
+  if (!wider.length) return "Brak porównywalnej podpowiedzi dla szerszego kadru.";
+  if (!original.length) return "W pierwszym kadrze brakowało podpowiedzi do porównania.";
+  const shared = original.filter(name => wider.includes(name));
+  if (shared.length === original.length && shared.length === wider.length) {
+    return original[0] !== wider[0]
+      ? "Te same dwa rodzaje, ale w innej kolejności. Porównaj ich cechy na zdjęciu."
+      : "Podpowiedzi się powtarzają. Oba kadry pochodzą z jednego zdjęcia, więc wynik nadal wymaga sprawdzenia.";
+  }
+  return shared.length
+    ? "W obu kadrach pojawia się " + shared[0] + ". To wskazówka, nie potwierdzenie."
+    : "Po poszerzeniu kadru propozycje są inne. Sprawdź, czy widać więcej niż jedną chmurę.";
+}
+
 export function recognitionMessage(result, candidate) {
   if (result?.quality?.status === "low_light") {
     return {

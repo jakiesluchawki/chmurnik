@@ -314,6 +314,55 @@ try {
     for (const img of await photos.all()) await img.evaluate(el => el.decode());
     report.checks.offlineComparison = true;
 
+    const tap = name => page.getByRole("button", { name, exact: true }).click();
+    const images = async (selector, count = 1) => {
+      const list = page.locator(selector);
+      await list.first().waitFor();
+      assert.equal(await list.count(), count);
+      for (const img of await list.all()) await img.evaluate(el => el.decode());
+    };
+    await page.goto(base + "#/atlas/rysuj");
+    await page.reload();
+    await tap("Kłąb");
+    await tap("Kowadło");
+    await images('.felt-print[src*="lab-plate-incus-"]');
+    await tap("Podpisz chmurę");
+    await page.getByRole("textbox", { name: "Który to rodzaj chmury?" }).fill("Cb");
+    await tap("Sprawdź podpis");
+    await page.getByText("Trafny podpis", { exact: true }).waitFor();
+    await tap("Atlas chmur");
+    await tap("Zdjęcie");
+    await images(".felt-photo img");
+    await page.goto(base + "#/atlas/zestaw/congestus,calvus");
+    await images(".felt-curtain img", 2);
+    await tap("Porównaj zdjęcia");
+    await images(".felt-photo-pair img", 2);
+    await page.reload();
+    await images('.felt-photo-pair img[src*="lab-sky-ho-jj"]');
+    await images('.felt-photo-pair img[src*="cumulonimbus-calvus"]');
+    await tap("Ilustracje");
+    await images(".felt-curtain img", 2);
+    report.checks.offlinePlates = true;
+
+    for (const key of ["nlc", "aurora", "nacre"]) {
+      await page.goto(base + "#/atlas/noc/" + key);
+      await images('.felt-print[src*="lab-plate-' + key + '-"]');
+      await tap("Zdjęcie");
+      await images(".felt-photo img");
+    }
+    await tap("Pogoda kosmiczna i lot");
+    await images(".flight-cover");
+    await tap("Rozwiąż cztery przypadki");
+    await page.locator(".flight-telegram button").first().waitFor();
+    report.checks.offlineSkyAndAviation = true;
+
+    await page.goto(base + "#/learn/spojrzenia");
+    await page.reload();
+    await images(".sky-poster img", 3);
+    await page.getByRole("link", { name: /Szkoła patrzenia/ }).click();
+    await images(".lab-photo-pick img");
+    report.checks.offlineTrials = true;
+
     await page.goto(base + "#/laboratorium/metar/pulap");
     await page.reload();
     await page.getByRole("button", { name: "Bez zmiany", exact: true }).click();

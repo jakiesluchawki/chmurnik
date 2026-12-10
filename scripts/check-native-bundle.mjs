@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const { values } = parseArgs({ options: {
-  app: { type: "string" }, output: { type: "string" }, laboratory: { type: "boolean" },
+  app: { type: "string" }, output: { type: "string" }, laboratory: { type: "boolean" }, atlas: { type: "boolean" },
 } });
 assert(values.app, "Pass --app with the actual built .app directory");
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -34,7 +34,7 @@ for (const file of expected) {
   assets[file] = hash(resolve(root, "dist", file));
   assert.equal(hash(resolve(publicDir, file)), assets[file], `Stale or changed packaged asset: ${file}`);
 }
-if (values.laboratory) {
+if (values.laboratory || values.atlas) {
   const scripts = pattern => actual.filter(file => pattern.test(file))
     .map(file => readFileSync(resolve(publicDir, file), "utf8")).join("\n");
   assert.equal(info.ITSAppUsesNonExemptEncryption, false);
@@ -44,13 +44,30 @@ if (values.laboratory) {
   assert.match(laboratory, /Zacznij od zera/);
   assert.match(laboratory, /laboratorium\/metar\/na-probe/);
   assert.doesNotMatch(readFileSync(resolve(publicDir, "index.html"), "utf8"), /["']\/chmurnik\//);
-  const art = resolve(root, "src/laboratory/art");
-  const source = files(art).filter(name => name.endsWith(".webp"));
-  const packed = actual.filter(name => /^assets\/lab-.*\.webp$/.test(name));
+  const folders = ["src/laboratory/art"];
+  if (values.atlas || actual.some(name => name.startsWith("assets/lab-plate-"))) {
+    const atlas = scripts(/^assets\/AtlasStudio-.*\.js$/);
+    for (const phrase of ["Narysuj chmurę", "Obłoki srebrzyste", "Pogoda dla pilotów", "TEMPO"]) {
+      assert.ok(atlas.includes(phrase), "Missing atlas activity: " + phrase);
+    }
+    assert.match(scripts(/^assets\/SkyTrials-.*\.js$/), /Trzy spojrzenia na niebo/);
+    const index = scripts(/^assets\/index-.*\.js$/);
+    for (const phrase of ["Pokaż ilustrację", "Cofnij zmianę kadru", "Wróć do kadru"]) {
+      assert.ok(index.includes(phrase), "Missing camera control: " + phrase);
+    }
+    assert.ok(actual.some(file => /^assets\/recognition-cover-.*\.webp$/.test(file)
+      && assets[file] === hash(resolve(root, "src/components/recognition-cover.webp"))),
+      "Missing camera artwork");
+    folders.push("src/sky-atlas/art", "src/sky-trials");
+  }
+  const source = folders.flatMap(folder => files(resolve(root, folder))
+    .filter(name => /^lab-.*\.(?:webp|jpg)$/.test(name))
+    .map(name => hash(resolve(root, folder, name))));
+  const packed = actual.filter(name => /^assets\/lab-.*\.(?:webp|jpg)$/.test(name));
   assert.ok(source.length > 0);
-  assert.deepEqual(packed.map(file => assets[file]).sort(), source.map(file => hash(resolve(art, file))).sort(),
-    "Every Laboratory illustration must be available offline in the app");
-  console.log(`PASS: beginner METAR, local root, ${source.length} matching Laboratory illustrations`);
+  assert.deepEqual(packed.map(file => assets[file]).sort(), source.sort(),
+    "All the selected teaching artwork and field examples must be available offline");
+  console.log(`PASS: beginner METAR, local root, ${source.length} matching teaching assets`);
 }
 const report = { checkedAt: new Date().toISOString(), app, platform: mac ? "macOS" : "iOS/iPadOS",
   bundleId: info.CFBundleIdentifier, version: info.CFBundleShortVersionString, build: info.CFBundleVersion,

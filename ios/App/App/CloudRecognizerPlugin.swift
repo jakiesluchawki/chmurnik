@@ -2,6 +2,7 @@ import Capacitor
 import CoreML
 import Foundation
 import ImageIO
+import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 import Vision
@@ -13,7 +14,8 @@ public final class CloudRecognizerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumen
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "classify", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "proposeRegions", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pickPhoto", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pickPhoto", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "discardPreview", returnType: CAPPluginReturnPromise)
     ]
 
     private let classCount = 11
@@ -27,6 +29,23 @@ public final class CloudRecognizerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumen
     private var regionDetector: CloudRegionDetector?
     private var cachedModels: [String: VNCoreMLModel] = [:]
     private var pendingPhotoCall: CAPPluginCall?
+    private var previews: [String: URL] = [:]
+    private static let previewPrefix = "chmurnik-photo-"
+
+    @objc override public func load() {
+        super.load()
+        // A force-quit skips the web view's cleanup. Sweep just our ephemeral
+        // picker JPEGs, never the originals or the Application Support vault.
+        let files = FileManager.default
+        let paths = try? files.contentsOfDirectory(at: files.temporaryDirectory, includingPropertiesForKeys: [.isRegularFileKey])
+        for url in paths ?? [] where url.pathExtension == "jpg" {
+            let name = url.deletingPathExtension().lastPathComponent
+            guard name.hasPrefix(Self.previewPrefix),
+                  UUID(uuidString: String(name.dropFirst(Self.previewPrefix.count))) != nil,
+                  (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            try? files.removeItem(at: url)
+        }
+    }
 
     @objc public func pickPhoto(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
@@ -34,13 +53,21 @@ public final class CloudRecognizerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumen
                 call.reject("Nie można otworzyć wyboru zdjęcia.")
                 return
             }
-            guard self.pendingPhotoCall == nil else {
+            guard self.pendingPhotoCall == nil, controller.presentedViewController == nil else {
                 call.reject("Wybór zdjęcia jest już otwarty.")
                 return
             }
             self.pendingPhotoCall = call
+            #if targetEnvironment(macCatalyst)
             let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
             picker.allowsMultipleSelection = false
+            #else
+            var config = PHPickerConfiguration()
+            config.filter = .images
+            config.selectionLimit = 1
+            let picker = PHPickerViewController(configuration: config)
+            picker.modalPresentationStyle = .fullScreen
+            #endif
             picker.delegate = self
             controller.present(picker, animated: true)
         }
@@ -58,24 +85,42 @@ public final class CloudRecognizerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumen
             call.reject("Nie wybrano zdjęcia.")
             return
         }
+        inferenceQueue.async { self.preparePreview(url, for: call) }
+    }
+
+    private func preparePreview(_ url: URL, for call: CAPPluginCall) {
         do {
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
             guard size > 0, size <= 30 * 1024 * 1024,
                   let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  let image = CGImageSourceCreateThumbnailAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), [
                     kCGImageSourceCreateThumbnailFromImageAlways: true,
                     kCGImageSourceCreateThumbnailWithTransform: true,
                     kCGImageSourceThumbnailMaxPixelSize: 1800,
                   ] as CFDictionary),
                   let data = UIImage(cgImage: image).jpegData(compressionQuality: 0.86) else {
-                call.reject("Wybierz poprawne zdjęcie o rozmiarze do 30 MB.")
+                call.reject("Wybierz poprawne zdjęcie o rozmiarze do 30 MB.", "photo-size-or-format")
                 return
             }
-            let destination = FileManager.default.temporaryDirectory.appendingPathComponent("chmurnik-photo-\(UUID().uuidString).jpg")
-            try data.write(to: destination, options: .atomic)
-            call.resolve(["uri": destination.absoluteString])
+            let id = UUID().uuidString
+            let destination = FileManager.default.temporaryDirectory.appendingPathComponent(Self.previewPrefix + id + ".jpg")
+            try data.write(to: destination, options: [.atomic, .completeFileProtection])
+            DispatchQueue.main.async {
+                self.previews[id] = destination
+                call.resolve(["uri": destination.absoluteString, "previewId": id])
+            }
         } catch {
-            call.reject("Nie udało się przygotować zdjęcia.", nil, error)
+            call.reject("Nie udało się przygotować zdjęcia.", "photo-read", error)
+        }
+    }
+
+    // Only the handles issued by this picker can release a temporary JPEG.
+    @objc public func discardPreview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let id = call.getString("previewId"), let url = self.previews.removeValue(forKey: id) {
+                try? FileManager.default.removeItem(at: url)
+            }
+            call.resolve()
         }
     }
 
@@ -233,6 +278,28 @@ public final class CloudRecognizerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumen
         return visionModel
     }
 }
+
+#if !targetEnvironment(macCatalyst)
+extension CloudRecognizerPlugin: PHPickerViewControllerDelegate {
+    public func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        guard let call = pendingPhotoCall else { return }
+        pendingPhotoCall = nil
+        guard let item = results.first?.itemProvider else {
+            call.reject("Anulowano wybór zdjęcia.", "photo-cancelled")
+            return
+        }
+        // The system owns this URL only for the duration of the callback.
+        item.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, error in
+            guard let url else {
+                call.reject("Nie udało się wczytać zdjęcia.", "photo-read", error)
+                return
+            }
+            self.preparePreview(url, for: call)
+        }
+    }
+}
+#endif
 
 private enum RecognitionError: LocalizedError {
     case modelMissing

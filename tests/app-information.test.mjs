@@ -42,6 +42,13 @@ test("privacy discloses backups, local recovery copies and no remote AI", () => 
   }
 });
 
+test("the 1.5 help describes the private picker and the visible crop controls", () => {
+  const support = renderInformationPage("support");
+  for (const action of ["Zdjęcie z biblioteki", "Sprawdź zaznaczony fragment", "30 MB"]) assert.ok(support.includes(action));
+  assert.doesNotMatch(support, /zanotuj kod komunikatu/);
+  assert.match(renderInformationPage("privacy"), /tylko wskazany obraz.*Nie wymaga dostępu do całej biblioteki/);
+});
+
 test("build emits both standalone pages without root-only links", () => {
   const assets = [];
   publicInformationPages().generateBundle.call({

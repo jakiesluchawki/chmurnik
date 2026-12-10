@@ -73,7 +73,7 @@ final class AppStoreUITests: XCTestCase {
                 viewport.size.height = min(viewport.height, home.frame.minY - viewport.minY)
             }
         }
-        if ["Bliżej", "Fragment", "Więcej kontekstu", "Sprawdź zaznaczony fragment",
+        if ["Bliżej", "Fragment", "Więcej kontekstu", "Sprawdź zaznaczony fragment", "Cofnij zmianę kadru",
             "Zmień rozmiar ramki: przeciągnij róg lub użyj strzałek"].contains(label) {
             // A WebKit control may have an AX frame beyond the clipped scrolling dialog.
             // Bring the whole control clear of the sticky heading and the bottom safe area.
@@ -387,6 +387,27 @@ final class AppStoreUITests: XCTestCase {
         capture("qa-prywatnosc")
     }
 
+    #if targetEnvironment(simulator)
+    private func selectCloudFixture(_ attempt: Int) throws {
+        // The dates on the original JPGs bracket the six stock photos. A repeat import
+        // duplicates both fixtures on some runtimes without changing those endpoints.
+        let photos = app.scrollViews.images.matching(identifier: "PXGGridLayout-Info")
+        let populated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            [8, 10].contains(photos.count)
+        }, object: nil)
+        let ready = XCTWaiter.wait(for: [populated], timeout: 20)
+        capture("qa-gallery-\(attempt)")
+        XCTAssertEqual(ready, .completed, "Use an isolated gallery with the reviewed fixtures: " + app.debugDescription)
+        // The private picker, unlike the old multi-picker, shows the newest photo first.
+        // Use the higher copy in duplicate galleries to avoid the floating sort controls.
+        let oldest = photos.count == 10 ? 8 : 7
+        let photo = photos.element(boundBy: attempt == 1 ? oldest : 0)
+        XCTAssertTrue(photo.waitForExistence(timeout: 10), app.debugDescription)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        XCTAssertTrue(app.buttons["Cancel"].firstMatch.waitForNonExistence(timeout: 12), "Picker did not accept the selected fixture")
+    }
+    #endif
+
     func test03PhotoLibraryAndPersistentObservation() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Requires an isolated simulator with a fixture-only photo library")
@@ -394,57 +415,42 @@ final class AppStoreUITests: XCTestCase {
         // Run on an isolated simulator, with camera denied and licensed atlas photos added.
         // This exercises the real picker/model/vault, not physical camera hardware.
         print("QA UIKit Reduce Motion: \(UIAccessibility.isReduceMotionEnabled)")
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let fullAccess = springboard.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
-                                                                 "kTCCServicePhotos-allow-button", "Pełny dostęp")).firstMatch
-        if fullAccess.waitForExistence(timeout: 2) { fullAccess.tap() }
         for attempt in 1...2 {
             tap("Dziś")
             tap("Zrób zdjęcie")
-            let permissionAlert = app.alerts["CHMURNIK"]
-            if permissionAlert.waitForExistence(timeout: 4) {
-                permissionAlert.buttons["OK"].tap()
-            }
+            XCTAssertFalse(app.alerts["CHMURNIK"].waitForExistence(timeout: 2), "Only one in-app explanation should appear")
             // Some simulator runtimes report the missing camera before the denied permission.
             let cameraNotice = app.descendants(matching: .any).matching(NSPredicate(
                 format: "label CONTAINS %@ OR label CONTAINS %@",
-                "Włącz Aparat w Ustawieniach urządzenia. [0003]",
-                "Urządzenie nie udostępniło aparatu tej aplikacji. [0007]"
+                "CHMURNIK nie ma dostępu do aparatu.",
+                "Aparat jest niedostępny."
             )).firstMatch
             XCTAssertTrue(cameraNotice.waitForExistence(timeout: 15))
             let gallery = button("Wybierz z biblioteki")
             XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: gallery)], timeout: 20), .completed)
             tap("Wybierz z biblioteki")
-            let done = app.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Gotowe"])).firstMatch
-            let pickerOrPermission = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                fullAccess.exists || done.exists
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [pickerOrPermission], timeout: 30), .completed)
-            if fullAccess.exists { fullAccess.tap() }
-            XCTAssertTrue(done.waitForExistence(timeout: 15), app.debugDescription + springboard.debugDescription)
-            capture("qa-gallery-\(attempt)")
-            let photos = app.scrollViews.buttons
-            // Import the unmodified atlas JPGs. In the reviewed gallery their capture dates
-            // bracket the six simulator samples on both iPhone and iPad.
-            XCTAssertEqual(photos.count, 8, "Use the reviewed isolated gallery with six stock photos and two cloud fixtures")
-            let photo = photos.element(boundBy: attempt == 1 ? 0 : photos.count - 1)
-            XCTAssertTrue(photo.waitForExistence(timeout: 10), app.debugDescription)
-            photo.tap()
-            XCTAssertTrue(done.isEnabled)
-            done.tap()
+            if attempt == 1 {
+                let cancel = app.buttons["Cancel"].firstMatch
+                XCTAssertTrue(cancel.waitForExistence(timeout: 20), app.debugDescription)
+                cancel.tap()
+                XCTAssertTrue(gallery.waitForExistence(timeout: 10))
+                XCTAssertFalse(cameraNotice.exists)
+                tap("Wybierz z biblioteki")
+            }
+            try selectCloudFixture(attempt)
             let proposal = button("Zaznacz proponowany fragment 1")
             XCTAssertTrue(proposal.waitForExistence(timeout: 90), app.debugDescription)
             let image = app.images["Całe własne zdjęcie nieba, bez przycinania"]
             XCTAssertTrue(image.exists)
+            capture("qa-local-proposals-\(attempt)")
             let imageFrame = image.frame
             XCTAssertGreaterThan(imageFrame.height, 0)
             let fixtureAspect: CGFloat = attempt == 1 ? 1225.0 / 919.0 : 1280.0 / 768.0
             XCTAssertEqual(imageFrame.width / imageFrame.height, fixtureAspect, accuracy: 0.025,
                            "Picker selected a different image or the preview was cropped")
             XCTAssertFalse(button("Sprawdź zaznaczony fragment").exists)
-            capture("qa-local-proposals-\(attempt)")
             tap("Zaznacz proponowany fragment 1")
-            XCTAssertEqual(proposal.value as? String, "1")
+            XCTAssertEqual(button("Fragment 1").value as? String, "1")
             if attempt == 2 {
                 let surface = button("Wskaż miejsce na zdjęciu; strzałki przesuwają wybór")
                 let markers = app.descendants(matching: .any).matching(NSPredicate(
@@ -489,12 +495,22 @@ final class AppStoreUITests: XCTestCase {
                 XCTAssertLessThan(grip.frame.width, beforeResize - 6)
                 tap("Więcej kontekstu")
                 XCTAssertEqual(button("Więcej kontekstu").value as? String, "1")
+                XCTAssertTrue(button("Cofnij zmianę kadru").exists)
+                let beforePinch = grip.frame
+                let relativeY = beforePinch.midY - surface.frame.minY
+                grip.pinch(withScale: 0.65, velocity: -1)
+                XCTAssertLessThan(grip.frame.width, beforePinch.width - 6)
+                capture("qa-photo-pinch")
+                tap("Cofnij zmianę kadru")
+                XCTAssertEqual(grip.frame.width, beforePinch.width, accuracy: 1.5)
+                XCTAssertEqual(grip.frame.midX, beforePinch.midX, accuracy: 1.5)
+                XCTAssertEqual(grip.frame.midY - surface.frame.minY, relativeY, accuracy: 1.5)
                 capture("qa-manual-photo-context")
             }
             tap("Sprawdź zaznaczony fragment")
             let details = button("Szczegóły analizy i jej ograniczenia")
             XCTAssertTrue(details.waitForExistence(timeout: 90), app.debugDescription)
-            XCTAssertTrue(visibleText("Wynik analizy"))
+            XCTAssertTrue(visibleText("Wynik analizy") || visibleText("Wskazówka modelu"))
             if attempt == 1 {
                 tap("Bliżej")
                 XCTAssertFalse(details.exists, "Changing the crop must clear the old model result before saving")
@@ -547,8 +563,8 @@ final class AppStoreUITests: XCTestCase {
     }
 
     func test12PhotoKeyboard() throws {
-        #if targetEnvironment(macCatalyst)
-        throw XCTSkip("Mac keyboard coverage uses the isolated file picker in test07")
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Requires an isolated simulator with a fixture-only photo library")
         #else
         tap("Atlas")
         let input = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch : app.textFields.firstMatch
@@ -564,12 +580,7 @@ final class AppStoreUITests: XCTestCase {
         tap("Wyczyść wyszukiwanie")
         tap("Dziś")
         tap("Zdjęcie z biblioteki")
-        let done = app.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Gotowe"])).firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 20), "Use the authorised isolated test gallery")
-        let photos = app.scrollViews.buttons
-        XCTAssertEqual(photos.count, 8)
-        photos.element(boundBy: 0).tap()
-        done.tap()
+        try selectCloudFixture(1)
         XCTAssertTrue(button("Zaznacz proponowany fragment 1").waitForExistence(timeout: 90))
         let surface = button("Wskaż miejsce na zdjęciu; strzałki przesuwają wybór")
         // Clear sky between the reviewed first fixture's markers; leave room on both sides.
@@ -599,12 +610,157 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertEqual(grip.frame.minX - beforeMove.minX, surface.frame.width * 0.05, accuracy: 1.5)
         XCTAssertEqual(grip.frame.width, beforeMove.width, accuracy: 1.5)
         tap("Zamknij rozpoznawanie")
+        tap("Porzuć bez zapisu")
         tap("Atlas")
         tapElement(input, label: "Restore normal typing outside the editor")
         input.typeKey("=", modifierFlags: [])
         let restored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in (input.value as? String) == "=" }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 5), .completed, "The crop must not intercept keys after closing")
         #endif
+    }
+
+    private func openCirrusPhotos() -> String {
+        tap("Atlas")
+        tap("Cirrus, pierzaste", contains: true)
+        let illustrated = app.links["Narysuj chmurę"].firstMatch.exists
+        if illustrated {
+            XCTAssertTrue(visibleText("Cirrus uncinus"))
+            capture("qa-cirrus-plate")
+            // Depending on WebKit, a button with aria-haspopup can be exposed as a pop-up button.
+            let gallery = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Zdjęcia i opis")).firstMatch
+            tapElement(gallery, label: "Zdjęcia i opis")
+        }
+        let author = illustrated ? "Famartin" : "PiccoloNamek"
+        XCTAssertTrue(visibleText(author))
+        return author
+    }
+
+    func test16DrawACloudAndCheckItsName() throws {
+        tap("Atlas")
+        let sketch = app.links["Narysuj chmurę"].firstMatch
+        try XCTSkipUnless(sketch.waitForExistence(timeout: 10), "Requires the illustrated atlas")
+        tap("Punkt 1: Kopuła")
+        XCTAssertTrue(visibleText("wypukłości"))
+        capture("preview-cumulus")
+        tapElement(sketch, label: "Narysuj chmurę")
+        tap("Kłąb")
+        tap("Kowadło")
+        XCTAssertFalse(button("Soczewka").exists)
+        capture("preview-anvil")
+        tap("Podpisz chmurę")
+        let signature = app.textFields.firstMatch
+        tapElement(signature, label: "Podpis rysunku")
+        signature.typeText("cb")
+        tap("Sprawdź podpis")
+        XCTAssertTrue(visibleText("Trafny podpis"))
+        XCTAssertTrue(visibleText("Cumulonimbus"))
+        capture("preview-signature")
+        tap("Narysuj kolejną")
+        XCTAssertTrue(visibleText("Podpisane w tej sesji"))
+        tap("Atlas chmur")
+        XCTAssertTrue(sketch.waitForExistence(timeout: 10))
+    }
+
+    func test17NightSkyAndPilotPractice() throws {
+        tap("Atlas")
+        try XCTSkipUnless(app.links["Narysuj chmurę"].firstMatch.waitForExistence(timeout: 10), "Requires the illustrated atlas")
+        let night = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Po zmroku")).firstMatch
+        tapElement(night, label: "Po zmroku")
+        tap("Punkt 1: Jasne fale")
+        capture("preview-nlc")
+        tap("Zorza polarna")
+        tap("Zdjęcie")
+        XCTAssertTrue(visibleText("Jonatan Pie"))
+        capture("preview-aurora")
+        tap("Pogoda kosmiczna i lot")
+        XCTAssertTrue(visibleText("Pogoda na trasie"))
+        tap("Rozwiąż cztery przypadki")
+        XCTAssertTrue(visibleText("dane fikcyjne"))
+        capture("preview-aviation")
+        tap("Dla pilotów")
+        tap("Atlas chmur")
+        XCTAssertTrue(app.links["Narysuj chmurę"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    func test18ManualCropWhenNoRegionIsProposed() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Requires an isolated simulator with a fixture-only photo library")
+        #else
+        // Add only cirrus-uncinus-new-jersey.jpg to the six stock photos. Both current
+        // masks abstain on this image; revalidate the fixture when replacing them.
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CHMURNIK_QA_NO_REGION"] == "1",
+                          "Requires the isolated no-proposal fixture")
+        tap("Zdjęcie z biblioteki")
+        let photos = app.scrollViews.images.matching(identifier: "PXGGridLayout-Info")
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in photos.count == 7 }, object: nil)
+        guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed else {
+            capture("qa-no-region-gallery")
+            return XCTFail("Expected six stock photos and one public Cirrus photograph")
+        }
+        photos.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        let manual = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", "Nadal możesz zaznaczyć go ręcznie.")).firstMatch
+        guard manual.waitForExistence(timeout: 90) else {
+            capture("qa-no-region-unexpected")
+            return XCTFail("Expected a completed search with no region, not a detector error")
+        }
+        let surface = button("Wskaż miejsce na zdjęciu; strzałki przesuwają wybór")
+        XCTAssertFalse(button("Zaznacz proponowany fragment 1").exists)
+        XCTAssertFalse(button("Sprawdź zaznaczony fragment").exists)
+        capture("qa-no-region")
+        tapElement(surface, label: "Select a cloud manually", normalizedOffset: CGVector(dx: 0.43, dy: 0.38))
+        XCTAssertTrue(button("Przesuń ramkę: przeciągnij lub użyj strzałek").waitForExistence(timeout: 10))
+        capture("qa-no-region-manual")
+        tap("Sprawdź zaznaczony fragment")
+        XCTAssertTrue(button("Szczegóły analizy i jej ograniczenia").waitForExistence(timeout: 90))
+        capture("qa-no-region-result")
+        tap("Zamknij rozpoznawanie")
+        tap("Porzuć bez zapisu")
+        XCTAssertTrue(button("Zdjęcie z biblioteki").waitForExistence(timeout: 10))
+        #endif
+    }
+
+    func test19CompareTwoTowerTopsOnActualPhotos() throws {
+        tap("Atlas")
+        try XCTSkipUnless(app.links["Narysuj chmurę"].firstMatch.waitForExistence(timeout: 10), "Requires the illustrated atlas")
+        // A full WebKit flick can put the adjacent zoom controls under
+        // the status bar on a compact display. Drag in the page margin.
+        func select(_ label: String) {
+            let item = button(label)
+            #if !targetEnvironment(macCatalyst)
+            XCTAssertTrue(item.waitForExistence(timeout: 10), label)
+            let bounds = app.frame
+            for _ in 0..<4 {
+                let delta = item.frame.midY - bounds.midY
+                if abs(delta) < bounds.height * 0.32 { break }
+                let distance = min(abs(delta), bounds.height * 0.45) * (delta > 0 ? 1 : -1)
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: 24, dy: bounds.height * 0.5 + distance * 0.5))
+                start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+                            withVelocity: .slow, thenHoldForDuration: 0.15)
+            }
+            #endif
+            tapElement(item, label: label)
+        }
+        tap("Ostra wieża")
+        select("Porównaj z Cumulonimbus")
+        XCTAssertTrue(button("Tylko prawa").waitForExistence(timeout: 10))
+        capture("preview-towers")
+        select("Zdjęcia")
+        let left = "Powiększ zdjęcie: Cumulus congestus"
+        let right = "Powiększ zdjęcie: Cumulonimbus calvus"
+        XCTAssertTrue(button(left).waitForExistence(timeout: 10))
+        XCTAssertTrue(button(right).exists)
+        capture("preview-towers-photos")
+        select(left)
+        XCTAssertTrue(visibleText("Prześledź prawą krawędź"))
+        select("Tylko prawe")
+        XCTAssertTrue(visibleText("zaczynają się zacierać"))
+        capture("preview-towers-zoom")
+        select("Pokaż oba zdjęcia")
+        select("Ilustracje")
+        XCTAssertTrue(button("Tylko prawa").waitForExistence(timeout: 10))
+        XCTAssertFalse(button(left).exists)
     }
 
     func test04UsefulToolScreens() {
@@ -615,9 +771,7 @@ final class AppStoreUITests: XCTestCase {
         tap("Wiatr")
         scrollToHeading("Wiatr na pokładzie")
         capture("store-wind-tool")
-        tap("Atlas")
-        tap("Cirrus, pierzaste", contains: true)
-        XCTAssertTrue(visibleText("PiccoloNamek"), app.debugDescription)
+        _ = openCirrusPhotos()
         capture("store-atlas-cirrus")
     }
 
@@ -629,12 +783,10 @@ final class AppStoreUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         capture("ipad-portrait-home", fullScreen: true)
         rotateTablet(landscape: true)
-        tap("Atlas")
-        tap("Cirrus, pierzaste", contains: true)
-        XCTAssertTrue(visibleText("PiccoloNamek"))
+        let author = openCirrusPhotos()
         capture("ipad-landscape-atlas", fullScreen: true)
         rotateTablet(landscape: false)
-        XCTAssertTrue(visibleText("PiccoloNamek"))
+        XCTAssertTrue(visibleText(author))
         capture("ipad-portrait-atlas", fullScreen: true)
         rotateTablet(landscape: true)
         tap("Zamknij kartę")

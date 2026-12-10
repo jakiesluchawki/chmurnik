@@ -13,6 +13,7 @@ import { PhotoRecognitionResult } from "./components/PhotoRecognitionResult.jsx"
 import { ApplicationInfo } from "./components/ApplicationInfo.jsx";
 import { observationFromRecognition } from "./lib/observations.js";
 import { cloudComparisonCandidates } from "./lib/photo-recognition.js";
+import { widerRecognitionMessage } from "./lib/recognition-message.js";
 import { saveObservation } from "./lib/observation-store.js";
 import {
   AirplaneTilt,
@@ -128,6 +129,7 @@ import {
   nomenclaturePresets,
 } from "./lib/nomenclature.js";
 import { calculatePlacement } from "./lib/placement.js";
+import { illustratedPlacement } from "./sky-atlas/placement.js";
 import { soundingPath, soundingPoint, soundingSummary } from "./lib/sounding.js";
 import {
   clearAviationReview,
@@ -167,6 +169,7 @@ import {
   updateAviationReview,
 } from "./lib/metar-training.js";
 import { searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-search.js";
+import { matchingTopics } from "./sky-atlas/topics.js";
 import { atlasDestination } from "./lib/atlas-navigation.js";
 import { downloadAtlas } from "./lib/offline-atlas.js";
 import {
@@ -183,6 +186,7 @@ import {
 } from "./lib/daily-cloud.js";
 import {
   captureCloudPhoto,
+  discardPhotoPreview,
   isPhotoCaptureCancellation,
   isPhotoRecognitionSupported,
   photoCaptureErrorMessage,
@@ -205,10 +209,37 @@ const nativeNavigation = [
   { id: "layers", label: "Warstwy", icon: Stack },
 ];
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
+const cameraCover = import.meta.env.MODE === "testflight" || import.meta.env.VITE_QA_PHOTO_RECOGNITION
+  ? import.meta.glob("./components/recognition-cover.webp", { eager: true, import: "default", query: "?url" })["./components/recognition-cover.webp"]
+  : null;
 // The Pages collection also ships in the opt-in internal beta. Production keeps the original workshops.
 const pagesPreview = (import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout)
   || (import.meta.env.MODE === "testflight" && import.meta.env.BASE_URL === "/" && nativeLayout);
+// The new experiences share the opt-in Pages and internal beta boundary.
+const AtlasStudio = pagesPreview
+  ? lazy(() => import("./sky-atlas/AtlasStudio.jsx").catch(() => ({
+    default: () => <section role="alert">
+      <p>Nie udało się otworzyć ilustracji. Sprawdź połączenie i spróbuj ponownie.</p>
+      <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
+      <a className="back-button" href="#/atlas/observer">Otwórz Obserwatora</a>
+    </section>,
+  })))
+  : null;
+const SkyTrials = pagesPreview
+  ? lazy(() => import("./sky-trials/SkyTrials.jsx").catch(() => ({
+    default: () => <main className="page">
+      <h1>Nie udało się otworzyć ćwiczeń</h1>
+      <p>Sprawdź połączenie i odśwież stronę albo wróć do kursu.</p>
+      <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
+      <a className="back-button" href="#/learn">Wróć do lekcji</a>
+    </main>,
+  })))
+  : null;
 const fieldQuestions = pagesPreview ? observerQuestions : originalQuestions;
+const entrySurvey = pagesPreview ? illustratedPlacement : placementQuestions;
+const surveyArt = pagesPreview
+  ? import.meta.glob("./sky-atlas/art/lab-plate-{cc,ac,congestus,calvus}.webp", { eager: true, import: "default", query: "?url" })
+  : null;
 const offlineScript = import.meta.env.PROD && !Capacitor.isNativePlatform() && "serviceWorker" in navigator
   ? new URL(import.meta.env.BASE_URL + "service-worker.js", window.location.href).href : null;
 const scrollBehavior = () => nativeLayout || window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -325,7 +356,9 @@ function useRoute() {
     const update = event => {
       // Hash links out of the laboratory bypass navigate(). Don't carry a
       // scrolled catalogue into a lesson and overwrite its reading position.
-      if (pagesPreview && event.oldURL?.includes("#/laboratorium")) {
+      if ((pagesPreview && event.oldURL?.includes("#/laboratorium"))
+        || (SkyTrials && event.oldURL?.includes("#/learn/spojrzenia"))
+        || (AtlasStudio && /#\/atlas\/(noc|loty|rysuj)/.test(event.oldURL))) {
         window.scrollTo({ top: 0, behavior: "instant" });
       }
       setRoute(getHash());
@@ -867,7 +900,7 @@ function HomePage({
               />
             </picture>
             <span>Atlas</span>
-            <strong>Zdjęcia i opisy chmur</strong>
+            <strong>{AtlasStudio ? "Ilustracje, zdjęcia i zjawiska nocne" : "Zdjęcia i opisy chmur"}</strong>
           </button>
         </div>
       </section>
@@ -976,7 +1009,7 @@ const pagesTour = pagesPreview && [
   },
   {
     ...onboardingSteps[2], eyebrow: "03 · Nauka", title: "Ucz się w swoim tempie",
-    body: "Dobierz lekcję albo wybierz temat z listy. Na Starcie możesz wrócić do przerwanego rozdziału.",
+    body: "W pierwszej lekcji nauczysz się patrzeć na chmurę, zanim spróbujesz ją nazwać. Możesz też wybrać inny temat.",
     destination: "learn", action: "Zobacz lekcje",
   },
 ];
@@ -988,6 +1021,7 @@ function OnboardingModal({ onClose, onFinish, navigate }) {
   const steps = nativeLayout ? nativeOnboardingSteps : pagesTour || onboardingSteps;
   const item = steps[step];
   const isLast = step === steps.length - 1;
+  const startCourse = pagesPreview && !nativeLayout && isLast;
 
   return (
     <div className="modal-backdrop modal-backdrop--center" onMouseDown={onClose}>
@@ -1027,9 +1061,13 @@ function OnboardingModal({ onClose, onFinish, navigate }) {
             {step > 0 && <button className="button button--secondary" onClick={() => setStep(step - 1)}>Wstecz</button>}
             <button
               className="button button--coral"
-              onClick={() => isLast ? onFinish() : setStep(step + 1)}
+              onClick={() => {
+                if (!isLast) return setStep(step + 1);
+                onFinish();
+                if (startCourse) navigate("learn/obserwacja/czytaj");
+              }}
             >
-              {isLast ? "Zaczynam" : "Dalej"} <ArrowRight size={17} />
+              {!isLast ? "Dalej" : startCourse ? "Lekcja 01" : pagesPreview ? "Do aplikacji" : "Zaczynam"} <ArrowRight size={17} />
             </button>
           </div>
         </div>
@@ -1041,7 +1079,7 @@ function OnboardingModal({ onClose, onFinish, navigate }) {
 function PlacementModal({ onClose, onFinish }) {
   const [scores, setScores] = useState([]);
   const step = scores.length;
-  const question = placementQuestions[step];
+  const question = entrySurvey[step];
   const dialogRef = useDialogFocus(onClose);
   useQuestionFocus(dialogRef, pagesPreview ? step : 0, false);
   const result = !question && calculatePlacement(scores);
@@ -1070,13 +1108,21 @@ function PlacementModal({ onClose, onFinish }) {
         {!result ? (
           <>
             <div className="placement-progress" aria-hidden="true">
-              {placementQuestions.map((item, index) => <span key={item.id} className={index <= step ? "active" : ""} />)}
+              {entrySurvey.map((item, index) => <span key={item.id} className={index <= step ? "active" : ""} />)}
             </div>
-            <span className="eyebrow">Pytanie {step + 1} z {placementQuestions.length}</span>
+            <span className="eyebrow">Pytanie {step + 1} z {entrySurvey.length}</span>
             <h2 id="placement-title">{question.prompt}</h2>
             {(!pagesPreview || !step) && <p className="placement-note">{pagesPreview
-              ? "To nie jest egzamin. Pięć odpowiedzi pomoże Ci wybrać pierwszą lekcję."
+              ? "Dobieramy lekcję, bez ocen."
               : "To nie jest egzamin. Odpowiedź służy tylko do wyboru początku."}</p>}
+            {pagesPreview && question.pair && (
+              <div role="group" aria-label="Porównaj ilustracje" className="placement-pair">
+                {question.pair.map(([key, alt]) => (
+                  <img key={key} width="300" height="200" alt={alt}
+                    src={surveyArt[`./sky-atlas/art/lab-plate-${key}.webp`]} />
+                ))}
+              </div>
+            )}
             <div className="answer-list">
               {options.map((option) => (
                 <button key={question.id + option.label} data-unsure={option.label === unsure} onClick={() => answer(option.score)}>
@@ -1422,7 +1468,11 @@ function LearnPage({
           )}{pagesPreview && [...stations, metarStation].filter(station => station.lessons.includes(selected)).map(station =>
             <a key={station.id} className="lab-lesson" href={stationHref(station, selected)}>
               <Flask size={18} aria-hidden="true" /> Laboratorium: {station.title}<ArrowRight size={18} />
-            </a>)}</div>
+            </a>)}
+            {AtlasStudio && selected === "lotnictwo" && <a className="lab-lesson" href="#/atlas/loty">Pogoda dla pilotów <ArrowRight size={18} /></a>}
+            {AtlasStudio && selected === "rodziny" && <a className="lab-lesson" href="#/atlas/rysuj">Narysuj chmurę <ArrowRight size={18} /></a>}
+            {AtlasStudio && selected === "ekspert" && <a className="lab-lesson" href="#/atlas/noc">Po zmroku <ArrowRight size={18} /></a>}
+          </div>
         </section>}
         <details
           className="lesson-orientation-disclosure"
@@ -1583,6 +1633,9 @@ function LearnPage({
                 <Check size={20} />
                 <span><strong>Warunek ukończenia:</strong> {practice.outcome}</span>
               </div>
+              {SkyTrials && selected === "obserwacja" && <a className="button button--primary" href="#/learn/spojrzenia/okno">
+                Otwórz notes na 90 sekund <ArrowRight size={17} aria-hidden="true" />
+              </a>}
             </>}
           </div>
           <button className={`button ${isDone ? "button--done" : "button--coral"}`}
@@ -1635,6 +1688,11 @@ function LearnPage({
           target?.focus({ preventScroll: true });
           target?.scrollIntoView({ behavior: scrollBehavior() });
         }}>Powtórki</button>
+        {SkyTrials && <a href="#/learn/spojrzenia">Trzy spojrzenia <ArrowRight size={17} /></a>}
+        {AtlasStudio && <>
+          <a href="#/atlas/noc">Po zmroku <ArrowRight size={17} /></a>
+          <a href="#/atlas/loty">Dla pilotów <ArrowRight size={17} /></a>
+        </>}
       </nav> : weatherWorkshopCatalog(import.meta.env.BASE_URL) && <section className="weather-tool-guide" aria-label="Pracownia do pełnych lekcji">
         <div><span className="eyebrow">Pracownia pogody</span><h2>Najpierw zobacz, co się zmienia</h2><p>14 doświadczeń i ćwiczeń do dziewięciu lekcji. Każde ma przewodnik, samodzielną próbę i powrót do pełnego tematu.</p></div>
         <div><a href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Wybierz doświadczenie<ArrowRight /></a>
@@ -1829,6 +1887,8 @@ function AtlasPage({
   initialCloudId = null,
   initialComparisonIds = null,
   comparisonFrame,
+  plateIds,
+  studio,
 }) {
   const [tab, setTab] = useState(initialTab);
   const tabStrip = useTabStrip(tab);
@@ -1866,6 +1926,7 @@ function AtlasPage({
     getProfile: getCloudProfile,
     taxonomyTerms,
   });
+  const activities = AtlasStudio ? matchingTopics(query) : [];
   const matchedTerms = searchTaxonomyTerms(taxonomyTerms, {
     query,
     cloudList: clouds,
@@ -1934,13 +1995,14 @@ function AtlasPage({
   };
 
   return (
-    <main className="page atlas-page">
+    <main className={studio ? "page atlas-page atlas-page--plates" : "page atlas-page"}>
       <header className="page-heading page-heading--inline workbench-heading">
         <div>
           <span className="eyebrow">{heading[0]}</span>
           <h1>{heading[1]}</h1>
-          <p>{heading[2]}</p>
+          {!studio && <p>{heading[2]}</p>}
         </div>
+        {AtlasStudio && studio && <a className="plate-draw-link" href="#/atlas/rysuj">Narysuj chmurę <ArrowRight size={17} aria-hidden="true" /></a>}
         <SourceButton ids={["wmoAtlas", "wmoSummary", "wmoPrinciples", "wmoUpperAtmosphere"]} onOpen={onSources} />
       </header>
 
@@ -1958,13 +2020,21 @@ function AtlasPage({
             tabIndex={tab === id ? 0 : -1}
             aria-selected={tab === id}
             className={tab === id ? "active" : ""}
-            onClick={() => navigate(id === "atlas" ? "atlas" : id === "compare" ? `atlas/compare/${comparisonIds.join(",")}` : `atlas/${id}`)}
+            onClick={() => {
+              if (id === "compare" && AtlasStudio) navigate("atlas/zestaw/" + comparisonIds.slice(0, 2).join(","));
+              else if (id === "compare") openComparison(comparisonIds);
+              else navigate(id === "atlas" ? "atlas" : "atlas/" + id);
+            }}
           >
             {label}
           </button>
         ))}
       </div>
 
+      {studio && <Suspense fallback={<p role="status">Rozkładam plansze…</p>}>
+        <AtlasStudio mode={studio} ids={plateIds} photos={studio === "pair" && comparisonFrame === "zdjecia"}
+          navigate={navigate} onPhoto={selectCloud} />
+      </Suspense>}
       {tab === "atlas" && (
         <>
           <section className="atlas-search" role="search" aria-labelledby="atlas-search-title">
@@ -1973,10 +2043,11 @@ function AtlasPage({
               <h2 id="atlas-search-title">Co widzisz na niebie?</h2>
               <p>Spróbuj: „burzowa”, „baranki”, „Cu” lub „kowadło”.</p>
             </div>
-            <label className="atlas-search__field">
+            <div className="atlas-search__field">
               <MagnifyingGlass size={23} />
-              <span className="sr-only">Szukaj w atlasie chmur</span>
+              <label className="sr-only" htmlFor="cloud-search">Szukaj w atlasie chmur</label>
               <input
+                id="cloud-search"
                 type="search"
                 value={query}
                 onChange={(event) => {
@@ -1984,19 +2055,20 @@ function AtlasPage({
                   setQuery(nextQuery);
                   if (nextQuery.trim()) setLevel("wszystkie");
                 }}
-                placeholder="Nazwa, kod lub cecha chmury"
+                placeholder={AtlasStudio ? "Nazwa, kod lub cecha" : "Nazwa, kod lub cecha chmury"}
               />
               {hasAtlasQuery && (
                 <button type="button" onClick={() => setQuery("")} aria-label="Wyczyść wyszukiwanie">
                   <X size={18} />
                 </button>
               )}
-            </label>
+            </div>
             <div className="atlas-search__status">
               <span aria-live="polite">
                 {hasAtlasQuery
                   ? `${formatPolishCount(filtered.length, "rodzaj", "rodzaje", "rodzajów")} · ${formatPolishCount(matchedTerms.length, "hasło WMO", "hasła WMO", "haseł WMO")}`
                   : "10 rodzajów · 49 haseł WMO"}
+                {hasAtlasQuery && activities.length > 0 && " · " + formatPolishCount(activities.length, "ćwiczenie", "ćwiczenia", "ćwiczeń")}
               </span>
               {hasAtlasQuery
                 ? <small>Wyszukiwanie obejmuje wszystkie wysokości.</small>
@@ -2008,7 +2080,8 @@ function AtlasPage({
               query={query.trim()}
               cloudResults={filtered}
               termResults={matchedTerms}
-              onSelectCloud={selectCloud}
+              activities={activities}
+              onSelectCloud={studio ? id => navigate("atlas/plansza/" + id) : selectCloud}
               onSelectTerm={setSelectedTerm}
               onClear={() => setQuery("")}
             />
@@ -2029,7 +2102,7 @@ function AtlasPage({
                   ))}
                 </div>
               </div>
-              <CloudCardGrid items={filtered} onSelect={selectCloud} />
+              <CloudCardGrid items={filtered} onSelect={studio ? id => navigate("atlas/plansza/" + id) : selectCloud} />
               {offlineScript && (
                 <aside className="atlas-offline">
                   <div>
@@ -2073,7 +2146,7 @@ function AtlasPage({
           onSources={onSources}
         />
       )}
-      {tab === "compare" && (
+      {tab === "compare" && !studio && (
         <CloudComparison
           initialIds={comparisonIds}
           frameNumber={comparisonFrame}
@@ -2115,6 +2188,9 @@ function AtlasPage({
 }
 
 function CloudCardGrid({ items, onSelect }) {
+  if (AtlasStudio) return <Suspense fallback={<p role="status">Wczytuję ilustracje…</p>}>
+    <AtlasStudio mode="grid" items={items} onSelect={onSelect} />
+  </Suspense>;
   return (
     <div className="cloud-grid">
       {items.map((cloud) => (
@@ -2150,21 +2226,27 @@ function AtlasSearchResults({
   query,
   cloudResults,
   termResults,
+  activities,
   onSelectCloud,
   onSelectTerm,
   onClear,
 }) {
-  const hasResults = cloudResults.length > 0 || termResults.length > 0;
+  const hasResults = cloudResults.length > 0 || termResults.length > 0 || activities.length > 0;
 
   return (
     <section className="atlas-results" aria-labelledby="atlas-results-title">
       <header className="atlas-results__heading">
         <div>
-          <span className="eyebrow">Wyniki w całej klasyfikacji</span>
+          <span className="eyebrow">{activities.length ? "Wyniki w atlasie" : "Wyniki w całej klasyfikacji"}</span>
           <h2 id="atlas-results-title">„{query}”</h2>
         </div>
       </header>
 
+      {activities.length > 0 && <nav className="felt felt-discover" aria-label="Inne tematy w atlasie">
+        <span>Poza klasyfikacją WMO:</span>
+        {activities.map(([id, name]) =>
+          <a className="felt-link" key={id} href={"#/atlas/" + id}>{name} <ArrowRight size={17} /></a>)}
+      </nav>}
       {cloudResults.length > 0 && (
         <section aria-label="Rodzaje chmur"><CloudCardGrid items={cloudResults} onSelect={onSelectCloud} /></section>
       )}
@@ -2690,6 +2772,9 @@ function CloudComparison({ initialIds, frameNumber, navigate, onOpenCloud, onRet
         ))}
       </div>
 
+      {AtlasStudio && <button className="text-button" onClick={() => navigate("atlas/zestaw/" + selectedIds.slice(0, 2).join(","))}>
+        {selectedIds.length === 2 ? "Nałóż na siebie ilustracje" : "Porównaj ilustracje pierwszych dwóch rodzajów"} <ArrowRight size={18} />
+      </button>}
       <section className="comparison-next-evidence">
         <span className="eyebrow">{pagesPreview ? "Na co spojrzeć na zdjęciach" : "Co jeszcze zaobserwować"}</span>
         <p>{nextEvidence}</p>
@@ -5705,6 +5790,7 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
   const [error, setError] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [captured, setCaptured] = useState(null);
+  useEffect(() => () => discardPhotoPreview(captured), [captured]);
   const [saving, setSaving] = useState(false);
   const [frame, setFrame] = useState(null);
   const [wide, setWide] = useState(null);
@@ -5728,6 +5814,17 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
   };
   const dialogRef = useDialogFocus(requestClose, false, !paused);
 
+  const showFrame = () => {
+    const dialog = dialogRef.current;
+    dialog?.scrollTo({ top: 0, behavior: scrollBehavior() });
+    dialog?.querySelector(".photo-frame-grip")?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (!paused && !discard && captured && phase === "detecting") {
+      dialogRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [captured, phase, paused, discard]);
+
   const selectionChanged = (bounds) => {
     setFrame(bounds); setWide(null); setConfirmClear(false);
     setResult(null); setAnalyzedPhotoUrl(null); setFeedback(null); setError(null);
@@ -5736,20 +5833,26 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
 
   useEffect(() => {
     if (paused || phase !== "result") return;
-    resultRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-    const target = resultRef.current?.querySelector(".photo-evidence-images img");
+    const region = resultRef.current;
+    const dialog = dialogRef.current;
+    if (!region || !dialog) return;
+    region.querySelector(".photo-answer")?.focus({ preventScroll: true });
+    const header = dialog.querySelector(".photo-recognition-header");
+    dialog.scrollBy({ top: region.getBoundingClientRect().top - header.getBoundingClientRect().bottom, behavior: "instant" });
+    const target = region.querySelector(".photo-evidence-images img");
     const start = origin.current;
     origin.current = null;
-    if (!target?.animate || !start?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!target?.animate || !start?.width || start.bottom <= 0 || start.top >= window.innerHeight ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const end = target.getBoundingClientRect();
-    if (end.width) target.animate([
+    if (end.width && end.top < window.innerHeight) target.animate([
       { transformOrigin: "0 0", transform: `translate(${start.left-end.left}px, ${start.top-end.top}px) scale(${start.width/end.width})`, borderRadius: "50%" },
       { transformOrigin: "0 0", transform: "none", borderRadius: "12px" }
     ], { duration: 360, easing: "cubic-bezier(.2,.8,.2,1)" });
   }, [phase, paused]);
 
   const selectPhoto = async (photo, operation) => {
-    if (!operation.isCurrent()) return;
+    if (!operation.isCurrent()) return discardPhotoPreview(photo);
     setCaptured({ ...photo, capturedAt: Date.now(), observationId: crypto.randomUUID() });
     setFrame(null); setWide(null); setConfirmClear(false); setResult(null); setFeedback(null); setRegions([]);
     setPreviewUrl(photo.previewUrl); setAnalyzedPhotoUrl(null);
@@ -5780,7 +5883,7 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
         setPhase(result ? "result" : captured ? "selecting" : "idle");
         return;
       }
-      console.error("[CHMURNIK camera]", failure?.code || "unknown", failure?.message || failure);
+      if (failure?.code !== "OS-PLUG-CAMR-0003") console.error("[CHMURNIK camera]", failure?.code || "unknown");
       setError(photoCaptureErrorMessage(failure));
       setPhase(result ? "result" : captured ? "selecting" : "idle");
     } finally {
@@ -5858,9 +5961,12 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
       if (!operation.isCurrent()) return;
       const context = photo.quality === "near-black" ? null : await recognizeCloudPhoto(photo);
       if (!operation.isCurrent()) return;
-      const names = context && context.quality?.status !== "low_light" && context.ranked[0]?.id !== "clear_sky"
-        ? cloudComparisonCandidates(context).slice(0, 2).map(item => getCloud(item.id)?.name).filter(Boolean) : [];
-      setWide({ src: photo.previewUrl, label: names.length ? names.join(" lub ") : "Brak wskazówek do porównania." });
+      const names = cloudComparisonCandidates(context).map(item => getCloud(item.id)?.name).filter(Boolean);
+      setWide({
+        src: photo.previewUrl,
+        label: names.join(" lub ") || "Brak wskazówek do porównania.",
+        note: names.length ? widerRecognitionMessage(rankedClouds.map(item => item.cloud.name), names) : null,
+      });
     } catch {
       if (operation.isCurrent()) setWide({ label: "Nie udało się sprawdzić szerszego kadru." });
     } finally {
@@ -5934,6 +6040,8 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
       <section
         ref={dialogRef}
         className="photo-recognition-modal"
+        data-phase={phase}
+        data-photo={Boolean(captured)}
         role="dialog"
         aria-modal="true"
         aria-label="Rozpoznawanie chmur ze zdjęcia"
@@ -5943,8 +6051,11 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
         <header className="photo-recognition-header">
           <div>
             <span className="eyebrow">Wersja eksperymentalna</span>
-            <h2>Rozpoznawanie ze zdjęcia</h2>
+            <h2>{discard ? "Twoje zdjęcie" : captured ? (result ? "Analiza kadru" : "Wskaż chmurę") : "Rozpoznaj ze zdjęcia"}</h2>
           </div>
+          {result && !discard && <button className="photo-back" type="button" onClick={showFrame}>
+            <ArrowLeft size={17} /> Wróć do kadru
+          </button>}
           <button className="icon-button" onClick={requestClose} disabled={saving} aria-label="Zamknij rozpoznawanie"><X size={22} /></button>
         </header>
 
@@ -5962,7 +6073,7 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
         <div hidden={Boolean(discard)}>
         <div className="photo-privacy-note">
           <ShieldCheck size={21} weight="bold" />
-          <span><strong>Zdjęcie zostaje na urządzeniu.</strong> Analiza działa lokalnie i nie wysyła fotografii na serwer.</span>
+          <span><strong>Zdjęcie zostaje na urządzeniu.</strong>{!captured && " Analiza działa lokalnie i nie wysyła fotografii na serwer."}</span>
         </div>
 
         {captured ? <PhotoFrame key={captured.observationId} source={captured.previewUrl} onAnalyze={analyzeFrame}
@@ -5975,33 +6086,30 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
         ) : (
           <div className="photo-recognition-intro">
             <div>
-              <CameraIcon size={34} weight="light" />
-              <h3>Wybierz zdjęcie chmur</h3>
-              <p>CHMURNIK zaproponuje fragmenty do sprawdzenia. Wybierzesz jeden z nich lub wskażesz chmurę samodzielnie. Najlepsze będzie wyraźne zdjęcie zrobione za dnia.</p>
+              <h3>Która chmura Cię ciekawi?</h3>
+              <p>Wybierz wyraźne zdjęcie zrobione za dnia. Wskaż jedną chmurę, a potem porównaj ją z przykładami z atlasu.</p>
             </div>
             <picture className="photo-recognition-intro__art" aria-hidden="true">
-              <source type="image/avif" srcSet={publicAsset("assets/observer-guide-still-life-720.avif")} />
-              <source type="image/webp" srcSet={publicAsset("assets/observer-guide-still-life-720.webp")} />
-              <img src={publicAsset("assets/observer-guide-still-life.png")} alt="" />
+              <img src={cameraCover || publicAsset("assets/observer-guide-still-life-720.webp")} alt="" />
             </picture>
           </div>
         )}
 
-        {result && <p className="photo-frame-note">Wynik dotyczy zaznaczonego fragmentu.</p>}
-
         {result && phase === "result" && (
           <div className="photo-recognition-result" ref={resultRef}>
-            <PhotoRecognitionResult result={result} candidates={rankedClouds}
+            <p className="photo-frame-note">Wynik dotyczy zaznaczonego fragmentu.</p>
+            <PhotoRecognitionResult result={result} candidates={rankedClouds} Atlas={AtlasStudio}
               ownPhoto={analyzedPhotoUrl || previewUrl} isRegion={Boolean(frame)}
               assetUrl={publicAsset} onExplore={onCompare} onObserve={onObserve} />
 
             {wider && <section className="photo-context" aria-live="polite">
               {wide?.src && <img src={wide.src} alt="Ten sam obszar z szerszym otoczeniem" />}
-              <div>{wide && <p><strong>Szerszy kadr:</strong> {wide.label}</p>}
+              <div aria-live="polite">{wide && <p><strong>Szerszy kadr:</strong> {wide.label}</p>}
+              {wide?.note && <p className="photo-context-note">{wide.note}</p>}
               {!wide?.src && <button className="button button--secondary" type="button" disabled={working || saving} onClick={checkWider}>
                 {checking ? "Sprawdzam otoczenie…" : "Sprawdź szerszy kadr"}
               </button>}
-              <small>To dodatkowe porównanie. W obserwacji zostanie wynik zaznaczonego fragmentu.</small></div>
+              <small>W obserwacji zostanie wynik zaznaczonego fragmentu.</small></div>
             </section>}
 
             <div className="photo-feedback" aria-label="Ocena wskazówki modelu">
@@ -6022,7 +6130,12 @@ function PhotoRecognitionModal({ paused, onClose, onCompare, onObserve, onSaved,
           </div>
         )}
 
-        {captured && phase !== "capturing" && <div className="photo-save-observation"><button className="button button--primary" onClick={saveCaptured} disabled={saving || working}>{saving ? "Zapisuję zdjęcie…" : "Zapisz w Moim niebie"}<Check size={19} /></button><small>{frame ? "Zapiszesz całe zdjęcie i zaznaczenie. Nazwę możesz dodać później." : "Możesz zapisać zdjęcie bez rozpoznania."}</small></div>}
+        {captured && phase !== "capturing" && <div className="photo-save-observation">
+          <button className={result ? "button button--primary" : "button button--secondary"} onClick={saveCaptured} disabled={saving || working}>
+            {saving ? "Zapisuję zdjęcie…" : "Zapisz w Moim niebie"} <Check size={19} />
+          </button>
+          <small>{frame ? "Zapiszesz całe zdjęcie i zaznaczenie. Nazwę możesz dodać później." : "Możesz zapisać zdjęcie bez rozpoznania."}</small>
+        </div>}
 
         {error && <p className="photo-recognition-error" role="alert"><Warning size={18} />{error}</p>}
 
@@ -6339,6 +6452,7 @@ export function App() {
   const reading = trail && { ...trail, temporary: trail.temporary || temporaryProfile,
     plan: studyPlan(trail, completed, profile?.moduleId) };
   const [placementOpen, setPlacementOpen] = useState(false);
+  const [sketchbook, setSketchbook] = useState(null);
   const [sourceIds, setSourceIds] = useState(null);
   const [entryModule, setEntryModule] = useState(null);
   const [recognitionOpen, setRecognitionOpen] = useState(false);
@@ -6399,6 +6513,14 @@ export function App() {
   );
   const atlasTarget = atlasDestination(routeDetail, routePayload, clouds.map((cloud) => cloud.id));
   const labStation = validRoute === "laboratorium" && stationFor(routeDetail);
+  const skyTrials = SkyTrials && validRoute === "learn" && routeDetail === "spojrzenia";
+  const atlasSpace = AtlasStudio && validRoute === "atlas" && (
+    routeDetail === "rysuj" ? "draw" : routeDetail === "noc" ? "night" : routeDetail === "loty" ? "flight" : null
+  );
+  const fullScreen = labStation || skyTrials || atlasSpace;
+  const studio = AtlasStudio && validRoute === "atlas" && !atlasSpace && (
+    routeDetail === "zestaw" ? "pair" : atlasTarget.tab === "atlas" ? "plate" : null
+  );
 
   const chooseProfile = (result) => {
     setProfile(result);
@@ -6465,8 +6587,8 @@ export function App() {
           <button type="button" onClick={installUpdate}>Odśwież <ArrowRight size={16} /></button>
         </aside>
       )}
-      {!labStation && <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>}
-      {nativeLayout && !labStation && <aside className="native-workspace-sidebar">
+      {!fullScreen && <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>}
+      {nativeLayout && !fullScreen && <aside className="native-workspace-sidebar">
         <span className="eyebrow">Chmury i pogoda</span>
         <nav aria-label="Pracownia">
           {workspaceItems.map((item, index) => {
@@ -6507,7 +6629,10 @@ export function App() {
             showPhotoRecognition={photoRecognitionAvailable}
           />
         )}
-        {validRoute === "learn" && (
+        {skyTrials && <Suspense fallback={<p role="status">Otwieram ćwiczenia…</p>}>
+          <SkyTrials key={routePayload} trial={routePayload} navigate={navigate} />
+        </Suspense>}
+        {validRoute === "learn" && !skyTrials && (
           <LearnPage
             key={entryModule || routeDetail || "path"}
             completed={completed}
@@ -6528,16 +6653,22 @@ export function App() {
             onOpenRecognition={openRecognition}
           />
         )}
-        {validRoute === "atlas" && (
+        {atlasSpace && <Suspense fallback={<p role="status">Otwieram plansze…</p>}>
+          <AtlasStudio mode={atlasSpace} navigate={navigate} ids={routePayload}
+            sketchbook={sketchbook} onSign={setSketchbook} />
+        </Suspense>}
+        {validRoute === "atlas" && !atlasSpace && (
           <>
           <AtlasPage navigate={navigate}
+            studio={studio}
+            plateIds={["plansza", "zestaw", "compare"].includes(routeDetail) ? routePayload : null}
             onSources={setSourceIds}
             onSaveObservation={saveFieldObservation}
             initialComparisonIds={atlasTarget.comparisonIds}
             comparisonFrame={routeFrame}
             initialTerm={pagesPreview && routeDetail === "encyclopedia" ? getTaxonomyTerm(routePayload) : null}
             initialCloudId={atlasTarget.cloudId}
-            initialTab={atlasTarget.tab}
+            initialTab={studio === "pair" ? "compare" : atlasTarget.tab}
           />
           </>
         )}
@@ -6548,8 +6679,8 @@ export function App() {
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}
       </div>
-      {!labStation && <Footer navigate={navigate} />}
-      {!labStation && <BottomNav route={validRoute} navigate={navigate} />}
+      {!fullScreen && <Footer navigate={navigate} />}
+      {!fullScreen && <BottomNav route={validRoute} navigate={navigate} />}
       {!pagesPreview && quickTest}
       {placementOpen && <PlacementModal onClose={() => setPlacementOpen(false)} onFinish={chooseProfile} />}
       {onboardingOpen && <OnboardingModal onClose={pagesPreview ? finishOnboarding : () => setOnboardingOpen(false)}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { positionPhotoRegion, pinchPhotoRegion } from "../src/lib/photo-frame.js";
 import { widerPhotoRegion, isNearBlackCrop, movePhotoRegion, resizePhotoCorner, photoFrame, squarePhotoRegion, squareRegionForProposal, prepareRecognitionRegion, validatePhotoRegion } from "../src/lib/photo-frame.js";
 
 test("unzoomed framing preserves all original evidence", () => {
@@ -59,6 +60,39 @@ test("tap regions are square in image pixels and fit at all four edges", () => {
       assert.equal(validatePhotoRegion(bounds), bounds);
       assert.ok(Math.abs(bounds.width * width - bounds.height * height) < 1e-9);
     }
+  }
+});
+
+test("retapping outside a resized frame preserves even a crop below the preset size", () => {
+  for (const [w, h] of [[1200, 900], [900, 1200]]) {
+    const center = { x: .5, y: .5 };
+    const initial = positionPhotoRegion(w, h, center, null);
+    assert.deepEqual(initial, squarePhotoRegion(w, h, center));
+    const tiny = resizePhotoCorner(initial, w, h, -1, -1);
+    assert.equal(Math.max(tiny.width, tiny.height), .15);
+    const edge = positionPhotoRegion(w, h, { x: 1, y: 0 }, tiny);
+    assert.deepEqual(edge, { ...tiny, x: 1 - tiny.width, y: 0 });
+    assert.throws(() => positionPhotoRegion(w, h, { x: 0, y: NaN }, tiny), RangeError);
+  }
+});
+
+test("pinching scales around the gesture, retains the pixel square and stays on the photo", () => {
+  for (const [w, h] of [[900, 1600], [1200, 900], [900, 900]]) {
+    const frame = squarePhotoRegion(w, h, { x: .4, y: .4 }, .4);
+    const from = { x: frame.x + frame.width / 4, y: frame.y + frame.height / 2 };
+    const to = { x: .3, y: .5 };
+    const enlarged = pinchPhotoRegion(frame, from, to, 1.5);
+    assert.ok(Math.abs((to.x - enlarged.x) / enlarged.width - .25) < 1e-8);
+    assert.ok(Math.abs((to.y - enlarged.y) / enlarged.height - .5) < 1e-8);
+    for (const scale of [0, .1, .9, 1.4, 17]) {
+      for (const x of [-1, 0, .5, 1, 2]) {
+        const sample = validatePhotoRegion(pinchPhotoRegion(frame, from, {x, y: 1-x}, scale));
+        assert.ok(Math.abs(sample.width * w - sample.height * h) < 1e-8);
+        assert.ok(Math.abs(Math.max(sample.width, sample.height) - Math.min(1, Math.max(.15, .4 * scale))) < 1e-8);
+      }
+    }
+    for (const scale of [NaN, -1, Infinity]) assert.throws(() => pinchPhotoRegion(frame, from, to, scale), RangeError);
+    assert.throws(() => pinchPhotoRegion(frame, from, {}, 1), RangeError);
   }
 });
 

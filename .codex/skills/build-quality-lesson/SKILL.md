@@ -71,6 +71,11 @@ describe the actual learner activity present in the product.
   familiar question, explain unfamiliar terms and units in place, and model
   notation on a different case. Say what to select and how to finish
   without requiring a scored hint just to understand the instructions.
+- For visual classification, isolate differences in matched illustrations
+  before asking learners to generalize to varied, attributed field examples.
+  Label the two kinds of evidence. In a construction task, offer only
+  source-backed combinations, test every reachable outcome and distinguish
+  "not in this collection" from "impossible in nature".
 - In synthetic diagrams, verify that labels and conclusions agree with the
   plotted data. A level outside the supplied profile is unknown there, not a
   value to invent or clamp to the chart edge.

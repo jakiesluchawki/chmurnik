@@ -139,6 +139,11 @@ try {
   const navBounds = await phone.locator(".bottom-nav button").evaluateAll((nodes) => nodes.map((node) => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right })));
   assert(navBounds.every((rect) => rect.left >= 36 && rect.right <= 330), "navigation remains inside safe areas");
   await phone.locator(".cloud-card").first().click();
+  if (values.testflight) {
+    await phone.waitForURL("**/#/atlas/plansza/*");
+    await phone.getByRole("region", {name: "Ilustrowany atlas"}).waitFor();
+    await phone.getByRole("button", { name: "Zdjęcia i opis", exact: true }).click();
+  }
   const closeBounds = await phone.locator(".cloud-detail .detail-close").boundingBox();
   assert(closeBounds.x + closeBounds.width <= 330, "detail close button remains inside the safe area");
   await phone.close();

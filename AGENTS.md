@@ -26,6 +26,25 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-10 the owner chose an interactive illustrated atlas and
+  "Narysuj chmurę" for GitHub Pages and the internal TestFlight 1.5
+  preview. Teach visible differences with matched plates over a common
+  landscape first. Follow with attributed real photographs as field
+  examples. Limit the builder to curated, source-backed combinations
+  and let the learner name the result before verification. Review and
+  modernize the on-device photo workflow as part of this beta. Keep
+  the 1.4 reviews, chmurnik.cloud, external tester groups and Apple
+  store releases unchanged.
+- The owner wants palpably soft felt even at phone size: rounded wool
+  forms, visible fibres and hand-sewn details. Preserve the distinctive
+  silhouette, shadows and scale cues of each cloud. Keep the language
+  adult and the camera controls light, direct and contemporary; do not
+  dress real photographs with decorative textures.
+- Include noctilucent clouds and auroras as distinct phenomena, not
+  extra cloud genera. Offer practical SPL, PPL and ATPL study alongside
+  the beginner path. Teach what a view cannot establish. Cite aviation
+  sources and label training cases; never simulate operational clearance.
+
 - On 2026-12-08 the owner requested an internal TestFlight build of the
   updated app, including the new Laboratory and beginner METAR path, and
   12 more wallpaper designs. This opens the TestFlight gate only. Keep
@@ -101,8 +120,8 @@ Writing production code without an active Lore task is forbidden.
 - Generated imagery may support atmosphere and diagrams, but it must not be
   presented as photographic evidence for cloud identification.
 - Preserve the approved pink, olive, violet, Romie/Roobert, and felt-studio
-  identity. Keep the interface calm, compact, and mature; real cloud imagery
-  must lead the atlas while felt objects explain invisible atmospheric ideas.
+  identity. Keep the interface calm, compact, and mature. Keep real cloud
+  imagery as the evidence for observation and photo-identification tasks.
 - Mobile is a primary surface, not a reduced desktop afterthought.
 - Independent practice must apply a learned rule to a new, validated case,
   not repeat tutorial slider values. Separate walkthrough, free exploration,

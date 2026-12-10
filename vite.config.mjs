@@ -13,16 +13,36 @@ const workshopPrefix = "pogoda-preview/";
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
 // Vite otherwise emits every illustration before tree-shaking the preview routes.
-function pagesIllustrations() {
+export function pagesIllustrations() {
   const entry = fileURLToPath(new URL("./src/laboratory/art.js", import.meta.url));
+  const atlas = fileURLToPath(new URL("./src/sky-atlas/art/", import.meta.url));
+  const trials = fileURLToPath(new URL("./src/sky-trials/lab-", import.meta.url));
+  const cover = fileURLToPath(new URL("./src/components/recognition-cover.webp", import.meta.url));
   let enabled = false;
+  let camera = false;
   return {
     name: "chmurnik-pages-illustrations",
+    enforce: "pre",
     configResolved(config) {
-      enabled = config.base === "/chmurnik/" || (config.base === "/" && config.mode === "testflight");
+      const internal = config.base === "/" && config.mode === "testflight";
+      enabled = config.base === "/chmurnik/" || internal;
+      camera = internal || config.command === "serve";
     },
     load(id) {
       if (!enabled && id === entry) return "export const labArt = () => undefined;";
+      const file = id.split("?", 1)[0];
+      if ((!camera && file === cover) ||
+        (!enabled && (file.startsWith(atlas) || file.startsWith(trials)) && /\.(webp|jpg)$/.test(file))) {
+        return "export default undefined;";
+      }
+    },
+    generateBundle(_, bundle) {
+      for (const name of Object.keys(bundle)) {
+        if ((!enabled && /^assets\/lab-.*\.(webp|jpg)$/.test(name))
+          || (!camera && /^assets\/recognition-cover-.*\.webp$/.test(name))) {
+          throw new Error("Unexpected preview asset in this build: " + name);
+        }
+      }
     },
   };
 }
@@ -92,8 +112,13 @@ export function completeOfflineManifest() {
     name: "chmurnik-offline-manifest",
     async writeBundle(options, bundle) {
       const runtimeAssets = Object.keys(bundle)
-        .filter((file) => /\.(?:js|css)$/.test(file) || /^assets\/lab-[\w-]+\.webp$/.test(file) || file.startsWith(workshopPrefix))
+        .filter((file) => /\.(?:js|css)$/.test(file) || /^assets\/lab-[\w-]+\.(?:webp|jpg)$/.test(file) || file.startsWith(workshopPrefix))
         .sort();
+      // Only the illustrated atlas bundle needs full, uncropped night photographs.
+      if (runtimeAssets.some(file => file.startsWith("assets/lab-sky-"))) {
+        runtimeAssets.push("assets/upper-atmosphere/noctilucent-clouds-laboe.jpg",
+          "assets/upper-atmosphere/nacreous-clouds-antarctica.jpg");
+      }
       const directory = options.dir || "dist";
       const workerPath = resolve(directory, "service-worker.js");
       const source = await readFile(workerPath, "utf8");

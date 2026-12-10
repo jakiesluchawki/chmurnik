@@ -132,6 +132,30 @@ export function movePhotoRegion(bounds, dx, dy) {
     y: Math.max(0, Math.min(1 - bounds.height, bounds.y + dy)) };
 }
 
+// A tap moves an existing sample without replacing it with a preset.
+// This also covers a mask or manually resized crop below the preset minimum.
+export function positionPhotoRegion(width, height, point, bounds) {
+  if (!bounds) return squarePhotoRegion(width, height, point);
+  return movePhotoRegion(bounds, point.x - bounds.x - bounds.width / 2, point.y - bounds.y - bounds.height / 2);
+}
+
+// All coordinates are normalized except scale, measured in screen pixels.
+// Keep the point between the fingers attached to the same part of the frame.
+export function pinchPhotoRegion(bounds, from, to, scale) {
+  validatePhotoRegion(bounds);
+  if (![from?.x, from?.y, to?.x, to?.y, scale].every(Number.isFinite) || scale < 0)
+    throw new RangeError("Invalid photo pinch");
+  const side = Math.max(bounds.width, bounds.height);
+  const factor = Math.min(1, Math.max(Math.min(side, .15), side * scale)) / side;
+  const width = Math.min(1, bounds.width * factor);
+  const height = Math.min(1, bounds.height * factor);
+  return {
+    x: Math.max(0, Math.min(1 - width, to.x + (bounds.x - from.x) * factor)),
+    y: Math.max(0, Math.min(1 - height, to.y + (bounds.y - from.y) * factor)),
+    width, height,
+  };
+}
+
 export function resizePhotoCorner(bounds, width, height, dx, dy) {
   validatePhotoRegion(bounds);
   if (![width, height, dx, dy].every(Number.isFinite) || width <= 0 || height <= 0)

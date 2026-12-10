@@ -1,5 +1,5 @@
 export const applicationInformation = {
-  updated: "3 września 2026",
+  updated: "10 grudnia 2026",
   publisher: "Mieszko Mahboob",
   supportUrl: "https://github.com/jakiesluchawki/chmurnik/issues",
   supportLabel: "Zgłoś problem na GitHubie",
@@ -7,20 +7,21 @@ export const applicationInformation = {
     support: {
       title: "Pomoc",
       intro:
-        "Spokojnie. Najważniejsze odpowiedzi masz tutaj, także bez internetu.",
+        "Jak pracować ze zdjęciem, zachować obserwacje i korzystać z atlasu bez internetu.",
       sections: [
         {
           title: "Aparat i biblioteka",
           paragraphs: [
-            "Na iPhonie i iPadzie wybierz Dziś → Obserwuj niebo. Możesz zrobić zdjęcie albo wybrać je z biblioteki. Na Macu przycisk Wybierz zdjęcie nieba otwiera systemowe okno wyboru pliku (do 30 MB). Dostęp do aparatu jest potrzebny tylko do fotografowania; atlas, nauka i pracownie działają bez niego.",
-            "Jeżeli odmówisz dostępu, możesz zmienić decyzję w Ustawieniach urządzenia → Aplikacje → CHMURNIK → Aparat. Gdy zdjęcie się nie wczyta, zanotuj kod komunikatu i spróbuj ponownie. Nie usuwaj aplikacji, zanim nie wyeksportujesz swojej kolekcji.",
+            "Na iPhonie i iPadzie w zakładce Dziś wybierz „Zrób zdjęcie” lub „Zdjęcie z biblioteki”. Na Macu „Wybierz zdjęcie nieba” otwiera okno wyboru pliku. W wersji 1.5 wybierz jedno zdjęcie do 30 MB. Dostęp do aparatu jest potrzebny tylko do fotografowania.",
+            "Po odmowie nadal możesz wybrać zdjęcie z biblioteki. Zgodę na użycie aparatu możesz zmienić w Ustawieniach urządzenia → Aplikacje → CHMURNIK → Aparat. Jeżeli obraz się nie otwiera, sprawdź, czy jest pobrany na urządzenie. Nie usuwaj aplikacji przed wyeksportowaniem kolekcji.",
           ],
         },
         {
           title: "Podpowiedź, nie pewnik",
           paragraphs: [
             "Model analizuje zdjęcie na Twoim urządzeniu, bez wysyłania go do serwera. Może się mylić, szczególnie przy mieszanych chmurach, słabym świetle i szerokim horyzoncie. Wynik jest hipotezą, a nie potwierdzonym rozpoznaniem ani pomiarem pogody.",
-            "Porównaj kadr z prawdziwymi fotografiami atlasu. Zapisz własne rozpoznanie osobno od sugestii modelu. Możesz także zachować obserwację bez ustalania rodzaju chmury.",
+            "W wersji 1.5 dotknij chmury na zdjęciu albo wybierz miniaturę. Przeciągnij ramkę, zmień jej rozmiar za róg lub dwoma palcami. Wybierz „Sprawdź zaznaczony fragment”. Jeśli nie widać całej chmury, sprawdź też szerszy kadr. Może zawierać inne chmury, więc wynik bywa inny.",
+            "Podpowiedź porównaj z fotografiami z atlasu. Możesz zapisać obserwację bez nazwy. Własne rozpoznanie dodasz w Moim niebie, osobno od sugestii modelu.",
           ],
         },
         {
@@ -73,7 +74,7 @@ export const applicationInformation = {
         {
           title: "Zdjęcia i zgody",
           paragraphs: [
-            "Aparat uruchamiasz samodzielnie. Przy korzystaniu z biblioteki iOS pyta o dostęp do Zdjęć. Możesz udzielić go tylko wybranym zdjęciom albo całej bibliotece; w jej podglądzie wybierasz pojedynczy kadr do analizy. Odmowa dostępu nie blokuje atlasu, lekcji ani pracowni. Zgody można zmienić w ustawieniach systemowych.",
+            "Zgodę na użycie aparatu możesz zmienić w ustawieniach urządzenia. Na iPhonie i iPadzie w wersji 1.5 systemowy wybór zdjęcia przekazuje aplikacji tylko wskazany obraz. Nie wymaga dostępu do całej biblioteki ani do aparatu. W starszych wersjach iOS może pytać o dostęp do wybranych zdjęć lub całej biblioteki. Odmowa nie blokuje atlasu, lekcji ani pracowni.",
             "Na Macu wybierasz pojedynczy plik w systemowym oknie. Aplikacja przygotowuje lokalną kopię do analizy. Rozpoznawanie wykorzystuje model na urządzeniu. Zdjęcie nie trafia do zewnętrznej usługi AI ani do treningu modelu. W kopiach zdjęć zapisanych w kolekcji i na pocztówkach usuwamy źródłowe metadane EXIF i GPS. Plik może zachować techniczne informacje o rozmiarze i kolorze obrazu. Nie modyfikujemy oryginału w Twojej bibliotece ani wskazanego pliku.",
           ],
         },
