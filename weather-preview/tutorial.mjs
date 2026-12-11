@@ -191,11 +191,17 @@ export function returnLesson(search, fallback) {
   return ["obserwacja", "rodziny", "procesy", "fronty", "wiatr", "lotnictwo", "warstwy", "zagrozenia", "ekspert"].includes(from) ? from : fallback;
 }
 
+// Standalone previews and unrelated subdirectories have no bundled reader.
+export function hasLessonReader(mainSite) {
+  return mainSite.endsWith("/chmurnik/") || mainSite === "capacitor://localhost/"
+    || /^https?:\/\/[^/]+\/$/.test(mainSite);
+}
+
 // Keep bookmarks local. The main reader resolves the current chapter, even
 // if it changed in another tab while the workshop was open.
 export function returnLessonHref(mainSite, lesson, search = globalThis.location?.search) {
   const href = `${mainSite}#/learn/${lesson}`;
-  if (!mainSite.endsWith("/chmurnik/") || returnLesson(search, null) !== lesson) return href;
+  if (!hasLessonReader(mainSite) || returnLesson(search, null) !== lesson) return href;
   const saved = loadLessonPositions()[lesson];
   return Number.isInteger(saved) && saved >= 0 ? href + "/czytaj" : href;
 }

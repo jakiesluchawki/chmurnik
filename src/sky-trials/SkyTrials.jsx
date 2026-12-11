@@ -6,7 +6,7 @@ import { WindowPractice } from "./WindowPractice.jsx";
 import { RainPractice } from "./RainPractice.jsx";
 import "./trials.css";
 
-const covers = import.meta.env?.BASE_URL === "/chmurnik/" || import.meta.env?.MODE === "testflight"
+const covers = import.meta.env?.MODE
   ? import.meta.glob("./lab-*.webp", { eager: true, import: "default", query: "?url" })
   : {};
 const paths = [

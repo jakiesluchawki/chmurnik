@@ -169,5 +169,5 @@ test("runtime exposes local workshop links and every production build stages the
   assert.equal(pkg.scripts.prebuild, "npm run weather:bundle");
   assert.equal(pkg.scripts["prebuild:pages"], "npm run weather:bundle");
   assert.match(pkg.scripts["weather:bundle"], /vite build --config weather-preview\/vite.config.mjs --outDir \.\.\/build\/weather-bundle/);
-  assert.equal(pkg.scripts["ios:sync"], "npm run build && cap sync ios");
+  assert.equal(pkg.scripts["ios:sync"], "CHMURNIK_BASE_PATH=/ npm run build -- --mode native && cap sync ios");
 });

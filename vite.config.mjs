@@ -12,7 +12,7 @@ const workshopDirectory = fileURLToPath(new URL("./build/weather-bundle/", impor
 const workshopPrefix = "pogoda-preview/";
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
-// Vite otherwise emits every illustration before tree-shaking the preview routes.
+// Vite emits glob imports before tree-shaking. Keep camera artwork out of both websites.
 export function pagesIllustrations() {
   const entry = fileURLToPath(new URL("./src/laboratory/art.js", import.meta.url));
   const atlas = fileURLToPath(new URL("./src/sky-atlas/art/", import.meta.url));
@@ -24,9 +24,9 @@ export function pagesIllustrations() {
     name: "chmurnik-pages-illustrations",
     enforce: "pre",
     configResolved(config) {
-      const internal = config.base === "/" && config.mode === "testflight";
-      enabled = config.base === "/chmurnik/" || internal;
-      camera = internal || config.command === "serve";
+      const native = config.base === "/" && (config.mode === "native" || config.mode === "testflight");
+      enabled = config.base === "/chmurnik/" || config.base === "/";
+      camera = native || config.command === "serve";
     },
     load(id) {
       if (!enabled && id === entry) return "export const labArt = () => undefined;";

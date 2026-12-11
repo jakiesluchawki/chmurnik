@@ -14,7 +14,7 @@ import { foundationWorkshops } from "../weather-preview/learning/foundation-work
 import { transferCases } from "../weather-preview/learning/transfer-cases.mjs";
 import { clouds } from "../src/data/clouds.js";
 import { lessons } from "../src/data/lessons.js";
-import { returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
+import { hasLessonReader, returnLesson, returnLessonHref } from "../weather-preview/tutorial.mjs";
 import { weatherLessonLinks, weatherWorkshopCatalog } from "../src/lib/weather-lesson-links.js";
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), "utf8");
@@ -70,7 +70,7 @@ const defaultLesson = id => foundationWorkshops[id]?.lesson ?? activities[id].le
 const entryAt = deployment => new URL(weatherWorkshopCatalog(deployment.base), deployment.app);
 
 const catalog = functionsFrom(studio, ["legacy", "workshopSummaries", "CatalogCover", "Header", "LearningCatalog"], {
-  React, activities, catalogArtwork, useEffect() {}, ArrowLeft: () => null, ArrowRight: () => null, BookOpen: () => null,
+  React, activities, catalogArtwork, hasLessonReader, useEffect() {}, ArrowLeft: () => null, ArrowRight: () => null, BookOpen: () => null,
 });
 function attributes(html, tags) {
   const records = [];
@@ -87,7 +87,7 @@ for (const deployment of deployments) {
     const entry = entryAt(deployment), mainSite = mainSiteAt(entry.href);
     const html = renderToStaticMarkup(React.createElement(catalog, { mainSite }));
     const labs = attributes(html, ["a"]).filter(a => a.href.endsWith("#/laboratorium"));
-    assert.deepEqual(labs.map(a => a.href), deployment.name === "Pages" ? [mainSite + "#/laboratorium"] : []);
+    assert.deepEqual(labs.map(a => a.href), deployment.base === "/app/" ? [] : [mainSite + "#/laboratorium"]);
     const tiles = attributes(html, ["a"]).filter(a => a.class === "learning-tile");
     assert.equal(tiles.length, 14);
     assert.deepEqual(tiles.map(a => new URL(a.href, entry).hash.slice(1)).sort(), ids);

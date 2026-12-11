@@ -1,5 +1,31 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-11: Illustrated edition, production release checks
+
+The reference is the 1.5 illustrated atlas and field companion below.
+Both web roots now include the tactile atlas and learning paths. Only
+native builds include the camera cover. No model, account, voice, analytics
+or data-collection changes. The two static help pages explain the current
+photo workflow and distinguish versions.
+
+- All 1,110 tests passed, with all nine lesson contracts. The link audit
+  resolved 128 external sources. Built the domain root, Pages and the native
+  payload separately. Reviewed the root build at desktop size and phone
+  screenshots. Exercised the main routes including the journal, backup
+  round trip, METAR/TAF, wind, maps, information pages and illustrated atlas.
+- Found and fixed a missing lesson return in the three new atlas activities.
+  Verified the original chapter gets focus again for all 14 workshops,
+  12 lab links and three atlas trips in WebKit at 390 px and Chromium at
+  1440 px, including a different night scene and a visit to a pilot deck.
+  Checked drawing, quiz and comparison at 320 px and manually followed a
+  bookmark into the sketchbook, chose an anvil and returned to chapter 2.
+- Rehearsed the production root update from the exact previous 1.4 site in
+  fresh Chromium and WebKit profiles. Each passed 18 checks, including the
+  previous note, favourite and photo, 30 cached atlas photographs, new
+  illustrated activities, night sky, flight practice and first-install retry.
+  Disconnected only the test server. For WebKit the HTTP loopback fixture
+  omitted CSP's HTTPS upgrade directive. The deployed policy is unchanged.
+
 ## 2026-12-11: Illustrated atlas, Pages and internal TestFlight 1.5
 
 The visual reference is the existing pink, olive and violet field companion,

@@ -18,10 +18,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadJsx } from "./helpers/load-jsx.mjs";
 import { fileURLToPath } from "node:url";
 import { pagesIllustrations } from "../vite.config.mjs";
+import { atlasLessonHref } from "../src/lib/atlas-navigation.js";
 
-test("the public build excludes preview art, and the camera cover is internal only", () => {
+test("only a lesson visit links back to its own saved chapter, including after changing scene", () => {
+  const reading = { order: ["rodziny"], positions: { ekspert: 2, lotnictwo: 4 } };
+  for (const [view, name, sub] of [["rysuj", "rodziny"], ["noc", "ekspert", "aurora"], ["loty", "lotnictwo", "ppl"]]) {
+    const link = "#/learn/" + name;
+    assert.equal(atlasLessonHref(view, "lekcja"), link);
+    assert.equal(atlasLessonHref(view, "lekcja", null, reading), link + "/czytaj");
+    assert.equal(atlasLessonHref(view, sub, undefined, reading), null);
+    if (sub) assert.equal(atlasLessonHref(view, sub, "lekcja", reading), link + "/czytaj");
+  }
+  assert.equal(atlasLessonHref("constructor", "lekcja", null, reading), null);
+});
+
+test("both sites include the atlas; only native packages include the camera cover", () => {
   for (const [base, mode, preview, internal] of [
-    ["/", "production", false, false], ["/chmurnik/", "production", true, false],
+    ["/", "production", true, false], ["/chmurnik/", "production", true, false],
+    ["/", "native", true, true], ["/another-path/", "native", false, false],
     ["/", "testflight", true, true], ["/another-path/", "testflight", false, false],
   ]) {
     const plugin = pagesIllustrations();

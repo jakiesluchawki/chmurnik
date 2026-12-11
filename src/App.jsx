@@ -170,7 +170,7 @@ import {
 } from "./lib/metar-training.js";
 import { searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-search.js";
 import { matchingTopics } from "./sky-atlas/topics.js";
-import { atlasDestination } from "./lib/atlas-navigation.js";
+import { atlasDestination, atlasExercises, atlasLessonHref } from "./lib/atlas-navigation.js";
 import { downloadAtlas } from "./lib/offline-atlas.js";
 import {
   pressureSurfaceContext,
@@ -209,13 +209,13 @@ const nativeNavigation = [
   { id: "layers", label: "Warstwy", icon: Stack },
 ];
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
-const cameraCover = import.meta.env.MODE === "testflight" || import.meta.env.VITE_QA_PHOTO_RECOGNITION
+const nativeEdition = import.meta.env.MODE === "native" || import.meta.env.MODE === "testflight";
+const cameraCover = nativeEdition || import.meta.env.VITE_QA_PHOTO_RECOGNITION
   ? import.meta.glob("./components/recognition-cover.webp", { eager: true, import: "default", query: "?url" })["./components/recognition-cover.webp"]
   : null;
-// The Pages collection also ships in the opt-in internal beta. Production keeps the original workshops.
+// Use the same illustrated experience on Pages, the domain root and both Apple builds.
 const pagesPreview = (import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout)
-  || (import.meta.env.MODE === "testflight" && import.meta.env.BASE_URL === "/" && nativeLayout);
-// The new experiences share the opt-in Pages and internal beta boundary.
+  || (import.meta.env.BASE_URL === "/" && import.meta.env.MODE && (nativeEdition ? nativeLayout : !nativeLayout));
 const AtlasStudio = pagesPreview
   ? lazy(() => import("./sky-atlas/AtlasStudio.jsx").catch(() => ({
     default: () => <section role="alert">
@@ -1420,6 +1420,7 @@ function LearnPage({
     const isDone = completed.includes(selected);
     const following = isDone && reading && nextLesson(completed, selected);
     const experimentLinks = weatherLessonLinks(selected, import.meta.env.BASE_URL);
+    const atlasExercise = AtlasStudio && atlasExercises.find(item => item.lesson === selected);
     const chooseChapter = (index) => {
       const nextIndex = Math.max(0, Math.min(index, content.chapters.length - 1));
       if (pagesPreview) lastReadingChapter.current = nextIndex;
@@ -1469,9 +1470,9 @@ function LearnPage({
             <a key={station.id} className="lab-lesson" href={stationHref(station, selected)}>
               <Flask size={18} aria-hidden="true" /> Laboratorium: {station.title}<ArrowRight size={18} />
             </a>)}
-            {AtlasStudio && selected === "lotnictwo" && <a className="lab-lesson" href="#/atlas/loty">Pogoda dla pilotów <ArrowRight size={18} /></a>}
-            {AtlasStudio && selected === "rodziny" && <a className="lab-lesson" href="#/atlas/rysuj">Narysuj chmurę <ArrowRight size={18} /></a>}
-            {AtlasStudio && selected === "ekspert" && <a className="lab-lesson" href="#/atlas/noc">Po zmroku <ArrowRight size={18} /></a>}
+            {atlasExercise && <a className="lab-lesson" href={"#/atlas/" + atlasExercise.route + "/lekcja"}>
+              {atlasExercise.title} <ArrowRight size={18} />
+            </a>}
           </div>
         </section>}
         <details
@@ -6655,6 +6656,7 @@ export function App() {
         )}
         {atlasSpace && <Suspense fallback={<p role="status">Otwieram plansze…</p>}>
           <AtlasStudio mode={atlasSpace} navigate={navigate} ids={routePayload}
+            lessonHref={atlasLessonHref(routeDetail, routePayload, routeFrame, reading)}
             sketchbook={sketchbook} onSign={setSketchbook} />
         </Suspense>}
         {validRoute === "atlas" && !atlasSpace && (

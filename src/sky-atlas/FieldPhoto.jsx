@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import { licenseLink } from "./observations.js";
 
-const photoFiles = import.meta.env?.BASE_URL === "/chmurnik/" || import.meta.env?.MODE === "testflight"
+const photoFiles = import.meta.env?.MODE
   ? import.meta.glob("./art/lab-sky-*.jpg", { eager: true, import: "default", query: "?url" })
   : {};
 

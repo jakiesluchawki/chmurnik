@@ -24,7 +24,7 @@ const { values } = parseArgs({ options: {
   tour: { type: "boolean" }, rotate: { type: "boolean" }, returns: { type: "boolean" },
   chapters: { type: "boolean" }, practice: { type: "boolean" }, axe: { type: "string" },
   daily: { type: "boolean" }, machine: { type: "boolean" }, packs: { type: "boolean" }, beginner: { type: "boolean" },
-  testflight: { type: "boolean" }, trials: { type: "boolean" }, plates: { type: "boolean" },
+  testflight: { type: "boolean" }, trials: { type: "boolean" }, plates: { type: "boolean" }, cloud: { type: "boolean" },
 } });
 const engine = values.engine;
 assert.ok(!values.trials || (!values.url && !values.testflight), "Synthetic trial notes only belong in local Pages tests");
@@ -169,6 +169,15 @@ async function lessonReturns(p, base) {
     const workshop = href.includes("pogoda-preview/");
     await activate(p, target);
     await p.waitForURL(new URL(href, base).href);
+    if (href === "#/atlas/rysuj/lekcja") await activate(p, button(p, "Kłąb"));
+    if (href === "#/atlas/noc/lekcja") {
+      await activate(p, button(p, "Zorza polarna"));
+      await p.waitForURL(base + "#/atlas/noc/aurora/lekcja");
+    }
+    if (href === "#/atlas/loty/lekcja") {
+      await activate(p, p.locator('a[href="#/atlas/loty/ppl/lekcja"]'));
+      await activate(p, button(p, "Dla pilotów"));
+    }
     const back = p.locator(`a[href*="#/learn/${id}"]:visible`).first();
     await back.waitFor();
     const expected = "#/learn/" + id + (resume ? "/czytaj" : "");
@@ -186,23 +195,21 @@ async function lessonReturns(p, base) {
     } else {
       assert.equal(await p.evaluate(() => scrollY), 0);
     }
-    return workshop;
+    return workshop ? "workshop" : href.startsWith("#/atlas/") ? "atlas" : "lab";
   };
   await p.goto(base + "#/learn/procesy");
   await trip("procesy", 0, false);
   await trip("procesy", 2, false);
-  let workshops = 0, labs = 0;
+  const trips = { workshop: 0, lab: 0, atlas: 0 };
   for (const { id } of learningModules) {
     await p.goto(base + "#/learn/" + id + "/czytaj/02");
     await p.locator("#chapter-" + id + "-02.is-active:focus").waitFor();
     const count = await links.count();
     for (let index = 0; index < count; index++) {
-      if (await trip(id, index, true)) workshops++;
-      else labs++;
+      trips[await trip(id, index, true)]++;
     }
   }
-  assert.equal(workshops, 14);
-  assert.equal(labs, 12);
+  assert.deepEqual(trips, { workshop: 14, lab: 12, atlas: 3 });
   await shot(p, "from-practice");
 }
 
@@ -1210,7 +1217,8 @@ async function gamesInTwoTabs(p, base) {
 
 let server, browser, page;
 try {
-  const prefix = values.testflight ? "/" : "/chmurnik/";
+  assert.ok(!values.cloud || (!values.url && !values.testflight), "Cloud checks only use a local web build");
+  const prefix = values.testflight || values.cloud ? "/" : "/chmurnik/";
   if (!values.url) server = await preview({ base: prefix, preview: { host: "127.0.0.1", port: 0 } });
   const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + prefix;
   assert.equal(new URL(base).pathname, prefix);
@@ -1270,7 +1278,7 @@ try {
     if (values.returns) {
       await lessonReturns(page, base);
       assert.deepEqual(errors, []);
-      console.log("PASS", engine, width, "intro, 14 workshops and 12 laboratory returns to bookmarked chapters");
+      console.log("PASS", engine, width, "intro, 14 workshops, 12 laboratory and 3 atlas returns to bookmarked chapters");
       await context.close();
       continue;
     }

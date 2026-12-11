@@ -5,7 +5,7 @@ import { ActivityScene } from "./Scenes.jsx";
 import { controlDisplay } from "./variants.mjs";
 import { VariantPair } from "./VariantPair.jsx";
 import { Slider } from "../Slider.jsx";
-import { returnLesson, returnLessonHref } from "../tutorial.mjs";
+import { hasLessonReader, returnLesson, returnLessonHref } from "../tutorial.mjs";
 import { catalogArtwork } from "./artwork.mjs";
 import { TransferTrial } from "./TransferTrial.jsx";
 import { markTransferHelp } from "./transfer-state.mjs";
@@ -46,8 +46,8 @@ export function LearningCatalog({ mainSite }) {
     })),
   ];
   const shown = groups.filter(group => !selected || group.title === selected);
-  const pages = mainSite.endsWith("/chmurnik/") && (typeof location === "undefined"
-    || location.pathname.startsWith("/chmurnik/pogoda-preview/"));
+  const bundled = hasLessonReader(mainSite) && (typeof location === "undefined"
+    || location.pathname.includes("/pogoda-preview/"));
   return <div className="learning-studio"><Header mainSite={mainSite} /><main className="learning-catalog">
     <div className="learning-intro">
       <h1>Pracownia pogody</h1>
@@ -58,7 +58,7 @@ export function LearningCatalog({ mainSite }) {
         <option value="">Wszystkie (14)</option>
         {groups.map(({ title, items }) => <option value={title} key={title}>{title} ({items.length})</option>)}
       </select>
-      {pages && <a href={`${mainSite}#/laboratorium`}>Laboratorium <ArrowRight /></a>}
+      {bundled && <a href={`${mainSite}#/laboratorium`}>Laboratorium <ArrowRight /></a>}
     </div>
     {shown.map(({ title, items }) => <section className="learning-catalog-group" key={title}>
       <h2>{title}</h2>

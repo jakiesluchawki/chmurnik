@@ -19,6 +19,7 @@ const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, "browser-path": { type: "string" },
   engine: { type: "string", default: "chromium" },
   persistent: { type: "boolean", default: false },
+  "loopback-http": { type: "boolean", default: false },
   "legacy-metar": { type: "boolean", default: false },
   "legacy-guide": { type: "boolean", default: false },
   "tls-key": { type: "string" }, "tls-cert": { type: "string" },
@@ -35,6 +36,7 @@ assert(["/", "/chmurnik/"].includes(prefix), "Use root builds or the /chmurnik/ 
 assert(["chromium", "webkit"].includes(values.engine));
 assert(["browser", "server-disconnect"].includes(values["offline-method"]));
 assert.equal(Boolean(values["tls-key"]), Boolean(values["tls-cert"]), "Both local TLS files are required");
+if (values["loopback-http"]) assert(values.engine === "webkit" && !values["tls-key"]);
 const engines = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 const before = path.resolve(values["before-dir"]), after = path.resolve(values["after-dir"]);
 const output = path.resolve(values.output);
@@ -68,6 +70,14 @@ for (const dir of [before, after]) {
   const apache = await readFile(path.join(dir, ".htaccess"), "utf8");
   headers.set(dir, Object.fromEntries([...apache.matchAll(/^\s*Header always set ([\w-]+) "([^"]+)"/gm)]
     .map(match => [match[1], match[2]])));
+  if (values["loopback-http"]) {
+    // Only the local HTTP fixture: WebKit otherwise tries TLS on its loopback port.
+    const h = headers.get(dir);
+    const policy = h["Content-Security-Policy"];
+    assert(policy.endsWith("; upgrade-insecure-requests"));
+    h["Content-Security-Policy"] = policy.slice(0, -"; upgrade-insecure-requests".length);
+    report.localTestOnly = "WebKit HTTP loopback: CSP upgrade omitted in the test server, no file changes";
+  }
 }
 let active = before, browser, context, profile, page, reachable = true, phase = "baseline";
 const errors = [];
@@ -164,7 +174,10 @@ try {
   await page.goto(`${base}#/journal`);
   await ready();
   await page.getByRole("button", { name: "Dodaj wpis", exact: true }).click();
-  await page.getByLabel("Zdjęcie nieba (opcjonalnie)").setInputFiles(path.join(before, "assets/clouds/cumulus.jpg"));
+  const sample = path.join(before, "assets/clouds/cumulus.jpg");
+  await page.getByLabel("Zdjęcie nieba (opcjonalnie)").setInputFiles({
+    name: "cumulus.jpg", mimeType: "image/jpeg", buffer: await readFile(sample),
+  });
   await page.getByLabel("Notatka", { exact: true }).fill("QA: zachowaj zdjęcie i notatkę przy aktualizacji offline.");
   await page.getByLabel("Własne rozpoznanie").selectOption("cumulus");
   await page.getByAltText("Zdjęcie do zapisania", { exact: true }).waitFor();
@@ -302,7 +315,8 @@ try {
   await page.screenshot({ path: path.join(output, "offline-observation.png"), fullPage: true });
   assert.equal(report.atlas.filter(r => r.ok).length, 30, "All downloaded atlas photos survive offline upgrade");
   report.checks.atlasOffline = true;
-  if (prefix === "/chmurnik/") {
+  // Both production paths now support illustrated offline lessons.
+  {
     await page.goto(base + "#/atlas/compare/cirrus,cirrostratus/2");
     await page.reload();
     await page.locator(".comparison-reel").getByText("Ujęcie 2 z 3").waitFor();

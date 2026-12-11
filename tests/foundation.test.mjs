@@ -563,7 +563,7 @@ test("the iOS package embeds the complete production app", async () => {
   const entry = await read("src/main.jsx");
 
   assert.equal(packageJson.version, "1.0.0");
-  assert.equal(packageJson.scripts["ios:sync"], "npm run build && cap sync ios");
+  assert.equal(packageJson.scripts["ios:sync"], "CHMURNIK_BASE_PATH=/ npm run build -- --mode native && cap sync ios");
   assert.equal(packageJson.scripts["release:ios:testflight"], "sh scripts/upload-ios-testflight.sh");
   assert.ok(packageJson.dependencies["@capacitor/core"]);
   assert.ok(packageJson.dependencies["@capacitor/ios"]);

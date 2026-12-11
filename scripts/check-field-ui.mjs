@@ -878,7 +878,7 @@ try {
       assert.match(await page.locator(".atlas-results .cloud-card").first().innerText(), /Cumulonimbus/i);
       await screenshot(`storm-${width}`);
       await page.getByRole("tab", { name: "Porównaj" }).click();
-      if (new URL(base).pathname === "/chmurnik/") {
+      if (!values.native || values.testflight) {
         await page.getByRole("region", { name: "Porównanie ilustracji" }).waitFor();
         await page.getByRole("button", { name: "Porównaj zdjęcia", exact: true }).click();
         await page.locator(".felt-photo-pair img").first().waitFor();

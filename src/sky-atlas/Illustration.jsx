@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowClockwise } from "@phosphor-icons/react";
 
-const art = import.meta.env?.BASE_URL === "/chmurnik/" || import.meta.env?.MODE === "testflight"
+const art = import.meta.env?.MODE
   ? import.meta.glob("./art/lab-plate-*.webp", { eager: true, import: "default", query: "?url" })
   : {};
 

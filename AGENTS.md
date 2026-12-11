@@ -26,6 +26,13 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-11 the owner approved promoting the 1.5 illustrated atlas,
+  study sessions and native photo workflow from Pages and TestFlight to
+  chmurnik.cloud and the public Apple platforms. This supersedes the
+  preview-only restrictions for this release. Keep the existing 1.4
+  submission in the queue, verify upgrades and privacy, and publish
+  only to the intended domain and app. Keep external beta groups unchanged.
+
 - On 2026-12-10 the owner chose an interactive illustrated atlas and
   "Narysuj chmurę" for GitHub Pages and the internal TestFlight 1.5
   preview. Teach visible differences with matched plates over a common

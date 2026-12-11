@@ -67,7 +67,7 @@ function Summary({ rows }) {
   </p>;
 }
 
-function Training({ deck, navigate }) {
+function Training({ deck, navigate, lessonHref }) {
   const [items, setItems] = useState(() => flightCases(deck.id));
   const [step, setStep] = useState(-1);
   const [selection, select] = useState("");
@@ -107,7 +107,7 @@ function Training({ deck, navigate }) {
     result ? "Sprawdź wniosek" : selection ? "Co za tym przemawia?" : "Co wynika z danych?";
   return <>
     <nav aria-label="Ścieżka lotnicza">
-      <button className="felt-link" onClick={() => navigate("atlas/loty")}><ArrowLeft size={17} />Dla pilotów</button>
+      <button className="felt-link" onClick={() => navigate(lessonHref ? "atlas/loty/lekcja" : "atlas/loty")}><ArrowLeft size={17} />Dla pilotów</button>
       <span>{deck.title}{item && " · " + (step + 1) + " z " + items.length}{practice && item && " · powtórka"}</span>
     </nav>
     <h1 tabIndex={-1} ref={title}>{heading}</h1>
@@ -182,7 +182,7 @@ function Limits() {
   </div>;
 }
 
-export function FlightDeck({ ids, navigate }) {
+export function FlightDeck({ ids, navigate, lessonHref }) {
   const deck = decks.find(d => d.id === ids);
   const title = useRef(null);
   useLayoutEffect(() => {
@@ -192,14 +192,16 @@ export function FlightDeck({ ids, navigate }) {
     }
   }, [deck]);
   return <main className="felt felt-drawing felt-flights">
-    {deck ? <Training deck={deck} navigate={navigate} key={deck.id} /> : <>
+    {deck ? <Training deck={deck} navigate={navigate} lessonHref={lessonHref} key={deck.id} /> : <>
       <nav aria-label="Lotnictwo">
         <button className="felt-link" onClick={() => navigate("atlas")}><ArrowLeft size={17} />Atlas chmur</button>
-        <button className="felt-link" onClick={() => navigate("learn/lotnictwo")}>Lekcja 06 · METAR i TAF <ArrowRight size={17} /></button>
+        {lessonHref
+          ? <a className="felt-link" href={lessonHref}>Wróć do lekcji <ArrowRight size={17} /></a>
+          : <button className="felt-link" onClick={() => navigate("learn/lotnictwo")}>Lekcja 06 · METAR i TAF <ArrowRight size={17} /></button>}
       </nav>
       <h1 ref={title} tabIndex={-1}>Pogoda dla pilotów</h1>
       <div className="flight-catalog">
-        {decks.map(item => <a href={"#/atlas/loty/" + item.id} key={item.id}>
+        {decks.map(item => <a href={"#/atlas/loty/" + item.id + (lessonHref ? "/lekcja" : "")} key={item.id}>
           <img width="1536" height="1024" src={imageFor(item.plane)} alt="" />
           <span>{item.title} · {item.subtitle} <ArrowRight size={22} /></span>
           <h2>{item.lesson}</h2>

@@ -110,7 +110,7 @@ function NightRound({ first, record, finish, seen }) {
   </>;
 }
 
-export function Night({ ids, navigate }) {
+export function Night({ ids, navigate, lessonHref }) {
   const current = nightScenes.find(item => item.key === ids) || nightScenes[0];
   const [screen, setScreen] = useState("page");
   const [seen, setSeen] = useState([]);
@@ -122,11 +122,13 @@ export function Night({ ids, navigate }) {
   }, [screen]);
   const choose = scene => {
     setScreen("page");
-    navigate("atlas/noc/" + scene.key, { replace: true });
+    navigate("atlas/noc/" + scene.key + (lessonHref ? "/lekcja" : ""), { replace: true });
   };
   return <main className="felt felt-drawing felt-night">
     <nav aria-label="Po zmroku">
-      <button className="felt-link" onClick={() => navigate("atlas")}><ArrowLeft size={17} />Atlas chmur</button>
+      {lessonHref
+        ? <a className="felt-link" href={lessonHref}><ArrowLeft size={17} />Wróć do lekcji</a>
+        : <button className="felt-link" onClick={() => navigate("atlas")}><ArrowLeft size={17} />Atlas chmur</button>}
       {screen === "page" ? <button className="felt-link" onClick={() => navigate("atlas/loty/atpl")}>Pogoda kosmiczna i lot <ArrowRight size={17} /></button>
         : <button className="felt-link" onClick={() => setScreen("page")}><Stack size={17} />Wróć do plansz</button>}
     </nav>

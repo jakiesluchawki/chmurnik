@@ -127,7 +127,7 @@ function Confirmation({ plate, result, first, navigate, edit, startOver, random 
   </div>;
 }
 
-export function Drawing({ navigate, sketchbook, onSign }) {
+export function Drawing({ navigate, sketchbook, onSign, lessonHref }) {
   const [plate, setPlate] = useState(null);
   const shape = shapes.find(group => group.keys.includes(plate?.key));
   const [stage, setStage] = useState("draw");
@@ -158,7 +158,9 @@ export function Drawing({ navigate, sketchbook, onSign }) {
   };
   return <main className="felt felt-drawing">
     <nav aria-label="Szkicownik">
-      <button className="felt-link" onClick={() => navigate("atlas")}><ArrowLeft size={17} />Atlas chmur</button>
+      {lessonHref
+        ? <a className="felt-link" href={lessonHref}><ArrowLeft size={17} />Wróć do lekcji</a>
+        : <button className="felt-link" onClick={() => navigate("atlas")}><ArrowLeft size={17} />Atlas chmur</button>}
       {stage === "draw" ? <button className="felt-link" onClick={random}><DiceFive size={21} />Wylosuj zagadkę</button>
         : <button className="felt-link" onClick={() => draw(challenge ? null : plate)}>
           <ArrowLeft size={17} />{challenge ? "Wróć do rysowania" : "Wróć do szkicu"}</button>}

@@ -26,6 +26,7 @@ import { selectDailyPractice } from "../src/lib/daily-cloud.js";
 const { values } = parseArgs({ options: {
   "playwright-path": { type: "string" }, engine: { type: "string", default: "chromium" },
   url: { type: "string" }, width: { type: "string" }, output: { type: "string" },
+  cloud: { type: "boolean" },
 } });
 const playwright = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 assert.ok(["chromium", "webkit", "firefox"].includes(values.engine));
@@ -898,11 +899,13 @@ async function calendar(p, base) {
 let browser;
 let server;
 try {
+  assert.ok(!values.cloud || !values.url, "Cloud checks only use a local build");
+  const prefix = values.cloud ? "/" : "/chmurnik/";
   if (!values.url) server = await preview({
-    base: "/chmurnik/", preview: { host: "127.0.0.1", port: 0 },
+    base: prefix, preview: { host: "127.0.0.1", port: 0 },
   });
-  const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + "/chmurnik/";
-  assert.equal(new URL(base).pathname, "/chmurnik/", "Only run against a Pages build");
+  const base = values.url || "http://127.0.0.1:" + server.httpServer.address().port + prefix;
+  assert.equal(new URL(base).pathname, prefix);
   browser = await playwright[values.engine].launch();
   for (const [width, height] of widths) {
     const errors = [];
@@ -930,3 +933,4 @@ try {
   await browser?.close();
   await server?.close();
 }
+++ b/scripts/check-laboratory.mjs

@@ -70,7 +70,7 @@ function memoryWindow(t) {
   return values;
 }
 
-test("Pages workshops offer a local return only for a valid origin with a saved chapter", t => {
+test("bundled workshops offer a local return only for a valid origin with a saved chapter", t => {
   const values = memoryWindow(t);
   const root = "https://example.test/chmurnik/";
   const href = root + "#/learn/wiatr";
@@ -85,7 +85,11 @@ test("Pages workshops offer a local return only for a valid origin with a saved 
     const before = [...values];
     assert.equal(back(), href + "/czytaj");
     for (const from of ["", "?from=rodziny", "?from=../wiatr", "?from=constructor"]) assert.equal(back(from), href);
-    for (const base of ["https://chmurnik.cloud/", "capacitor://localhost/", "./", "/app/"]) {
+    for (const base of ["https://chmurnik.cloud/", "capacitor://localhost/", "http://127.0.0.1:4177/"]) {
+      assert.equal(returnLessonHref(base, "wiatr", "?from=wiatr"), base + "#/learn/wiatr/czytaj");
+      assert.equal(returnLessonHref(base, "wiatr", "?from=inne"), base + "#/learn/wiatr");
+    }
+    for (const base of ["https://example.test/app/", "./", "/app/"]) {
       assert.equal(returnLessonHref(base, "wiatr", "?from=wiatr"), base + "#/learn/wiatr");
     }
     assert.deepEqual([...values], before);
@@ -245,7 +249,7 @@ test("npm build orchestration stages workshops once without recursion and reache
   assert.equal(pkg.scripts["prebuild:pages"], "npm run weather:bundle");
   assert.equal(pkg.scripts["weather:bundle"], "vite build --config weather-preview/vite.config.mjs --outDir ../build/weather-bundle");
   assert.doesNotMatch(pkg.scripts["weather:bundle"], /npm run build/);
-  assert.equal(pkg.scripts["ios:sync"], "npm run build && cap sync ios");
+  assert.equal(pkg.scripts["ios:sync"], "CHMURNIK_BASE_PATH=/ npm run build -- --mode native && cap sync ios");
   const release = await read("scripts/build-web-release.sh");
   assert.ok(release.indexOf("npm run build\n") < release.indexOf("zip -q -r"));
   assert.ok(release.indexOf("test -s dist/pogoda-preview/index.html") < release.indexOf("zip -q -r"));
