@@ -5657,7 +5657,7 @@ Prawie wyłącznie kryształki lodu. Opadające kryształki trafiają do warstw 
 
 Rozległe pole Cirrus; w kadrze mogą współwystępować różne postacie.
 
-Szukaj cienkich, włóknistych smug, które wskazują kierunek przepływu na dużej wysokości.
+Spójrz na prawo od środka kadru. Jasne pasmo rozdziela się tam na delikatne włókna.
 
 Fot. PiccoloNamek · CC BY-SA 3.0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:CirrusField-color.jpg).
 
@@ -5767,7 +5767,7 @@ Drobna ławica elementów oglądana z powierzchni ziemi.
 
 Bardzo małe elementy tworzą ławicę i niemal nie pokazują własnego szarego cienia.
 
-Fot. autor niepodany w metadanych pliku · CC BY-SA 3.0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:Cirrocumulus_20040830.jpg).
+Fot. LivingShadow · CC BY-SA 3.0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:Cirrocumulus_20040830.jpg).
 
 #### Kadr 2
 
@@ -6216,7 +6216,7 @@ Niska, opadowa sytuacja o słabo czytelnej podstawie.
 
 Rozległa ciemna warstwa i zasłonięta podstawa są ważniejsze niż pojedyncze postrzępione fragmenty pod opadem.
 
-Fot. autor niepodany w metadanych pliku · CC BY-SA 3.0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:Ns1.jpg).
+Fot. LivingShadow (pierwszy plik), Togabi (korekta barw) · CC BY-SA 3.0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:Ns1.jpg).
 
 #### Kadr 2
 
@@ -6230,7 +6230,7 @@ Fot. AnRo0002 · CC0 · [Źródło fotografii](https://commons.wikimedia.org/wik
 
 Ciemna, wielowarstwowa sytuacja opadowa nad Hockenheim.
 
-W niejednorodnym kadrze szukaj rozległej warstwy odpowiedzialnej za opad, a nie jednej efektownej krawędzi.
+Tylko ciemna warstwa po lewej pasuje do ilustracji. Jasna szczelina w środku nieba nie jest przykładem Nimbostratus.
 
 Fot. AnRo0002 · CC0 · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:20160208Hockenheim5.jpg).
 
@@ -6677,7 +6677,7 @@ Fot. NOAA/AOML/Hurricane Research Division · domena publiczna · [Źródło fot
 
 Cumulonimbus calvus bez klasycznego, rozwiniętego kowadła.
 
-Gładkawiejący masywny wierzchołek odróżnia calvus od Cumulus congestus, zanim pojawi się kowadło.
+Na szczycie chmury po lewej drobne wypukłości zaczynają się zlewać. U Cumulus congestus są jeszcze wyraźne.
 
 Fot. Janne Naukkarinen · domena publiczna · [Źródło fotografii](https://commons.wikimedia.org/wiki/File:Cumulonimbus_calvus_a4.JPG).
 
@@ -6772,9 +6772,9 @@ Gładkie soczewki lub migdały, często wydłużone i wyraźnie odcięte, tworz�
 
 #### volutus: walcowaty
 
-Długi, poziomy, odizolowany wał chmurowy obracający się wokół osi poziomej i przemieszczający się jako spójna struktura.
+Długi, poziomy wał chmurowy, zwykle nisko nad ziemią i oddzielony od innych chmur. Często wygląda tak, jakby powoli obracał się wokół poziomej osi.
 
-**Jak rozpoznać tę cechę:** W przeciwieństwie do arcus jest oddzielony od chmury macierzystej i nie stanowi jej przyczepionej krawędzi szkwałowej.
+**Jak rozpoznać tę cechę:** Sprawdź, czy wał jest oddzielony od chmury nad nim. Jeśli tworzy jej wysuniętą krawędź, rozważ arcus. Volutus to zwykle postać Stratocumulus, rzadziej Altocumulus.
 
 **Rodzaje:** Altocumulus, Stratocumulus
 
@@ -7120,7 +7120,7 @@ Nowy rodzaj rozwija się z części chmury macierzystej, która nadal istnieje. 
 
 Cała chmura lub jej większa część przechodzi w nowy rodzaj. Nazwa pierwotnego rodzaju otrzymuje końcówkę -mutatus.
 
-**Jak rozpoznać tę cechę:** Przykład: Stratocumulus stratomutatus oznacza, że warstwa Stratus przekształciła się w chmurę z wyraźnymi kłębami lub wałami.
+**Jak rozpoznać tę cechę:** Stratus stratocumulomutatus to gładka warstwa powstała z ławicy Stratocumulus. W odwrotną stronę: gdy Stratus zmienia się w ławicę kłębów lub wałów, powstaje Stratocumulus stratomutatus.
 
 **Rodzaje:** Cirrus, Cirrocumulus, Cirrostratus, Altocumulus, Altostratus, Nimbostratus, Stratocumulus, Stratus, Cumulus, Cumulonimbus
 

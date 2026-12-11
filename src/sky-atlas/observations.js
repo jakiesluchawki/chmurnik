@@ -1,3 +1,7 @@
+import { fieldPhotos } from "./cechy/credits.js";
+import { examples } from "./cechy/examples.js";
+import { onLocation } from "./cechy/onLocation.js";
+
 // A field example is not a measurement and need not be identical to its plate.
 const originals = {
   congestus: {
@@ -23,7 +27,7 @@ const prompts = {
   lens: "Prześledź długi, gładki brzeg. Nazwę rodzaju znamy z opisu przykładu. Sama soczewka nie rozstrzyga o piętrze.",
   sc: "Porównaj szerokość wałów z wąskimi szczelinami między nimi. Odszukaj ciemny spód.",
   cs: "Halo na zdjęciu bywa delikatniejsze niż na planszy. Szukaj zarysu pierścienia, nie samej jasności.",
-  as: "Na zdjęciu jest więcej niż jeden rodzaj chmur. Pomiń niskie kłęby. Spójrz na warstwę za nimi.",
+  as: "Znajdź jasną tarczę za warstwą. Patrz na to zdjęcie, nigdy wprost na Słońce.",
   ns: "Szukaj szerokiej strefy opadu. O tym, jak długo pada, pojedynczy kadr nie powie.",
   st: "Porównaj jednolitą warstwę z linią terenu. Gdzie kończy się widoczny krajobraz?",
   fractus: "Zauważ prześwity i postrzępione brzegi. To osobne strzępy, nie jednolita pokrywa.",
@@ -32,11 +36,16 @@ const prompts = {
 };
 
 export function fieldExample(plate) {
+  const { term, width, height } = onLocation[plate.key];
+  const prompt = prompts[plate.key];
+  if (term) return { ...fieldPhotos[term], local: term, note: examples[term].photoAlt, prompt };
   const photo = originals[plate.key] || plate.cloud.images.find(image => image.id === plate.photo);
-  return { ...photo, prompt: prompts[plate.key] };
+  return { ...photo, width, height, prompt };
 }
 
 export function licenseLink(license) {
+  if (license === "Zasady NSSL") return "https://www.nssl.noaa.gov/disclaimer.php";
+  if (license === "CC BY 3.0 US") return "https://creativecommons.org/licenses/by/3.0/us/";
   if (license.startsWith("CC0")) return "https://creativecommons.org/publicdomain/zero/1.0/";
   const match = /^CC (BY(?:-SA)?) ([\d.]+)$/.exec(license);
   return match ? "https://creativecommons.org/licenses/" + match[1].toLowerCase() + "/" + match[2] + "/" : null;

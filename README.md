@@ -3,6 +3,24 @@
 Polish, source-backed education for learning to identify clouds and understand
 the weather from first observation through advanced aviation interpretation.
 
+## Try the next edition on GitHub Pages
+
+[Pages](https://jakiesluchawki.github.io/chmurnik/) is the public preview.
+Check for **Podgląd 1.6** below the wordmark. If you have an older version
+open, use **Odśwież** in the update notice. Do not clear the site's storage.
+
+- [Is the roll attached?](https://jakiesluchawki.github.io/chmurnik/#/atlas/encyclopedia/volutus/pokaz)
+  Choose **Wolne niebo**, then **Oba**. Find the gap on the photograph,
+  then open **arcus** to see a connected edge. All 49 index entries
+  and 16 plates start with a drawing. The index also accepts cue names.
+- [How does a Cirrus strand end?](https://jakiesluchawki.github.io/chmurnik/#/atlas/zestaw/fib,unc)
+  Move the divider across the felt models and switch to the two real
+  photographs. [Image register](design/atlas-photo-sources.md).
+- [One cloud, three viewpoints](https://jakiesluchawki.github.io/chmurnik/#/layers/mapa/cloud-base)
+  Explore a local cloud base at the airstrip, pass and ridge. The eight
+  map topics offer 24 guided steps and 32 training cases. The previous
+  layer tools are still available under **Narzędzia**.
+
 ## Explore the illustrated atlas
 
 - [Compare the tops of two similar clouds](https://chmurnik.cloud/#/atlas/zestaw/congestus,calvus).
@@ -184,7 +202,10 @@ The public application is deployed at:
 
 <https://chmurnik.cloud/>
 
-GitHub Pages hosts a subpath build with the same learning activities:
+Publish new learning activities to the GitHub Pages preview first. It can
+be ahead of the domain. Publish the domain with the corresponding App Store
+version only after release approval. A Pages push is not that approval.
+The Pages workflow does not deploy to the domain or to Apple:
 
 <https://jakiesluchawki.github.io/chmurnik/>
 

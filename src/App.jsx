@@ -81,7 +81,7 @@ import { PhotoLoupe } from "./components/PhotoLoupe.jsx";
 import { useAtlasFocus } from "./laboratory/useAtlasFocus.jsx";
 import { ProfileCursor, ProfileReadout, ProfileViewport } from "./laboratory/ProfileProbe.jsx";
 import { editName, exampleStep, nameStart } from "./laboratory/names.js";
-import { photoSubjects } from "./laboratory/photo-clues.js";
+import { galleryFeatures, photoClues, photoSubjects } from "./laboratory/photo-clues.js";
 import { genusSource, photoContrast } from "./laboratory/photo-pairs.js";
 import { ObservationResult } from "./laboratory/ObservationResult.jsx";
 import { fieldFrame, fieldReading } from "./laboratory/field-frames.js";
@@ -168,7 +168,7 @@ import {
   evaluateTrainingAnswer,
   updateAviationReview,
 } from "./lib/metar-training.js";
-import { searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-search.js";
+import { matchingCue, searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-search.js";
 import { matchingTopics } from "./sky-atlas/topics.js";
 import { atlasDestination, atlasExercises, atlasLessonHref } from "./lib/atlas-navigation.js";
 import { downloadAtlas } from "./lib/offline-atlas.js";
@@ -210,15 +210,33 @@ const nativeNavigation = [
 ];
 const nativeLayout = Capacitor.getPlatform() === "ios" || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1";
 const nativeEdition = import.meta.env.MODE === "native" || import.meta.env.MODE === "testflight";
+export const previewLabel = import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout ? "Podgląd 1.6" : "";
 const cameraCover = nativeEdition || import.meta.env.VITE_QA_PHOTO_RECOGNITION
   ? import.meta.glob("./components/recognition-cover.webp", { eager: true, import: "default", query: "?url" })["./components/recognition-cover.webp"]
   : null;
 // Use the same illustrated experience on Pages, the domain root and both Apple builds.
 const pagesPreview = (import.meta.env.BASE_URL === "/chmurnik/" && !nativeLayout)
   || (import.meta.env.BASE_URL === "/" && import.meta.env.MODE && (nativeEdition ? nativeLayout : !nativeLayout));
+const MapStudio = pagesPreview
+  ? lazy(() => import("./warstwy/Studio.jsx").catch(() => ({
+    default: () => <main className="page" role="alert">
+      <h1>Nie udało się otworzyć mapy</h1>
+      <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
+      <a className="back-button" href="#/layers/decoder">Otwórz Czytnik Windy</a>
+    </main>,
+  })))
+  : null;
+const mapPractice = {
+  warstwy: [["cloud-base", "Jedna chmura, trzy spojrzenia"], ["cloud-tops", "Wierzchołki i prześwity"], ["temperature", "Inwersja w dolinie"]],
+  obserwacja: [["cloud-bands", "Ile nieba widać?"]],
+  procesy: [["humidity", "Ile brakuje do nasycenia?"]],
+  wiatr: [["wind", "Wiatr nad doliną"]],
+  fronty: [["rain-thunder", "Jak czytać sumę opadu?"]],
+  zagrozenia: [["cape", "Czy energia wystarczy do burzy?"]],
+};
 const AtlasStudio = pagesPreview
   ? lazy(() => import("./sky-atlas/AtlasStudio.jsx").catch(() => ({
-    default: () => <section role="alert">
+    default: ({ mode, children }) => mode === "index" ? children() : <section role="alert">
       <p>Nie udało się otworzyć ilustracji. Sprawdź połączenie i spróbuj ponownie.</p>
       <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
       <a className="back-button" href="#/atlas/observer">Otwórz Obserwatora</a>
@@ -357,6 +375,7 @@ function useRoute() {
       // Hash links out of the laboratory bypass navigate(). Don't carry a
       // scrolled catalogue into a lesson and overwrite its reading position.
       if ((pagesPreview && event.oldURL?.includes("#/laboratorium"))
+        || (MapStudio && (event.oldURL?.includes("#/layers") || event.newURL?.includes("#/layers/mapa/")))
         || (SkyTrials && event.oldURL?.includes("#/learn/spojrzenia"))
         || (AtlasStudio && /#\/atlas\/(noc|loty|rysuj)/.test(event.oldURL))) {
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -502,14 +521,15 @@ function SourceDrawer({ ids, onClose }) {
 function AppHeader({ route, navigate, children }) {
   const [open, setOpen] = useState(false);
   const items = nativeLayout ? nativeNavigation : navItems;
+  const descriptor = previewLabel || "atlas chmur i atmosfery";
 
   return (
     <header className="app-header">
       <button className="brand" onClick={() => navigate("home")}
-        aria-label={pagesPreview ? "Chmurnik, atlas chmur i atmosfery, strona główna" : "Chmurnik, strona główna"}>
+        aria-label={pagesPreview ? "Chmurnik, " + descriptor + ", strona główna" : "Chmurnik, strona główna"}>
         <span className="brand-wordmark-mark" aria-hidden="true" />
         <span className="sr-only">Chmurnik</span>
-        <span className="brand-descriptor"><i aria-hidden="true" /> atlas chmur i atmosfery</span>
+        <span className="brand-descriptor" data-preview={previewLabel ? "" : undefined}><i aria-hidden="true" />{descriptor}</span>
       </button>
       <nav className="desktop-nav" aria-label="Główna nawigacja">
         {items.map((item) => (
@@ -1480,6 +1500,10 @@ function LearnPage({
             <a key={station.id} className="lab-lesson" href={stationHref(station, selected)}>
               <Flask size={18} aria-hidden="true" /> Laboratorium: {station.title}<ArrowRight size={18} />
             </a>)}
+            {MapStudio && mapPractice[selected]?.map(([id, label]) =>
+              <a key={id} href={"#/layers/mapa/" + id + "/" + selected} className="lab-lesson">
+                <Stack size={18} aria-hidden="true" /> Warstwy: {label}<ArrowRight size={18} />
+              </a>)}
             {atlasExercise && <a className="lab-lesson" href={"#/atlas/" + atlasExercise.route + "/lekcja"}>
               {atlasExercise.title} <ArrowRight size={18} />
             </a>}
@@ -1894,6 +1918,7 @@ function AtlasPage({
   onSources,
   onSaveObservation,
   initialTerm,
+  openTerm = null,
   initialTab = "atlas",
   initialCloudId = null,
   initialComparisonIds = null,
@@ -1909,27 +1934,33 @@ function AtlasPage({
   const [cachedCount, setCachedCount] = useState(null);
   const photoCount = clouds.reduce((count, item) => count + item.images.length, 0);
   const [selection, setSelection] = useState({ id: initialCloudId });
-  const { id: selected, imageId } = selection;
-  const selectCloud = (id, imageId) => setSelection({ id, imageId });
-  const [selectedTerm, setSelectedTerm] = useState(null);
+  const { id: selected, imageId, fromTerm, plateId } = selection;
+  const selectCloud = (id, imageId, options) => setSelection({ id, imageId, ...options });
+  const [{ id: selectedTerm, cue }, selectTerm] = useState({ id: openTerm });
+  const setSelectedTerm = (id, cue = null) => selectTerm({ id, cue });
+  const closeDetails = () => {
+    selectCloud(null);
+    setSelectedTerm(null);
+    if (openTerm) navigate("atlas/encyclopedia/" + openTerm, { replace: true });
+  };
   const [comparisonIds, setComparisonIds] = useState(
     initialComparisonIds?.length >= 2 ? initialComparisonIds : comparisonPresets[1].cloudIds,
   );
   const hasAtlasQuery = Boolean(query.trim());
   const heading = {
-    atlas: ["Klasyfikacja WMO", "Atlas chmur", "Wybierz jeden z dziesięciu rodzajów, obejrzyj prawdziwe zdjęcia i sprawdź cechy, po których możesz go poznać."],
+    atlas: ["Klasyfikacja WMO", "Atlas chmur", "Wybierz jeden z dziesięciu rodzajów i sprawdź, po czym go poznasz."],
     observer: [pagesPreview ? "Obserwator" : "Rozpoznawanie po cechach", pagesPreview ? "Opisz chmurę" : "Opisz chmurę, którą widzisz", "Odpowiedz na pięć pytań, a otrzymasz propozycje do porównania z atlasem. Jeśli czegoś nie widzisz, nie musisz zgadywać."],
     compare: ["Podobne rodzaje", "Porównaj chmury", "Wybierz dwa lub trzy rodzaje i obejrzyj ich zdjęcia obok siebie. Opisy pomogą Ci zauważyć różnice."],
-    encyclopedia: ["Nazewnictwo chmur", "Indeks WMO", "Znajdź znaczenie nazwy gatunku, odmiany lub cechy chmury i sprawdź, z którymi rodzajami się łączy."],
+    encyclopedia: ["Nazewnictwo chmur", "Indeks WMO", pagesPreview ? "Wybierz hasło. Przyjrzyj się dwóm szczegółom na ilustracji, a potem odszukaj je na prawdziwym zdjęciu." : "Znajdź znaczenie nazwy gatunku, odmiany lub cechy chmury i sprawdź, z którymi rodzajami się łączy."],
     cases: ["Najczęstsze pomyłki", "Trudne przypadki", "Zobacz, które chmury łatwo pomylić i jakie obserwacje pomagają je odróżnić."],
   }[tab];
 
   useEffect(() => {
     setTab(initialTab);
     setSelection({ id: initialCloudId });
-    setSelectedTerm(null);
+    setSelectedTerm(openTerm);
     if (initialComparisonIds?.length >= 2) setComparisonIds(initialComparisonIds);
-  }, [initialComparisonIds?.join(","), initialCloudId, initialTab]);
+  }, [initialComparisonIds?.join(","), initialCloudId, initialTab, openTerm, initialTerm?.id]);
 
   const filtered = searchCloudAtlas(clouds, {
     query,
@@ -2142,7 +2173,7 @@ function AtlasPage({
       )}
       {tab === "encyclopedia" && (
         <EncyclopediaIndex
-          key={initialTerm?.id || "all"}
+          key={"index-" + (initialTerm?.id || "all")}
           initialQuery={initialTerm?.name}
           onSelectTerm={setSelectedTerm}
           onSelectCloud={selectCloud}
@@ -2173,23 +2204,32 @@ function AtlasPage({
           key={selected}
           cloud={getCloud(selected)}
           initialImageId={imageId}
-          onClose={() => selectCloud(null)}
+          fromTerm={fromTerm}
+          initialPlate={plateId}
+          plateCue={selection.plateCue}
+          onClose={closeDetails}
           onOpenTerm={(id) => {
             selectCloud(null);
             setSelectedTerm(id);
           }}
-          onOpenComparison={() => openComparison(defaultComparisonIds(selected))}
+          onOpenComparison={pair => {
+            if (!pair) return openComparison(defaultComparisonIds(selected));
+            selectCloud(null);
+            navigate("atlas/zestaw/" + pair);
+          }}
           onOpenObserver={openObserver}
           onSources={onSources}
         />
       )}
       {selectedTerm && (
         <TermDetail
+          key={"entry-" + selectedTerm}
           term={getTaxonomyTerm(selectedTerm)}
-          onClose={() => setSelectedTerm(null)}
-          onOpenCloud={(id) => {
+          cue={cue}
+          onClose={closeDetails}
+          onOpenCloud={(id, termId) => {
             setSelectedTerm(null);
-            selectCloud(id);
+            setSelection({ id, fromTerm: termId });
           }}
           onSources={onSources}
         />
@@ -2783,7 +2823,10 @@ function CloudComparison({ initialIds, frameNumber, navigate, onOpenCloud, onRet
         ))}
       </div>
 
-      {AtlasStudio && <button className="text-button" onClick={() => navigate("atlas/zestaw/" + selectedIds.slice(0, 2).join(","))}>
+      {AtlasStudio && <button className="text-button" onClick={() => {
+        const keys = selectedClouds.slice(0, 2).map(({ image }) => galleryFeatures[image.id][0]);
+        navigate("atlas/zestaw/" + keys.join(","));
+      }}>
         {selectedIds.length === 2 ? "Nałóż na siebie ilustracje" : "Porównaj ilustracje pierwszych dwóch rodzajów"} <ArrowRight size={18} />
       </button>}
       <section className="comparison-next-evidence">
@@ -3274,7 +3317,18 @@ function NomenclatureWorkshop({ onSources }) {
   );
 }
 
-function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuery = "" }) {
+function EncyclopediaIndex(props) {
+  if (!AtlasStudio) return <IndexContents {...props} />;
+  return <Suspense fallback={<p role="status">Otwieram indeks…</p>}>
+    <AtlasStudio mode="index">
+      {art => <IndexContents {...props} {...art} />}
+    </AtlasStudio>
+  </Suspense>;
+}
+
+function IndexContents({
+  onSelectTerm, onSelectCloud, onSources, initialQuery = "", terms = taxonomyTerms, Thumbnail, matchingSheets, imageFor,
+}) {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState(initialQuery);
   const [building, setBuilding] = useState(false);
@@ -3285,7 +3339,8 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuer
     const modes = event.currentTarget.parentElement;
     requestAnimationFrame(() => modes.scrollIntoView({ block: "start", behavior: scrollBehavior() }));
   };
-  const filtered = searchTaxonomyTerms(taxonomyTerms, {
+  const sheets = matchingSheets && category === "all" ? matchingSheets(query) : [];
+  const filtered = searchTaxonomyTerms(terms, {
     query,
     category,
     cloudList: clouds,
@@ -3332,9 +3387,19 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuer
           <input
             type="search"
             aria-label="Szukaj w indeksie WMO"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={pagesPreview ? "Np. virga, soczewka, Cb…" : "Szukaj: soczewka, virga, turbulencja, Cb…"}
+            placeholder={Thumbnail ? "Np. długi walec, virga, Cb…" : "Szukaj: soczewka, virga, turbulencja, Cb…"}
           />
         </label>
         {pagesPreview ? <select aria-label="Kategoria pojęć" value={category} onChange={event => setCategory(event.target.value)}>
@@ -3344,7 +3409,7 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuer
       </div>
 
       {pagesPreview ? <div className="index-summary">
-        <strong role="status">{formatResultCount(filtered.length)}</strong>
+        <strong role="status">{formatResultCount(filtered.length + sheets.length)}</strong>
         {(category !== "all" || query) && <button className="text-button" onClick={clearFilters}>Wyczyść filtry</button>}
         {activeCategory && <p>{activeCategory.description}</p>}
       </div> : <>
@@ -3375,23 +3440,39 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuer
       </>}
 
       <div className="term-grid">
+        {sheets.map(plate => {
+          const cue = matchingCue(plate, query);
+          return <article className="term-card" key={"sheet-" + plate.key}>
+            <button type="button" className="term-card-main" aria-haspopup="dialog"
+              onClick={() => onSelectCloud(plate.cloudId, undefined, { plateId: plate.key, plateCue: cue })}>
+              <img className="shape-mini" src={imageFor(plate.key)} width="1536" height="1024" alt=""
+                onError={e => { e.currentTarget.hidden = true; }} />
+              <span className="term-kind">Plansza</span>
+              <strong>{plate.name}</strong>
+              <i>{plate.label}</i>
+              <span className="card-link">{cue !== null ? "Pokaż: " + plate.cues[cue] : "Zobacz planszę"} <ArrowRight size={16} /></span>
+            </button>
+          </article>;
+        })}
         {filtered.map((term) => {
           const categoryRecord = taxonomyCategories.find((item) => item.id === term.category);
+          const cue = matchingCue(term, query);
           return (
             <article className="term-card" key={term.id}>
-              <button className="term-card-main" onClick={() => onSelectTerm(term.id)}>
+              <button className="term-card-main" onClick={() => onSelectTerm(term.id, cue)} aria-haspopup="dialog">
+                {Thumbnail && <Thumbnail id={term.id} />}
                 <span className="term-kind">{categoryRecord?.singular}</span>
                 <strong>{term.name}</strong>
                 <i>{term.polish}</i>
                 <p>{term.definition}</p>
-                <span className="card-link">Czytaj hasło <ArrowRight size={16} /></span>
+                <span className="card-link">{cue !== null ? "Pokaż: " + term.cues[cue] : Thumbnail ? "Zobacz przykład" : "Czytaj hasło"} <ArrowRight size={16} /></span>
               </button>
               {term.genera.length > 0 && (
                 <div className="term-genera">
                   {term.genera.map((id) => {
                     const cloud = getCloud(id);
                     return (
-                      <button key={id} onClick={() => onSelectCloud(id)} title={`Otwórz ${cloud.name}`}
+                      <button key={id} onClick={() => onSelectCloud(id, undefined, { fromTerm: term.id })} title={`Otwórz ${cloud.name}`}
                         aria-label={`${cloud.code}: otwórz ${cloud.name}`}>
                         {cloud.code}
                       </button>
@@ -3404,7 +3485,7 @@ function EncyclopediaIndex({ onSelectTerm, onSelectCloud, onSources, initialQuer
         })}
       </div>
 
-      {!filtered.length && (
+      {!filtered.length && !sheets.length && (
         <div className="empty-state">
           <BookOpen size={32} />
           <h2>Brak hasła dla tego zapytania</h2>
@@ -3458,13 +3539,22 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
     pagesPreview ? cloud.images.indexOf(getCloudImage(cloud, initialImageId)) : 0);
   const [revealed, setRevealed] = useState(false);
   const image = cloud.images[activeIndex];
-  const inspection = useAtlasFocus(image, pagesPreview && revealed, publicAsset);
+  const inspection = useAtlasFocus(image, pagesPreview && revealed, publicAsset, { scored: false });
   const galleryTitleId = `diagnostic-gallery-${cloud.id}`;
+  const prompt = useRef(null);
+  const answer = useRef(null);
+  const returnToQuestion = () => {
+    if (pagesPreview) requestAnimationFrame(() => prompt.current?.scrollIntoView({ block: "nearest", behavior: "instant" }));
+  };
+  useLayoutEffect(() => {
+    if (pagesPreview && revealed) answer.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [revealed]);
 
   const selectFrame = (index) => {
     setActiveIndex(index);
     setRevealed(false);
     inspection.reset();
+    returnToQuestion();
   };
 
   const moveFrame = (offset) => {
@@ -3510,7 +3600,11 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
     <button
       type="button"
       className={revealed ? "text-button" : "button button--coral"}
-      onClick={() => { inspection.closeExample(); setRevealed(!revealed); }}
+      onClick={() => {
+        inspection.closeExample();
+        setRevealed(!revealed);
+        if (revealed) returnToQuestion();
+      }}
       aria-expanded={revealed}
       aria-controls={`${galleryTitleId}-analysis`}
     >
@@ -3533,7 +3627,16 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
       </header>}
 
       <div className="diagnostic-gallery__stage">
-        <figure>
+        {pagesPreview && <div ref={prompt} className="atlas-plate-prompt">
+          {!revealed && AtlasStudio && <Suspense fallback={null}>
+            <AtlasStudio key={image.id} mode="gallery-feature" imageId={image.id} />
+          </Suspense>}
+          <div aria-live="polite" aria-atomic="true">
+            <span className="eyebrow">Przyjrzyj się · {activeIndex + 1} z {cloud.images.length}</span>
+            <h4 id={galleryTitleId + "-question"}>{photoClues[image.id].question}</h4>
+          </div>
+        </div>}
+        <figure aria-describedby={pagesPreview ? galleryTitleId + "-question" : undefined}>
           {Laboratory ? <PhotoLoupe key={image.id} src={publicAsset(image.src)}
             alt={`${cloud.name}, kadr diagnostyczny ${activeIndex + 1} z ${cloud.images.length}`}
             {...inspection.lens} number={`${activeIndex + 1} / ${cloud.images.length}`} /> : <>
@@ -3547,17 +3650,16 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
 
         {pagesPreview && controls}
         <div className="diagnostic-gallery__analysis">
-          {pagesPreview && !revealed && <div className="atlas-plate-prompt">
-            <span className="eyebrow">Przyjrzyj się · {activeIndex + 1} z {cloud.images.length}</span>
-            <h4>Po czym poznajesz, że to <CloudName>{cloud.name}</CloudName>?</h4>
-          </div>}
+          {pagesPreview && !revealed && <p className="atlas-plate-instruction">
+            Wskaż szczegół lupą. Potem otwórz opis i porównaj swoje miejsce z ilustracją.
+          </p>}
           {pagesPreview && toggle}
           <div
             className="diagnostic-gallery__content"
             id={`${galleryTitleId}-analysis`}
             aria-live="polite"
           >
-            {!revealed && pagesPreview ? <p>Wskaż lupą ważny szczegół, a potem porównaj go z przykładem z atlasu.</p> : !revealed ? (
+            {!revealed ? !pagesPreview && (
               <>
                 <span className="eyebrow">Najpierw obserwacja</span>
                 <h4>
@@ -3570,8 +3672,13 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
               </>
             ) : (
               <>
-                <span className="eyebrow">Cechy widoczne na zdjęciu</span>
-                <h4>{image.diagnostic}</h4>
+                <div ref={answer} className="atlas-plate-answer">
+                  <span className="eyebrow">Cechy widoczne na zdjęciu</span>
+                  <h4>{image.diagnostic}</h4>
+                  {AtlasStudio && inspection.showReference && <Suspense fallback={null}>
+                    <AtlasStudio mode="gallery-feature" imageId={image.id} onShow={inspection.showReference} />
+                  </Suspense>}
+                </div>
                 {inspection.comparison}
                 <p>{image.note}</p>
               </>
@@ -3595,6 +3702,9 @@ function DiagnosticPhotoGallery({ cloud, initialImageId }) {
 function CloudDetail({
   cloud,
   initialImageId,
+  fromTerm,
+  initialPlate,
+  plateCue,
   onClose,
   onOpenComparison,
   onOpenTerm,
@@ -3604,6 +3714,17 @@ function CloudDetail({
   const profile = getCloudProfile(cloud.id);
   const leadImage = getCloudImage(cloud);
   const dialogRef = useDialogFocus(onClose);
+  // Only an explicit photo selection (for example from a comparison) skips the drawing.
+  const [gallery, setGallery] = useState(Boolean(initialImageId));
+  const [photoId, setPhotoId] = useState(initialImageId);
+  const [plateId, setPlateId] = useState(initialPlate);
+  const changeView = (id, key) => {
+    if (key) setPlateId(key);
+    if (id) setPhotoId(id);
+    setGallery(Boolean(id));
+    dialogRef.current.scrollTop = 0;
+    dialogRef.current.focus({ preventScroll: true });
+  };
   const close = <button className="icon-button detail-close" onClick={onClose} aria-label="Zamknij kartę"><X size={22} /></button>;
 
   return (
@@ -3626,7 +3747,19 @@ function CloudDetail({
             </div>
             {close}
           </header>
-          <DiagnosticPhotoGallery cloud={cloud} initialImageId={initialImageId} />
+          {gallery ? <>
+            <button type="button" className="shape-back" onClick={() => changeView(null)}>
+              <ArrowLeft size={17} /> Kształt na ilustracji
+            </button>
+            <DiagnosticPhotoGallery cloud={cloud} initialImageId={photoId} />
+          </> : <Suspense fallback={<p role="status">Rozkładam planszę…</p>}>
+            <AtlasStudio mode="genus" cloud={cloud} fromTerm={fromTerm} initialPlate={plateId}
+              cue={plateId === initialPlate ? plateCue : null}
+              photoId={photoId} onGallery={changeView} onOpenTerm={onOpenTerm} onCompare={onOpenComparison} />
+          </Suspense>}
+          {fromTerm && gallery && <button type="button" className="shape-back" onClick={() => onOpenTerm(fromTerm)}>
+            <ArrowLeft size={17} /> Wróć do hasła: {getTaxonomyTerm(fromTerm).name}
+          </button>}
         </> : <>
           {close}
           <div className="detail-image">
@@ -3651,10 +3784,10 @@ function CloudDetail({
               </span>
               <ArrowRight size={18} />
             </button>
-            <button className="detail-observer-action" onClick={onOpenComparison}>
+            <button className="detail-observer-action" onClick={() => onOpenComparison()}>
               <Stack size={20} />
               <span>
-                <strong>Porównaj z podobną chmurą</strong>
+                <strong>{pagesPreview ? "Porównaj zdjęcia podobnych rodzajów" : "Porównaj z podobną chmurą"}</strong>
                 <small>Obejrzyj zdjęcia i różnice obok siebie</small>
               </span>
               <ArrowRight size={18} />
@@ -3764,8 +3897,18 @@ function TaxonomyRow({ label, values, onOpen }) {
   );
 }
 
-function TermDetail({ term, onClose, onOpenCloud, onSources }) {
+function TermDetail({ term: initial, cue, onClose, onOpenCloud, onSources }) {
   const dialogRef = useDialogFocus(onClose);
+  const [trail, setTrail] = useState([]);
+  const term = trail.length ? getTaxonomyTerm(trail.at(-1)) : initial;
+  const previous = trail.length > 1 ? getTaxonomyTerm(trail.at(-2)) : initial;
+  const showTerm = (id) => {
+    const path = [initial.id, ...trail];
+    const seen = path.indexOf(id);
+    setTrail(seen < 0 ? [...trail, id] : path.slice(1, seen + 1));
+    dialogRef.current.scrollTop = 0;
+    dialogRef.current.focus({ preventScroll: true });
+  };
   if (!term) return null;
   const category = taxonomyCategories.find((item) => item.id === term.category);
 
@@ -3780,13 +3923,21 @@ function TermDetail({ term, onClose, onOpenCloud, onSources }) {
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button className="icon-button detail-close" onClick={onClose} aria-label="Zamknij hasło"><X size={22} /></button>
         <div className="term-detail-heading">
-          <span className="term-kind">{category?.singular}</span>
-          <h2>{term.name}</h2>
-          <p>{term.polish}</p>
+          <button className="icon-button detail-close" onClick={onClose} aria-label="Zamknij hasło"><X size={22} /></button>
+          <div>
+            <span className="term-kind">{category?.singular}</span>
+            <h2>{term.name}</h2>
+            <p>{term.polish}</p>
+          </div>
+          {trail.length > 0 && <button className="shape-back" onClick={() => showTerm(previous.id)}>
+            <ArrowLeft size={17} /> Wróć do: {previous.name}
+          </button>}
         </div>
-        {term.image && (
+        {AtlasStudio && <Suspense fallback={<p role="status">Rozkładam planszę…</p>}>
+          <AtlasStudio mode="term" term={term} cue={trail.length ? null : cue} onOther={showTerm} />
+        </Suspense>}
+        {!AtlasStudio && term.image && (
           <figure className="term-detail-visual">
             <img
               src={publicAsset(term.image.src)}
@@ -3819,7 +3970,7 @@ function TermDetail({ term, onClose, onOpenCloud, onSources }) {
                 {term.genera.map((id) => {
                   const cloud = getCloud(id);
                   return (
-                    <button key={id} onClick={() => onOpenCloud(id)}>
+                    <button key={id} onClick={() => onOpenCloud(id, term.id)}>
                       <span>{cloud.code}</span>
                       <div><strong><CloudName>{cloud.name}</CloudName></strong><small>{cloud.polish}</small></div>
                       <ArrowRight size={17} />
@@ -3871,7 +4022,7 @@ function WindyDecoderPanel({
 
   useEffect(() => {
     setAnswerIndex(null);
-  }, [layerId]);
+  }, [layerId, pressure, terrain, cloudBand]);
 
   useEffect(() => {
     if (answered) feedbackRef.current?.focus();
@@ -3926,6 +4077,9 @@ function WindyDecoderPanel({
             </div>
           </header>
 
+          {MapStudio && <a href={"#/layers/mapa/" + layerId} className="height-link">
+            Sprawdź tę warstwę w dolinie <ArrowRight size={19} />
+          </a>}
           <section className="decoder-question">
             <span>Ta mapa odpowiada na pytanie</span>
             <p>{layer.question}</p>
@@ -4037,8 +4191,8 @@ function WindyDecoderPanel({
         </article>
 
         <section className="decoder-check">
-          <span className="eyebrow">Sprawdź się</span>
-          <h2>Która odpowiedź pasuje do mapy?</h2>
+          <span className="eyebrow">Osobny przykład z własnymi danymi</span>
+          <h2>Która odpowiedź pasuje do mapy z tego przykładu?</h2>
           <p>{layer.check.prompt}</p>
           <div role="group" aria-label="Wybierz jedną interpretację">
             {layer.check.options.map((option, index) => {
@@ -4105,6 +4259,7 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
       </header>
 
       <div className="segmented-control layers-tabs" ref={tabStrip} role="group" aria-label="Narzędzia atmosferyczne">
+        {MapStudio && <button onClick={() => navigate("layers")}>Czytanie mapy</button>}
         {[["decoder", "Czytnik Windy"], ["lab", "Wysokość"], ["wind", "Wiatr z nieba"], ["metar", "METAR / TAF"], ["hazards", "Zagrożenia"], ["sounding", "Sondaż i Skew-T"]].map(([id, label]) => (
           <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined}
             onClick={() => navigate(`layers/${id}`)}>{label}</button>
@@ -6618,7 +6773,7 @@ export function App() {
         {Laboratory && validRoute === "laboratorium" && (
           <Suspense fallback={<p role="status">Otwieram laboratorium…</p>}>
             <Laboratory key={labStation?.id || "catalog"} station={labStation} from={routePayload} today={localDateKey(localDay)}
-              resumeLesson={reading.order.includes(routePayload) || reading.positions[routePayload] > 0} />
+              previewLabel={previewLabel} resumeLesson={reading.order.includes(routePayload) || reading.positions[routePayload] > 0} />
           </Suspense>
         )}
         {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay}
@@ -6679,6 +6834,8 @@ export function App() {
             initialComparisonIds={atlasTarget.comparisonIds}
             comparisonFrame={routeFrame}
             initialTerm={pagesPreview && routeDetail === "encyclopedia" ? getTaxonomyTerm(routePayload) : null}
+            openTerm={pagesPreview && routeDetail === "encyclopedia" && routeFrame === "pokaz"
+              ? getTaxonomyTerm(routePayload)?.id || null : null}
             initialCloudId={atlasTarget.cloudId}
             initialTab={studio === "pair" ? "compare" : atlasTarget.tab}
           />
@@ -6686,7 +6843,10 @@ export function App() {
         )}
         {validRoute === "practice" && <FieldPractice key={routeDetail} track={routeDetail}
           metarInvite={pagesPreview && <MetarInvite from="teren" />} {...pageProps} />}
-        {validRoute === "layers" && <LayersPage key={routeDetail} initialTab={routeDetail} {...pageProps} />}
+        {validRoute === "layers" && (MapStudio && (!routeDetail || routeDetail === "mapa") ?
+          <Suspense fallback={<main className="page" role="status">Otwieram mapę…</main>}>
+            <MapStudio initialLayer={routePayload} from={routeFrame} onPick={id => navigate("layers/mapa/" + id)} />
+          </Suspense> : <LayersPage key={routeDetail} initialTab={routeDetail} {...pageProps} />)}
         {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} notebook={pagesPreview && labArt("notes")} />}
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}

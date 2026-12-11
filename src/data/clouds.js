@@ -31,7 +31,7 @@ export const clouds = [
         license: "CC BY-SA 3.0",
         page: "https://commons.wikimedia.org/wiki/File:CirrusField-color.jpg",
         note: "Rozległe pole Cirrus; w kadrze mogą współwystępować różne postacie.",
-        diagnostic: "Szukaj cienkich, włóknistych smug, które wskazują kierunek przepływu na dużej wysokości.",
+        diagnostic: "Spójrz na prawo od środka kadru. Jasne pasmo rozdziela się tam na delikatne włókna.",
       },
       {
         id: "cirrus-elko",
@@ -79,7 +79,7 @@ export const clouds = [
       {
         id: "cirrocumulus-20040830",
         src: "assets/clouds/cirrocumulus.jpg",
-        author: "autor niepodany w metadanych pliku",
+        author: "LivingShadow",
         license: "CC BY-SA 3.0",
         page: "https://commons.wikimedia.org/wiki/File:Cirrocumulus_20040830.jpg",
         note: "Drobna ławica elementów oglądana z powierzchni ziemi.",
@@ -296,7 +296,7 @@ export const clouds = [
       {
         id: "nimbostratus-ns1",
         src: "assets/clouds/nimbostratus.jpg",
-        author: "autor niepodany w metadanych pliku",
+        author: "LivingShadow (pierwszy plik), Togabi (korekta barw)",
         license: "CC BY-SA 3.0",
         page: "https://commons.wikimedia.org/wiki/File:Ns1.jpg",
         note: "Niska, opadowa sytuacja o słabo czytelnej podstawie.",
@@ -318,7 +318,7 @@ export const clouds = [
         license: "CC0",
         page: "https://commons.wikimedia.org/wiki/File:20160208Hockenheim5.jpg",
         note: "Ciemna, wielowarstwowa sytuacja opadowa nad Hockenheim.",
-        diagnostic: "W niejednorodnym kadrze szukaj rozległej warstwy odpowiedzialnej za opad, a nie jednej efektownej krawędzi.",
+        diagnostic: "Tylko ciemna warstwa po lewej pasuje do ilustracji. Jasna szczelina w środku nieba nie jest przykładem Nimbostratus.",
       },
     ],
   },
@@ -535,7 +535,7 @@ export const clouds = [
         license: "domena publiczna",
         page: "https://commons.wikimedia.org/wiki/File:Cumulonimbus_calvus_a4.JPG",
         note: "Cumulonimbus calvus bez klasycznego, rozwiniętego kowadła.",
-        diagnostic: "Gładkawiejący masywny wierzchołek odróżnia calvus od Cumulus congestus, zanim pojawi się kowadło.",
+        diagnostic: "Na szczycie chmury po lewej drobne wypukłości zaczynają się zlewać. U Cumulus congestus są jeszcze wyraźne.",
       },
       {
         id: "cumulonimbus-incus-krakow",

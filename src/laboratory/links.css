@@ -21,6 +21,11 @@
   .lab-nav { transition: box-shadow .18s; }
   .lab-nav:hover { box-shadow: 0 3px #472473; }
 }
+.app-header .brand-descriptor[data-preview] {
+  color: #59429b;
+  font-size: .79rem;
+  font-weight: 700;
+}
 .app-header .quick-test-button {
   position: static;
   min-height: 44px;

@@ -72,10 +72,11 @@
 .felt-print, .felt-curtain img, .felt-trace { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .felt-print, .felt-curtain img { object-fit: cover; display: block; }
 .felt-missing { display: grid; padding: 22px; align-content: center; gap: 12px; text-align: center; }
+.felt-scene { container-type: inline-size; }
 .felt-trace { pointer-events: none; overflow: visible; }
 .felt-trace path {
   fill: none; stroke: #39186e; stroke-linecap: round; stroke-linejoin: round; stroke-width: 5px;
-  vector-effect: non-scaling-stroke; stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
 }
 .felt-trace path + path { stroke: #fff5a9; stroke-width: 2.5px; }
 .felt .felt-pin, .felt .felt-erase {
@@ -291,4 +292,5 @@ body:has(.felt-drawing) { padding-bottom: 0; }
   .felt :is(.felt-primary,.felt-secondary,.felt-round,.felt-tools button):active { transform: scale(.967); }
 }
 @keyframes felt-light { from { opacity: .63; } to { opacity: 1; } }
-@keyframes felt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* The drawing is always 300 units wide; account for its displayed scale. */
+@keyframes felt-draw { from { stroke-dasharray: 0 16; } to { stroke-dasharray: calc(1cqi / 3) 16; } }

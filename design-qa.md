@@ -1,5 +1,35 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-11: Atlas and Warstwy 1.6, GitHub Pages preview
+
+This is a public preview on the Pages subpath, not an Apple or
+chmurnik.cloud release. The Pages header and page title identify the preview.
+The production host and the already submitted Apple packages stay separate.
+
+- 1,149 tests passed with the existing local iOS package. In a clean export
+  with the Pages downloads rebuilt, 1,148 passed and the read-only check
+  for an existing native package was skipped. All nine lesson audits passed.
+  Checked 234 reference links. See the [photo register](design/atlas-photo-sources.md)
+  for sources, credits and transformations.
+- Opened all 49 terms and 16 plates in Chromium (1360 px) and WebKit
+  (390 px), including the ten genus cards. Each run checked 520 image
+  states and 65 independent attempts. Started from the drawing via the
+  WMO index, searched by clues, changed species, compared two photographs
+  and returned to their illustrations. Also ran a 320 px sample at 200%
+  text size. The gallery and naming checks passed at 320, 390 and 1100 px.
+- Completed the eight map topics in mobile WebKit: 24 guided steps,
+  32 cases and eight repeats. Checked the links with course lessons, both
+  views of Stratus and the six previous layer tools in WebKit and Chromium.
+  Reopened all eight map topics offline. Checked simultaneous tabs.
+- Rehearsed the Pages upgrade from 1.5 in clean Chromium and WebKit
+  profiles. The update notice appeared and storage, the journal photo,
+  the illustrated index, comparisons and METAR exercises survived offline.
+  Only disposable test profiles or the local test server went offline.
+- Passed 135 automated accessibility scans in the Atlas and 38 in Warstwy.
+  Rechecked the learning path in both browsers at 320, 390, 768 and
+  1440 px, and the Laboratory at phone and desktop sizes. These checks
+  do not replace testing with VoiceOver or on physical devices.
+
 ## 2026-12-11: iOS 1.5 launch, lesson continuity and upgrade checks
 
 The iOS 27.2 simulator could stall before drawing the first screen. Two

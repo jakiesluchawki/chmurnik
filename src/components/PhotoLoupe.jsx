@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MagnifyingGlassPlus, X } from "@phosphor-icons/react";
 import "./photo-loupe.css";
 
@@ -40,27 +40,31 @@ export function PhotoLoupe({ src, alt, mark, onChange, onStatus, quick = false, 
 
   useEffect(() => {
     const image = photo.current;
-    const measure = () => {
-      if (image.naturalWidth && image.naturalHeight) setAspect(image.naturalWidth / image.naturalHeight);
-      setWidth(image.getBoundingClientRect().width);
-    };
     const report = () => {
-      measure();
       const ready = Boolean(image.naturalWidth && image.naturalHeight);
+      setAspect(ready ? image.naturalWidth / image.naturalHeight : null);
       setFailed(!ready);
       onStatus?.(ready ? "ready" : "failed");
     };
     image.addEventListener("load", report);
     image.addEventListener("error", report);
     if (image.complete) report();
-    const resize = new ResizeObserver(measure);
-    resize.observe(image);
     return () => {
-      resize.disconnect();
       image.removeEventListener("load", report);
       image.removeEventListener("error", report);
     };
   }, [src, onStatus, interactive, retry]);
+
+  // Set the frame proportions first. Resizing the observed image from its
+  // own observer can leave WebKit with the initial zero-sized frame.
+  useLayoutEffect(() => {
+    if (!aspect) return;
+    const image = photo.current;
+    setWidth(image.getBoundingClientRect().width);
+    const resize = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    resize.observe(image);
+    return () => resize.disconnect();
+  }, [aspect, src, interactive, retry]);
 
   function reload() {
     setFailed(false);

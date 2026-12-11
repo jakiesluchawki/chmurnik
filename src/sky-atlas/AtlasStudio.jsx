@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowsHorizontal, Camera, CaretDown, Stack } from "@phosphor-icons/react";
 import { clouds } from "../data/clouds.js";
 import { pairedPlates, plateFor, plates } from "./plates.js";
@@ -10,6 +10,9 @@ import { Night } from "./Night.jsx";
 import { FlightDeck } from "./FlightDeck.jsx";
 import "./atlas.css";
 import "./fieldwork.css";
+import { GalleryFeature, GenusStudy, Study, TermStudy, Variants } from "./cechy/Study.jsx";
+import { illustratedTerms, matchingSheets, studyPlate } from "./cechy/studies.js";
+import { Thumbnail } from "./cechy/Picture.jsx";
 
 function PrintedGrid({ items, onSelect }) {
   return <div className="felt-grid">
@@ -37,61 +40,29 @@ function PlateChooser({ current, other, label, onChange }) {
 
 function Plate({ ids, navigate, onPhoto }) {
   const plate = plateFor(ids) || plateFor("cumulus");
-  const { cloud, clues } = plate;
-  const [focus, setFocus] = useState(null);
-  const [markers, setMarkers] = useState(true);
-  const [view, setView] = useState("drawing");
-  const actual = view === "photo";
-  const photo = fieldExample(plate);
+  const { cloud } = plate;
   const index = clouds.indexOf(cloud);
-  const forms = plates.filter(p => p.cloudId === cloud.id);
   const other = plateFor(plate.pair);
   const change = p => navigate("atlas/plansza/" + p.key, { replace: true });
   const skip = step => change(plateFor(clouds[(index + step + clouds.length) % clouds.length].id));
-  useEffect(() => { setFocus(null); setMarkers(true); }, [plate]);
-  return <section className="felt felt-spread" aria-label="Ilustrowany atlas">
-    <div className="felt-art">
-      {actual ? <FieldPhoto key={plate.key} photo={photo} />
-        : <Illustration plate={plate} numbered={markers} focus={focus} onFocus={setFocus} />}
-      <div className="felt-under">
-        <div className="felt-toggle" role="group" aria-label="Wybierz widok chmury">
-          <button aria-pressed={!actual} onClick={() => setView("drawing")}>Ilustracja</button>
-          <button aria-pressed={actual} onClick={() => setView("photo")}>Zdjęcie</button>
-        </div>
-        {!actual && <button className="felt-link" onClick={() => { setFocus(null); setMarkers(!markers); }}>
-          {markers ? "Ukryj punkty" : "Pokaż punkty"}
-        </button>}
-      </div>
-      <p className="felt-reading" role="status">{actual ? photo.prompt : clues[focus]?.text}</p>
-    </div>
-    <div className="felt-pages">
-      <div className="felt-pick">
-        <button className="felt-round" aria-label="Poprzedni rodzaj" onClick={() => skip(-1)}><ArrowLeft size={20} /></button>
-        <PlateChooser current={plate} label="Wybierz rodzaj chmury" onChange={change} />
-        <button className="felt-round" aria-label="Następny rodzaj" onClick={() => skip(1)}><ArrowRight size={20} /></button>
-      </div>
-      <div className="felt-intro" aria-live="polite" aria-atomic="true">
-        <h2>{actual ? cloud.name : plate.name} · {cloud.code} · {cloud.polish}</h2>
-        <p>{actual ? photo.note : plate.view}</p>
-      </div>
-      {!actual && <div className="felt-cues" role="group" aria-label="Zobacz, gdzie patrzeć">
-        {clues.map((point, i) => <button key={i} aria-pressed={i === focus}
-          onClick={() => { setMarkers(true); setFocus(focus === i ? null : i); }}>
-          <span>{i + 1}</span>{point.title}
-        </button>)}
-      </div>}
-      {forms.length > 1 && <div className="felt-variants" role="group" aria-label="Inne postacie tego rodzaju">
-        {forms.map(p => <button key={p.key} aria-pressed={p === plate} onClick={() => change(p)}>{p.label}</button>)}
-      </div>}
+  const pick = <div className="felt-pick">
+    <button className="felt-round" aria-label="Poprzedni rodzaj" onClick={() => skip(-1)}><ArrowLeft size={20} /></button>
+    <PlateChooser current={plate} label="Wybierz rodzaj chmury" onChange={change} />
+    <button className="felt-round" aria-label="Następny rodzaj" onClick={() => skip(1)}><ArrowRight size={20} /></button>
+  </div>;
+  return <section className="felt shape-atlas" aria-label="Ilustrowany atlas">
+    <Study example={studyPlate(plate)} above={pick}
+      title={<h2 aria-live="polite">{plate.name} · {cloud.code} · {cloud.polish}</h2>}>
+      <Variants plate={plate} onChange={change} />
       <div className="felt-actions">
         <button className="felt-primary" onClick={() => navigate("atlas/zestaw/" + plate.key + "," + other.key)}>
           <Stack size={20} /> Porównaj z {cloud === other.cloud ? other.name : other.cloud.name}
         </button>
-        <button className="felt-secondary" onClick={() => onPhoto(cloud.id, plate.photo)} aria-haspopup="dialog">
+        <button className="felt-secondary" onClick={() => onPhoto(cloud.id, plate.photo, { plateId: plate.key })} aria-haspopup="dialog">
           <Camera size={19} aria-hidden="true" />Zdjęcia i opis
         </button>
       </div>
-    </div>
+    </Study>
     <div className="felt-note">
       <span><strong>W terenie. </strong>{plate.field}</span>
       <Source plate={plate} />
@@ -178,7 +149,7 @@ function Pair({ ids, navigate, onPhoto, photos }) {
       {!photos ? <button className="felt-primary" onClick={showPhotos}>
         <Camera size={20} />Porównaj zdjęcia
       </button> : <button className="felt-secondary" onClick={() => a.cloudId === b.cloudId
-        ? onPhoto(a.cloudId, a.photo) : navigate("atlas/compare/" + a.cloudId + "," + b.cloudId)}>
+        ? onPhoto(a.cloudId, a.photo, { plateId: a.key }) : navigate("atlas/compare/" + a.cloudId + "," + b.cloudId)}>
         <Camera size={20} />{a.cloudId === b.cloudId ? "Zdjęcia tego rodzaju" : "Więcej zdjęć i cech"}
       </button>}
     </div>
@@ -227,6 +198,10 @@ function PhotoGuide({ ids }) {
 }
 
 export default function AtlasStudio({ mode, ...props }) {
+  if (mode === "index") return props.children({ terms: illustratedTerms, Thumbnail, matchingSheets, imageFor });
+  if (mode === "term") return <TermStudy {...props} />;
+  if (mode === "genus") return <GenusStudy {...props} />;
+  if (mode === "gallery-feature") return <GalleryFeature {...props} />;
   if (mode === "guide") return <PhotoGuide key={props.ids} ids={props.ids} />;
   if (mode === "night") return <Night {...props} />;
   if (mode === "flight") return <FlightDeck {...props} />;

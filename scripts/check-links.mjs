@@ -1,4 +1,7 @@
 import { clouds } from "../src/data/clouds.js";
+import { taxonomyTerms } from "../src/data/encyclopedia.js";
+import { studyTerm } from "../src/sky-atlas/cechy/studies.js";
+import { readings } from "../src/warstwy/chapters.js";
 import { sourceList } from "../src/data/sources.js";
 import { notebook } from "../src/laboratory/notebook.js";
 import { references } from "../src/laboratory/metar/reports.js";
@@ -8,9 +11,17 @@ import { fieldExample, licenseLink } from "../src/sky-atlas/observations.js";
 import { nightScenes } from "../src/sky-atlas/night.js";
 import { decks, flightCases } from "../src/sky-atlas/flights.js";
 
-const fieldPhotos = [...plates.map(fieldExample), ...nightScenes.map(scene => scene.photo)];
+const illustratedTerms = taxonomyTerms.map(studyTerm);
+const fieldPhotos = [
+  ...plates.map(fieldExample), ...nightScenes.map(scene => scene.photo),
+  ...illustratedTerms.map(term => term.photo), ...clouds.flatMap(cloud => cloud.images),
+];
 const lessons = [...nightScenes, ...decks, ...decks.flatMap(deck => flightCases(deck.id, () => 0.5))];
 const atlasLinks = [
+  ...Object.values(readings).map(({ label, url }) => ({ label, url })),
+  ...illustratedTerms.map(term => ({ label: "WMO: " + term.id, url: term.wmo })),
+  ...fieldPhotos.flatMap(photo => [photo.site, photo.study].filter(Boolean)
+    .map(url => ({ label: "Fot. " + photo.author, url }))),
   ...plates.map(p => ({ label: "WMO: " + p.name, url: p.url, expectedText: p.cloud.name })),
   ...lessons.flatMap(item => item.sources).map(([label, url]) => ({ label, url })),
   ...fieldPhotos.map(photo => ({ label: "Fot. " + photo.author, url: photo.page })),

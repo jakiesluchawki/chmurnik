@@ -73,6 +73,15 @@ final class AppStoreUITests: XCTestCase {
                 viewport.size.height = min(viewport.height, home.frame.minY - viewport.minY)
             }
         }
+        // WKWebView reports the full AX frame even when the dialog clips its last row.
+        if ["Sprawdź zdjęcie", "Otwórz Stratus w Atlasie"].contains(label) {
+            let close = app.buttons["Zamknij"].firstMatch
+            if close.exists {
+                let top = close.frame.maxY + 10
+                let bottom = app.frame.maxY - max(96, app.frame.height * 0.1)
+                return !frame.isEmpty && frame.minY > top && frame.maxY < bottom
+            }
+        }
         if ["Bliżej", "Fragment", "Więcej kontekstu", "Sprawdź zaznaczony fragment", "Cofnij zmianę kadru",
             "Zmień rozmiar ramki: przeciągnij róg lub użyj strzałek"].contains(label) {
             // A WebKit control may have an AX frame beyond the clipped scrolling dialog.
@@ -1003,7 +1012,209 @@ final class AppStoreUITests: XCTestCase {
         }
     }
 
+    // WKWebView exposes aria-haspopup="dialog" triggers as Other on iOS 27.
+    private func openWorkshopSheet(_ label: String) {
+        let trigger = app.webViews.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", label)).firstMatch
+        tapElement(trigger, label: label)
+    }
+
+    #if targetEnvironment(simulator)
+    private func openAtlasIndex() {
+        tap("Atlas")
+        XCTAssertTrue(button("Punkt 1: Kopuła").waitForExistence(timeout: 12))
+        openWorkshopSheet("Indeks · 49")
+        XCTAssertTrue(button("Zbuduj nazwę").waitForExistence(timeout: 12))
+    }
+
+    func test25TermHasIllustrationAndFieldExample() {
+        openAtlasIndex()
+        let input = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch : app.textFields.firstMatch
+        tapElement(input, label: "Szukaj w indeksie WMO")
+        input.typeText("wolne niebo\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 6), "Klawiatura zasłania wynik wyszukiwania")
+        XCTAssertEqual((input.value as? String)?.lowercased(), "wolne niebo")
+        let trigger = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[c] 'volutus' AND label CONTAINS[c] 'walcowaty' AND label CONTAINS[c] 'Pokaż: Wolne niebo'"
+        )).firstMatch
+        XCTAssertTrue(trigger.waitForExistence(timeout: 10))
+        capture("atlas-szukaj", fullScreen: true)
+        tapElement(trigger, label: "volutus")
+        let point = "Ilustracja, punkt 2: Wolne niebo"
+        XCTAssertTrue(button(point).waitForExistence(timeout: 12))
+        XCTAssertFalse(button("Zdjęcie, punkt 2: Wolne niebo").exists)
+        XCTAssertTrue(visibleText("Nad wałem zostaje pas błękitu"), "Wyszukanie szczegółu powinno od razu go podświetlić")
+        capture("atlas-volutus", fullScreen: true)
+        tap("Oba")
+        XCTAssertTrue(button("Zdjęcie, punkt 2: Wolne niebo").waitForExistence(timeout: 10))
+        XCTAssertTrue(visibleText("Tuż nad jasną krawędzią jest przerwa"))
+        capture("atlas-duet", fullScreen: true)
+        tap("Zdjęcie")
+        XCTAssertFalse(button(point).exists)
+        // A fast swipe can hide this button behind the sticky term header on short displays.
+        tapAfterShortDrag("Spróbuj bez podpowiedzi")
+        let target = "Wskaż na zdjęciu"
+        XCTAssertTrue(visibleText("Gdzie nad wałem widać przerwę"))
+        XCTAssertFalse(button("Zobacz: arcus").exists)
+        capture("atlas-proba", fullScreen: true)
+        XCTAssertTrue(button(target).waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Zdjęcie, punkt 2: Wolne niebo").exists)
+        tapElement(button(target), label: target, normalizedOffset: CGVector(dx: 0.79, dy: 0.43))
+        tap("Porównaj z atlasem")
+        XCTAssertTrue(visibleText("Twój punkt"))
+        XCTAssertTrue(button("Zdjęcie, punkt 2: Wolne niebo").exists)
+        capture("atlas-wynik", fullScreen: true)
+        tap("Zamknij hasło")
+        XCTAssertTrue(button("Zamknij hasło").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(trigger.exists)
+    }
+
+    func test26GenusFromIndexKeepsItsSpecies() {
+        openAtlasIndex()
+        tap("Ci: otwórz Cirrus")
+        let fiber = "Punkt 1: Osobne nitki"
+        let hook = "Punkt 1: Zagięty koniec"
+        XCTAssertTrue(button(fiber).waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Włącz lupę").exists)
+        tap(fiber)
+        tap("Zdjęcie")
+        XCTAssertTrue(visibleText("Jasne włókna wspinają się ukośnie"))
+        capture("atlas-wlokna", fullScreen: true)
+        tap("Haczyki")
+        XCTAssertTrue(button(hook).waitForExistence(timeout: 10))
+        tap(hook)
+        tap("Oba")
+        XCTAssertTrue(visibleText("haczyk jest mniej regularny"))
+        capture("atlas-haczyk", fullScreen: true)
+        tap("Galeria i lupa", contains: true)
+        XCTAssertTrue(button("Włącz lupę").waitForExistence(timeout: 10))
+        XCTAssertTrue(visibleText("Gdzie zaczyna się jedna z wygiętych smug"))
+        capture("atlas-pytanie", fullScreen: true)
+        tap("Powiększ ilustrację wzorcową: Cirrus")
+        XCTAssertTrue(button("Zmniejsz ilustrację wzorcową: Cirrus").waitForExistence(timeout: 10))
+        capture("atlas-wzor", fullScreen: true)
+        tap("Zmniejsz ilustrację wzorcową: Cirrus")
+        let example = "Pokaż w kadrze: Zagięty koniec"
+        XCTAssertFalse(button(example).exists)
+        tapAfterShortDrag("Pokaż opis zdjęcia")
+        XCTAssertTrue(button(example).waitForExistence(timeout: 10))
+        capture("atlas-odpowiedz", fullScreen: true)
+        tap(example)
+        XCTAssertTrue(button("Wróć do zdjęcia").waitForExistence(timeout: 10))
+        capture("atlas-lupa", fullScreen: true)
+        tap("Wróć do zdjęcia")
+        tap("Kształt na ilustracji")
+        XCTAssertTrue(button(hook).waitForExistence(timeout: 10))
+        XCTAssertFalse(button("Włącz lupę").exists)
+        tap("Zamknij kartę")
+        XCTAssertTrue(button("Zamknij kartę").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(button("Zbuduj nazwę").exists)
+    }
+
+    func test27CompareTheChosenCirrusForm() {
+        openAtlasIndex()
+        tap("Ci: otwórz Cirrus")
+        XCTAssertTrue(button("Punkt 1: Osobne nitki").waitForExistence(timeout: 10))
+        tapAfterShortDrag("Porównaj z Cirrus uncinus")
+        XCTAssertTrue(button("Tylko prawa").waitForExistence(timeout: 10))
+        capture("atlas-porownanie", fullScreen: true)
+        tapAfterShortDrag("Zdjęcia")
+        let left = button("Powiększ zdjęcie: Cirrus fibratus")
+        let right = button("Powiększ zdjęcie: Cirrus uncinus")
+        XCTAssertTrue(left.waitForExistence(timeout: 10))
+        XCTAssertTrue(right.waitForExistence(timeout: 10))
+        XCTAssertTrue(left.frame.midX < right.frame.midX || left.frame.midY < right.frame.minY)
+        capture("atlas-dwa-zdjecia", fullScreen: true)
+        tapAfterShortDrag("Tylko lewe")
+        XCTAssertTrue(button("Pokaż oba zdjęcia").waitForExistence(timeout: 10))
+        XCTAssertTrue(visibleText("Odszukaj długie włókna"))
+    }
+
+    func test23OneCloudThreeViews() {
+        tap("Warstwy")
+        XCTAssertTrue(button("Sprawdź miejsce").exists || button("Krok po kroku").exists || button("Powtórz od początku").waitForExistence(timeout: 15))
+        if button("Krok po kroku").exists { tap("Krok po kroku") }
+        if !button("Sprawdź miejsce").exists || !button("Mapa").exists { tap("Powtórz od początku") }
+        XCTAssertTrue(visibleText("Gdzie znika widok?"))
+        capture("valley-tarmac", fullScreen: true)
+        tap("Mapa")
+        tap("Przełęcz, 900 metrów nad poziomem morza")
+        XCTAssertTrue(visibleText("W chmurze"))
+        capture("valley-top", fullScreen: true)
+        tap("Widok")
+        tap("Sprawdź miejsce")
+        XCTAssertTrue(visibleText("Obserwator jest w chmurze"))
+        capture("valley-pass", fullScreen: true)
+        tap("Następny krok")
+        XCTAssertTrue(visibleText("Okno nad przełęczą"))
+        for _ in 0..<19 { tap("Podstawa: zwiększ o 20") }
+        tap("Sprawdź odstęp")
+        XCTAssertTrue(visibleText("Różnica to 200 m"))
+        capture("valley-clearance", fullScreen: true)
+        if app.frame.width > 700 {
+            rotateTablet(landscape: true)
+            XCTAssertTrue(visibleText("Różnica to 200 m"))
+            capture("valley-landscape", fullScreen: true)
+            rotateTablet(landscape: false)
+        }
+        app.terminate()
+        app.launch()
+        waitForBundledUI()
+        tap("Warstwy")
+        XCTAssertTrue(visibleText("Różnica to 200 m"))
+        tap("Następny krok")
+        tap("Grań, 2400 metrów nad poziomem morza")
+        tap("Sprawdź widok")
+        XCTAssertTrue(visibleText("1140 m nad wierzchem tej warstwy"))
+        capture("valley-ridge", fullScreen: true)
+        tap("Porównaj z fotografiami")
+        XCTAssertTrue(visibleText("To dwie fotografie"))
+        let photo = app.descendants(matching: .any).matching(NSPredicate(
+            format: "(elementType == %d OR elementType == %d) AND label CONTAINS %@",
+            XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue, "Zdjęcie A"
+        )).firstMatch
+        capture("valley-stratus", fullScreen: true)
+        tapElement(photo, label: "Zdjęcie A")
+        tap("Sprawdź zdjęcie")
+        XCTAssertTrue(visibleText("Tak, to widok z góry"))
+        let link = app.links["Otwórz Stratus w Atlasie"].firstMatch
+        tapElement(link, label: "Stratus")
+        XCTAssertTrue(visibleText("Stratus nebulosus"))
+        capture("valley-atlas", fullScreen: true)
+    }
+
+    func test24WindRelativeToRock() {
+        tap("Warstwy")
+        openWorkshopSheet("Wybierz warstwę. Teraz: Podstawa chmur")
+        tap("Gdzie znika odczyt?", contains: true)
+        tap("Eksperyment")
+        tap("Przełęcz, 900 metrów nad poziomem morza")
+        tap("925 hPa")
+        tap("Dzień 1")
+        XCTAssertTrue(visibleText("Brak odczytu"))
+        capture("valley-wind-under", fullScreen: true)
+        tap("Dzień 2")
+        XCTAssertTrue(visibleText("nad gruntem"))
+        capture("valley-wind-over", fullScreen: true)
+        openWorkshopSheet("Objaśnienia i źródła")
+        XCTAssertTrue(visibleText("Co właściwie wybierasz"))
+        capture("valley-wind-info", fullScreen: true)
+        tap("Zamknij")
+        XCTAssertTrue(button("Zamknij").waitForNonExistence(timeout: 8))
+        tap("Sprawdź się")
+        XCTAssertTrue(button("Zatwierdź i uzasadnij").waitForExistence(timeout: 15))
+        XCTAssertFalse(button("Zatwierdź i uzasadnij").isEnabled)
+        capture("valley-decision", fullScreen: true)
+    }
+    #endif
+
     private func verifyNavigationAndDailyReveal(layersLabel: String = "Warstwy") {
+        func openReader() {
+            tap(layersLabel)
+            openWorkshopSheet("Pozostałe narzędzia")
+            let reader = app.links["Czytnik Windy"].firstMatch
+            tapElement(reader, label: "Czytnik Windy")
+        }
         tap("Dziś")
         XCTAssertTrue(button(layersLabel).exists)
         XCTAssertFalse(button("Ćwicz rozpoznawanie").exists)
@@ -1014,7 +1225,7 @@ final class AppStoreUITests: XCTestCase {
         tap("Ukryj odpowiedź")
         XCTAssertFalse(button("Ćwicz rozpoznawanie").exists)
         capture("native-daily-hidden")
-        tap(layersLabel)
+        openReader()
         XCTAssertTrue(button("Czytnik Windy").waitForExistence(timeout: 15))
         for label in ["Wysokość", "Wiatr z nieba", "METAR / TAF", "Zagrożenia", "Sondaż i Skew-T"] {
             XCTAssertTrue(button(label).exists, label)
@@ -1023,13 +1234,13 @@ final class AppStoreUITests: XCTestCase {
         tap("Rozczytaj depeszę", contains: true)
         XCTAssertTrue(visibleText("Rozczytaj METAR i TAF"))
         XCTAssertTrue(button("Wyjaśnij depeszę").exists)
-        tap(layersLabel)
+        openReader()
         tap("Oblicz składowe wiatru", contains: true)
         XCTAssertTrue(visibleText("Sprawdź składowe wiatru"))
-        tap(layersLabel)
+        openReader()
         tap("Zrozum warstwy mapy", contains: true)
         XCTAssertTrue(visibleText("Wszystkie liczby są wymyślone do ćwiczenia"))
-        tap(layersLabel)
+        openReader()
         tap("Pełne lekcje")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Czytanie atmosfery w pionie"))
             .firstMatch.waitForExistence(timeout: 15))

@@ -26,6 +26,23 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-11 the owner designated GitHub Pages as the first place to
+  publish each new iteration for review. The Atlas and Warstwy 1.6
+  preview is approved for Pages only. Keep the preview identifiable
+  on the /chmurnik/ build. This is not authorization for a new Apple
+  submission, TestFlight push or domain update. Coordinate chmurnik.cloud
+  with the matching App Store release, not with a Pages deployment, a
+  review submission, or the release of an earlier version on one platform.
+
+- The Atlas must start with an interactive felt drawing even when reached
+  through search, the WMO index or links between entries. Match cues to
+  their positions in a real, credited photograph and state what a single
+  frame cannot establish. Do not substitute generic genus photographs for
+  evidence of a particular feature.
+- Preserve the layered felt valley, sewn airstrip, river and ochre/plum
+  mountain ridges in Warstwy. Keep the wool texture visible on phones.
+  Keep unlabelled original wallpaper art at its native crop and resolution.
+
 - On 2026-12-11 the owner approved promoting the 1.5 illustrated atlas,
   study sessions and native photo workflow from Pages and TestFlight to
   chmurnik.cloud and the public Apple platforms. This supersedes the

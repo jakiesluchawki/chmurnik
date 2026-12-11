@@ -12,7 +12,7 @@ function Detail({ point, src, label, onClick }) {
   </button>;
 }
 
-export function useAtlasFocus(image, revealed, publicAsset) {
+export function useAtlasFocus(image, revealed, publicAsset, { scored = true } = {}) {
   const frame = useRef(null);
   const [mark, setMark] = useState(null);
   const [example, setExample] = useState(false);
@@ -29,6 +29,7 @@ export function useAtlasFocus(image, revealed, publicAsset) {
   return {
     reset,
     closeExample: () => setExample(false),
+    showReference: clue ? () => show(true) : null,
     lens: {
       frame,
       mark: viewing || mark,
@@ -41,7 +42,7 @@ export function useAtlasFocus(image, revealed, publicAsset) {
         <Detail src={publicAsset(image.src)} point={clue} label="Punkt z atlasu" onClick={() => show(true)} />
       </div>
       <p>{clue.cue}</p>
-      <small>Wybierz zbliżenie, żeby zobaczyć je w kadrze. {mark && "Położenie punktu nie wpływa na wynik."}</small>
+      <small>Wybierz zbliżenie, żeby zobaczyć je w kadrze. {mark && scored && "Położenie punktu nie wpływa na wynik."}</small>
     </div>,
   };
 }

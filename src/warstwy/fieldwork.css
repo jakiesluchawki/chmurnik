@@ -1,0 +1,84 @@
+/* Weather stations without a terrain profile. */
+.ws .ws-strips,.ws .ws-rain,.ws .ws-plot-wrap {background:var(--w-paper);border-radius:20px;padding:12px}
+.ws .ws-skystrip+.ws-skystrip {margin-top:11px}
+.ws .ws-skystrip:last-child {border-top:1px dashed var(--w-hair);padding-top:12px}
+.ws .ws-strip-title,.ws .ws-rain-head,.ws .ws-plot-legend {
+  display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;
+  margin:0 2px 6px;font-size:clamp(.93rem,3cqw,1.14rem);line-height:1.28;flex-wrap:wrap
+}
+.ws .ws-strip {display:grid;grid-template-columns:repeat(10,1fr);height:clamp(54px,17cqw,122px);border-radius:12px;background:#1f5891}
+.ws .ws-strip span {background-size:1000% auto;background-repeat:no-repeat;position:relative;pointer-events:none}
+.ws .ws-strip span[data-high]::after {content:"";position:absolute;inset:47% 20% auto;
+  height:10%;border-radius:60%;transform:rotate(-25deg);background:#fffaf0;
+  box-shadow:0 1px 5px #1729657d,0 -1px 4px white,0 5px 1px #fffa}
+.ws .ws-common-label {display:block;font-size:.88em;margin-top:3px}
+.ws .ws-strip span+span::before {content:"";position:absolute;inset:0 auto 0 0;border-left:1.5px dashed #fff8f1;filter:drop-shadow(0 1px 2px #202244a1)}
+.ws .ws-hem,.ws .ws-common {position:absolute;top:0;height:100%;border-radius:9px;
+  border:3px solid #fff9c1;box-shadow:0 0 0 2px #522684,inset 0 0 0 2px #522684;pointer-events:none}
+.ws .ws-common {height:13%;top:auto;bottom:5%;border:none;background:#fff9c1;box-shadow:0 0 0 1px #452447}
+.ws .ws-plot {aspect-ratio:1.23;min-height:231px;background:#f9d4db;border-radius:12px}
+.ws .ws-axes {position:absolute;inset:0 0 0 max(0px,calc(3.1rem - 17%))}
+.ws .ws-plot-legend {font-size:clamp(.83rem,2.7cqw,1rem)}
+.ws .ws-chart-glass {position:absolute;inset:0;background:#fff8e4ba}
+.ws .ws-plot .ws-sheet {object-position:72% center}
+.ws .ws-plot svg:not(.ws-drawing){position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ws .ws-plot path {vector-effect:non-scaling-stroke;fill:none;stroke-width:1px}
+.ws .ws-plot .ws-gridline {stroke:#65406366;stroke-dasharray:3 3}
+.ws .ws-plot .ws-isotherm {stroke:#58268d;stroke-width:3px;stroke-linecap:round;stroke-linejoin:round}
+.ws .ws-plot .ws-sample-line {stroke:#6f3325;stroke-width:2px;stroke-dasharray:4 4}
+.ws .ws-plot b {position:absolute;color:#452747;font-size:clamp(.8rem,3cqw,1rem);line-height:1}
+.ws .ws-plot .ws-y {left:16.5%;white-space:nowrap;transform:translate(-100%,-50%)}
+.ws .ws-plot .ws-x {bottom:3%;white-space:nowrap;transform:translateX(-50%)}
+.ws .ws-tick,.ws .ws-probe {position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;background:white;border-radius:50%;border:2px solid #58268d}
+.ws .ws-probe {width:14px;height:14px;background:#7024ae;border:3px solid white;box-shadow:0 0 0 1px #6b2982}
+.ws .ws-probe[data-grip]::after {content:"";position:absolute;inset:auto;left:50%;bottom:-15px;transform:translateX(-50%);width:46px;height:60px}
+.ws .ws-probe img {position:absolute;width:clamp(31px,9cqw,58px);height:auto;max-height:clamp(32px,10.5cqw,64px);object-fit:contain;max-width:none;bottom:6px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 2px 2px #64396655)}
+.ws .ws-hygrometer {display:grid;place-items:center;min-height:max(11em,clamp(182px,63cqw,365px));border-radius:18px 18px 6px 6px}
+.ws .ws-dial {position:relative;display:grid;place-items:center;width:clamp(9em,46cqw,278px);max-width:94%;
+  aspect-ratio:1;border-radius:50%;background:#fff8e7;box-shadow:0 0 0 3px #cc8e54,0 0 0 7px #924d29,0 6px 20px 4px #391c1599}
+.ws .ws-dial>svg:not(.ws-drawing){position:absolute;inset:0;width:100%;height:100%;transform:rotate(0)}
+.ws .ws-dial>div {display:grid;justify-items:center;align-content:center;color:#0a555b}
+.ws .ws-dial>div svg{width:clamp(26px,8cqw,47px);height:auto}
+.ws .ws-dial>div strong {font-size:clamp(2rem,10cqw,4rem);letter-spacing:-.04em;line-height:1.08}
+.ws .ws-tags {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.8em),1fr));
+  border-radius:6px 6px 18px 18px;gap:10px;padding:13px;font-size:.95rem;margin-top:5px;text-align:center}
+.ws .ws-tags strong {display:block;font-size:clamp(1.13rem,4.4cqw,1.6rem);color:#542c75;line-height:1.2}
+.ws .ws-energy-scene {border-radius:20px 20px 6px 6px;background:var(--w-paper)}
+.ws .ws-energy-key {display:flex;align-items:baseline;justify-content:space-between;
+  flex-wrap:wrap;gap:4px 8px;padding:8px 13px;font-size:.91rem}
+.ws .ws-hills {aspect-ratio:1983/793;position:relative;isolation:isolate}
+.ws .ws-lift {fill:none;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0px 2px 4px #40285088)}
+.ws .ws-lift-edge {stroke:#492251;stroke-width:28}
+.ws .ws-lift-yarn {stroke:#fff4ce}
+.ws .ws-lift-trace {stroke:#ffb64c;stroke-dasharray:2 4;animation:ws-trace 1.2s ease-out 1}
+.ws .ws-arrowhead {stroke:#fff4ce;stroke-width:25}
+@keyframes ws-trace { from{stroke-dashoffset:48}to{stroke-dashoffset:0} }
+.ws .ws-witness {animation:ws-enter .22s ease-out}
+.ws .ws-witness :is(b,span) {
+  font-size:clamp(.86rem,2.7cqw,1.05rem);line-height:1.23;padding:5px 10px;background:#2d1f45ef;border-radius:14px
+}
+.ws .ws-witness {color:#fff;min-height:clamp(135px,45cqw,244px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:10px;align-items:flex-start}
+.ws .ws-witness b {font-weight:700;max-width:36em}
+.ws .ws-rain .ws-witness {margin-top:11px;border-radius:13px;min-height:clamp(106px,35cqw,194px)}
+.ws .ws-rain .ws-witness b {font-size:1.04rem}
+.ws .ws-bars {height:max(10em,clamp(158px,43cqw,254px));display:grid;grid-template-columns:repeat(6,1fr);
+  border-radius:12px;background:linear-gradient(180deg,#ead8e1,#f8eae2);font-size:clamp(.81rem,3cqw,1rem)}
+.ws .ws-bars>div:not(.ws-window){display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:4px;padding-block:5px 9px;position:relative;color:#695044;}
+.ws .ws-bars small {font-size:1em;font-variant-numeric:tabular-nums}
+.ws .ws-window {position:absolute;top:0;width:50%;height:100%;border:2px dashed #5e3384;border-radius:12px;background:#e1c4f6;transition:left var(--w-motion)}
+.ws .ws-bars>div[data-active=true] {color:#421c60}
+.ws .ws-bars i {width:62%;min-height:2px;border-radius:10px 10px 0 0;background:#8b7b74;}
+.ws .ws-bars [data-active=true] i {background:linear-gradient(#5431a986,#44158cda),url(../sky-atlas/art/lab-plate-blank.webp) center 15%/cover}
+@container ws-art (max-width:17em) {
+  .ws .ws-plot {aspect-ratio:.86}
+  .ws .ws-plot b {font-size:.75rem}
+  .ws .ws-bars {height:13em;font-size:.78rem}
+  .ws .ws-bars small {font-size:.89em;text-align:center;line-height:1.02}
+  .ws .ws-bars small span {display:block;line-height:.75}
+  .ws .ws-dial>div strong {font-size:min(2rem,18cqw)}
+  .ws .ws-witness {padding:0;background:#fff9ee;color:var(--w-ink);gap:0;justify-content:start}
+  .ws .ws-witness .ws-sheet {width:100%;height:auto;max-height:65cqw;position:relative;object-fit:cover;object-position:center}
+  .ws .ws-witness :is(b,span) {background:none;padding:8px 12px}
+  .ws .ws-witness b {padding-top:0}
+}

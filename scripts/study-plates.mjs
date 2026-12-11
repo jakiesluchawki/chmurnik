@@ -62,14 +62,14 @@ export async function skyPlates(p, base, { activate, shot, fit, decodeImages, na
   await decodeImages(p, ".felt-photo-pair img", 2);
   assert.ok(p.url().endsWith("/zestaw/congestus,calvus/zdjecia"));
   await p.locator('.felt-photo-pair img[src*="lab-sky-ho-jj"]').waitFor();
-  await p.locator('.felt-photo-pair img[src*="cumulonimbus-calvus"]').waitFor();
+  await p.locator('.felt-photo-pair img[src*="lab-przyklad-calvus"]').waitFor();
   await check("tower-transfer");
   await click("Powiększ zdjęcie: Cumulus congestus");
   assert.equal(await p.locator(".felt-photo-pair img").count(), 1);
   await check("tower-detail");
   assert.match(await p.locator(".felt-caption").innerText(), /prawej krawędzi|prawą krawędź/);
   await click("Tylko prawe");
-  await p.locator('.felt-photo-pair img[src*="cumulonimbus-calvus"]').waitFor();
+  await p.locator('.felt-photo-pair img[src*="lab-przyklad-calvus"]').waitFor();
   assert.match(await p.locator(".felt-caption").innerText(), /zacierać/);
   await click("Pokaż oba zdjęcia");
   await click("Ilustracje");

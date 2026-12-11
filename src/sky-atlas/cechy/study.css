@@ -1,0 +1,254 @@
+/* The frame has the aspect ratio of the original. The overlay shares its
+   coordinate system; fitting a photo into a cropped background would move it. */
+.shape-mini, .shape-frame { position: relative; display: block; overflow: hidden; isolation: isolate; }
+.shape-mini[hidden] { display: none; }
+[data-pages] .atlas-page .encyclopedia-stats article { min-width: 0; overflow-wrap: anywhere; }
+[data-pages] .shape-study .felt-pin span { width: clamp(26px, 1.65rem, 41px); height: auto; font-size: clamp(16px,1rem,26px); line-height: 1; }
+[data-pages] .shape-study .felt-cues button span { width: 1.72em; height: 1.72em; line-height: 1; }
+[data-pages] .shape-study :is(.shape-try,.felt-primary,.felt-secondary,.felt-variants button,.felt-source,.felt-link),
+[data-pages] .shape-references a, [data-pages] .shape-contrast button { min-width: 0; overflow-wrap: anywhere; }
+[data-pages] .atlas-page :is(.segmented-control,.filter-scroll) { margin-inline-end: 0; max-width: 100%; }
+[data-pages] .term-card-main { flex: 1 0 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+[data-pages] .term-card-main > strong { overflow-wrap: anywhere; font-weight: 400; }
+[data-pages] .term-card-main > p { margin: 12px 0 15px; }
+[data-pages] .term-card-main > .card-link { margin-top: auto; overflow-wrap: anywhere; }
+[data-pages] .term-card-main > img.shape-mini { height: auto; }
+[data-pages] .term-card-main > i + .card-link { padding-top: 15px; }
+.shape-mini {
+  flex: none; width: 100%; max-height: none; margin-bottom: 15px; border-radius: 14px; background: #e2edf8;
+}
+.shape-mini .shape-print, .shape-study .shape-sheet .shape-frame .shape-print {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  border-radius: 0; object-fit: fill; display: block; animation: none;
+}
+:is(.shape-mini,.shape-frame)[data-strip=true] { clip-path: inset(1.2% 0 round 14px); }
+.shape-lesson, .shape-atlas { container: study / inline-size; }
+
+.shape-field-guide {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  position: relative; width: 100%; min-width: 0; padding-top: 6px; font-size: 1rem;
+}
+.shape-field-guide > div { flex: 1 1 8rem; min-width: 0; }
+.shape-field-guide .felt-scene { flex-grow: 1.2; border-radius: 12px; }
+.shape-field-guide .felt-trace path { stroke-width: 3px; }
+.shape-field-guide .felt-trace path + path { stroke-width: 1.6px; }
+.shape-field-guide strong { display: block; line-height: 1.25; }
+.shape-field-guide span { color: #594170; font-size: .88rem; }
+.shape-field-guide .felt-link { font-size: .92rem; text-align: left; }
+.shape-field-guide .felt-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.shape-field-guide .felt-missing button { position: relative; z-index: 1; }
+.shape-field-guide .felt-link:hover { text-decoration: underline; }
+.shape-atlas { padding-bottom: clamp(18px, 3vw, 42px); }
+.shape-lesson { background: #fffaf3; padding: clamp(14px, 3cqi, 32px); }
+.shape-lesson .felt-note, .shape-atlas .felt-note { margin: 15px 0 0; padding-block: 9px; }
+.shape-study {
+  --frame-curve: clamp(14px, 2cqi, 24px);
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 7px; color: var(--olive); align-items: center;
+}
+.shape-study > *, .shape-copy > *, .shape-pictures > * { min-width: 0; }
+.shape-study > .felt-pick { text-align: center; }
+.shape-atlas .shape-study .felt-chooser span { font-size: clamp(1.6rem, 5.7cqi, 3.25rem); }
+.shape-study .shape-tabs {
+  background: #f0e5e9; border-radius: 32px; display: flex; flex-wrap: wrap;
+  padding: 3px; margin: 0 0 10px; align-items: stretch; gap: 2px;
+}
+.shape-media > .felt-cues { max-width: 31rem; margin: 0 auto 10px; }
+.shape-study .shape-tabs button {
+  flex: 1 1 auto; min-height: 44px; padding: 7px 10px; border-radius: 27px;
+  color: #594363; display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  font: 500 1rem/1.2 var(--ui);
+}
+.shape-study .shape-tabs button[aria-pressed=true] {
+  background: #fffdfa; color: #542199; box-shadow: inset 0 0 0 1px #cfb3ea, 0 2px 6px #5730551a;
+}
+.shape-media { width: 100%; max-width: 45rem; margin-inline: auto; }
+.shape-pictures { display: grid; gap: 10px; align-items: start; grid-template-columns: minmax(0,1fr); }
+.shape-frame {
+  width: 100%; max-width: calc(max(300px, 52svh) * var(--ratio)); margin-inline: auto;
+  aspect-ratio: var(--ratio); border-radius: var(--frame-curve); background: #eee5db;
+}
+.shape-study .felt-scene { border-radius: var(--frame-curve); }
+.shape-study .shape-missing { aspect-ratio: auto; }
+.shape-transform, .shape-markers, .shape-trace, .shape-target {
+  position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0;
+}
+.shape-transform, .shape-markers, .shape-trace { pointer-events: none; }
+.shape-trace { fill: none; stroke: #37165c; stroke-linejoin: round; stroke-linecap: round; stroke-width: calc(3.6px / var(--magnification)); }
+.shape-trace :is(ellipse,path) + :is(ellipse,path) { stroke: #fff8ac; stroke-width: calc(1.8px / var(--magnification)); }
+.shape-trace ellipse + ellipse { stroke-dasharray: calc(5px / var(--magnification)) calc(4px / var(--magnification)); }
+.shape-frame { container-type: size; }
+.shape-markers line { stroke: #351355; stroke-width: 3; }
+.shape-markers line + line { stroke: #fffbe6; stroke-width: 1.5; }
+.shape-markers circle { fill: #fffbe6; stroke: #351355; stroke-width: 1.5; }
+.shape-study .shape-pin {
+  display: grid; place-items: center; position: absolute; pointer-events: auto;
+  width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 100%; color: #512593;
+}
+.shape-pin span {
+  display: grid; place-items: center; border: 2px solid #fff9f3; width: clamp(25px, 4cqi, 31px); aspect-ratio: 1;
+  background: #fff9f3; font: 700 16px/1 var(--ui); border-radius: 50%; box-shadow: 0 1px 5px #210f52a6, 0 0 0 1px #331e6599;
+}
+.shape-pin[aria-pressed=true] span { background: var(--grape); color: #fff8ac; }
+.shape-study :is(.shape-pin,.shape-target):focus-visible {
+  outline: 3px solid #381471; box-shadow: inset 0 0 0 6px white; outline-offset: -3px;
+}
+.shape-study .shape-target { cursor: crosshair; }
+.shape-mark, .shape-legend span:first-child::before {
+  width: 17px; height: 17px; background: #a51449; border: 3px solid white;
+  border-radius: 50%; box-shadow: 0 0 0 1px #651139; pointer-events: none;
+}
+.shape-mark { position: absolute; transform: translate(-50%, -50%); }
+.shape-sheet .shape-legend { display: flex; gap: 6px 21px; align-items: center; flex-wrap: wrap; font-size: .93rem; padding-top: 10px; }
+.shape-legend[data-line=true] span + span::before { height: 6px; border: 2px solid #37165c; border-radius: 6px; background: #fff8ac; }
+.shape-legend span { display: flex; gap: 7px; align-items: center; }
+.shape-legend span::before { content: ""; flex: none; box-sizing: border-box; }
+.shape-legend span + span::before { width: 24px; height: 16px; border-radius: 50%; border: 2px dashed #422060; }
+.shape-options, .shape-correct > div, .shape-references {
+  display: flex; gap: 0 14px; justify-content: space-between; align-items: center; flex-wrap: wrap;
+}
+.shape-study .shape-byline, .shape-options .felt-link {
+  font: 400 .9rem/1.24 var(--ui);
+}
+.shape-study .shape-byline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.shape-byline > *, .shape-references a {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; max-width: 100%; color: #594364;
+  overflow-wrap: anywhere; text-decoration-thickness: 1px; text-underline-offset: .19em;
+}
+.shape-references a { color: var(--grape); font-size: .94rem; }
+.shape-copy, .shape-correct { display: grid; gap: 12px; align-content: center; }
+.shape-correct { gap: 4px; font-size: 1rem; }
+.shape-instruction { min-height: 48px; display: flex; gap: 10px; align-items: center; margin-bottom: 8px !important; color: var(--grape); }
+.shape-instruction svg { flex: 0 0 auto; }
+.shape-study .shape-copy :is(h2,h3) {
+  color: #51315d; font: 400 clamp(1.63rem, 3.45cqi, 2.45rem)/1.08 var(--serif);
+  letter-spacing: -.038em; overflow-wrap: anywhere; text-wrap: pretty;
+}
+.shape-reading { display: grid; gap: 9px; text-wrap: pretty; }
+.shape-reading .felt-reading { padding: 0 !important; font-size: clamp(1rem, 1.75cqi, 1.12rem); line-height: 1.43; }
+.shape-reading b { color: #523092; }
+.shape-sheet .shape-reading { margin: 8px 0 4px; }
+.shape-sheet .shape-reading .felt-reading { font-size: clamp(.95rem, 1.65cqi, 1.1rem); line-height: 1.36; }
+.shape-copy .shape-try, .shape-contrast button, [data-pages] .shape-back {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; color: #54259d; font: 500 1rem/1.24 var(--ui); cursor: pointer;
+  background: transparent; padding: 8px 0; border: none; text-align: left;
+}
+.shape-copy .shape-try { justify-self: start; }
+.shape-study .felt-cues button { font: 500 1rem/1.2 var(--ui); background: #fffaf9; border-color: #b8a2b3; }
+.shape-study .felt-cues button[aria-pressed=true] { color: var(--grape); background: #f2e9ff; border-color: currentColor; }
+.shape-study .felt-cues button[aria-pressed=true] span { background: var(--grape); color: white; }
+.shape-copy .felt-variants { padding-block: 7px; border-block: 1px dashed #bda6ad; }
+.shape-contrast {
+  margin-top: clamp(12px,2.4cqi,26px); display: flex; align-items: center; flex-wrap: wrap;
+  gap: 5px 25px; padding-block: 15px; border-block: var(--stitch); font-size: 1rem;
+}
+.shape-contrast > div { flex: 1 1 20rem; min-width: 0; }
+.shape-contrast > div > strong { display: block; margin-bottom: 3px; color: #5c398e; }
+.shape-contrast .shape-difference {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start;
+  flex-basis: 23rem; padding-top: 6px; font: 500 1rem/1.26 var(--ui);
+}
+.shape-difference :is(button,figure) { min-width: 0; padding: 0; margin: 0; display: block; overflow-wrap: anywhere; }
+.shape-difference .shape-mini { margin: 0 auto 7px; }
+.shape-difference button { text-decoration: underline; text-underline-offset: .19em; }
+.shape-difference button svg { display: inline-block; vertical-align: middle; margin-left: .14em; }
+.shape-difference figcaption { color: #4b3157; }
+@container study (max-width: 14rem) {
+  .shape-contrast .shape-difference { grid-template-columns: minmax(0,1fr); }
+}
+[data-pages] .shape-back { margin: 6px clamp(14px,3cqi,32px); }
+[data-pages] .shape-back svg { flex: 0 0 auto; }
+.shape-origin {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  column-gap: 16px; margin-bottom: 12px; font: 400 .98rem/1.35 var(--ui);
+}
+.shape-origin span { min-width: 0; flex: 1 1 15rem; overflow-wrap: anywhere; }
+[data-pages] .shape-origin .shape-back { margin: 0; text-align: left; }
+.shape-study .shape-target { scroll-margin-block: 50px; }
+.shape-study[data-try=true] { display: block; }
+.shape-study[data-try=true] :is(.shape-copy, .felt-pick),
+.shape-study[data-try=true]:has(.shape-missing) .shape-correct :is(p, .felt-primary),
+[data-pages] :is(.term-detail,.cloud-detail):has(.shape-study[data-try=true]) :is(.term-detail-body,.detail-body),
+:is(.shape-lesson,.shape-atlas):has(.shape-study[data-try=true]) :is(.shape-contrast,.shape-references,.felt-note,.shape-origin) {
+  display: none;
+}
+.shape-study .shape-pin, .shape-study .felt-pin { scroll-margin-block: min(16svh, 150px); }
+[data-pages] .term-detail { width: min(990px,100%); container: word / inline-size; overscroll-behavior: contain; scroll-padding-block: 100px 20px; }
+[data-pages] .term-detail-heading {
+  display: grid; align-items: center; gap: 2px 10px; grid-template-columns: minmax(0,1fr) auto;
+  background: var(--paper); color: #49295d; padding: 14px clamp(14px,3cqi,32px); border-bottom: 1px solid var(--line);
+}
+[data-pages] .term-detail-heading > div { grid-column: 1; grid-row: 1; min-width: 0; }
+[data-pages] .term-detail-heading .detail-close { grid-column: 2; grid-row: 1; position: static; width: 44px; height: 44px; }
+[data-pages] .term-detail-heading .term-kind { color: #593490; font-size: .7rem; margin: 0 0 4px; }
+[data-pages] .term-detail-heading h2 {
+  margin: 0; color: #49295d; font: 400 clamp(1.65rem,7.2cqi,3rem)/1.03 var(--serif);
+  letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: pretty;
+}
+[data-pages] .term-detail-heading p { color: #5a465f; font: 400 1rem/1.22 var(--ui); margin: 3px 0 0; }
+[data-pages] .term-detail-heading .shape-back { grid-column: 1/-1; margin: 0; justify-self: start; }
+[data-pages] .term-detail-body, [data-pages] .cloud-detail .detail-body { padding: clamp(18px,3.8cqi,38px); }
+[data-pages] .term-detail-body > aside { margin: 18px 0 25px; padding: clamp(14px,2.4cqi,22px); border-radius: 18px; }
+[data-pages] .term-detail-body aside p { font: 400 1rem/1.45 var(--ui); }
+[data-pages] .term-detail-body .term-definition { margin-top: .5em; font-weight: 400; font-size: clamp(1.3rem,3cqi,1.55rem); }
+
+@container study (min-width: 46rem) {
+  .shape-study {
+    grid-template-columns: minmax(0,1.34fr) minmax(0,1fr);
+    gap: 10px clamp(22px,3.4cqi,52px);
+  }
+  .shape-study > .felt-pick { grid-column: 2; align-self: end; }
+  .shape-study .shape-media { grid-column: 1; grid-row: 1/3; }
+  .shape-study .shape-copy { grid-column: 2; grid-row: 1/3; }
+  .shape-study .felt-pick ~ .shape-copy { grid-row: 2; align-self: start; }
+  .shape-study .shape-tabs { margin: 0 auto 13px; max-width: 27rem; }
+  .shape-study[data-view=pair] { grid-template-columns: minmax(0,1fr); }
+  .shape-study[data-view=pair] > .felt-pick,
+  .shape-study[data-view=pair] :is(.shape-media,.shape-copy) { grid-column: 1; grid-row: auto; width: 100%; max-width: none; }
+  .shape-study[data-view=pair] .shape-pictures { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 20px; }
+  .shape-study[data-view=pair] .shape-sheet {
+    display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: center;
+  }
+  .shape-study[data-view=pair] .shape-reading { align-self: start; margin: 0; }
+  .shape-study[data-view=pair] .shape-copy {
+    grid-template-columns: repeat(2, minmax(0,1fr)); align-items: center; gap: 10px 24px;
+  }
+  .shape-study[data-view=pair] :is(.felt-variants,.felt-actions) { grid-column: 1/-1; }
+}
+@container study (max-width: 25rem) {
+  .shape-study .shape-tabs button { font-size: .95rem; padding-inline: 5px; gap: 4px; }
+  .shape-study .felt-cues button { padding: 9px 7px; font-size: .93rem; gap: 6px; }
+  .shape-options { gap: 0 6px; }
+  .shape-options .felt-link { font-size: .86rem; gap: 4px; }
+}
+@container study (max-width: 20rem) {
+  .shape-tabs svg, .shape-options svg { display: none; }
+  .shape-study .felt-cues button { overflow-wrap: anywhere; }
+}
+@container study (max-width: 16rem) {
+  .shape-study .felt-cues { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-height: 640px) {
+  @container word (min-width: 18rem) {
+    [data-pages] .term-detail-heading { position: sticky; top: 0; z-index: 4; }
+  }
+  [data-pages] .term-detail { scroll-padding-top: 170px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shape-pin span, .shape-study :is(.felt-cues,.shape-tabs) button { transition: color .18s, background .18s, transform .2s; }
+  .shape-pin[aria-pressed=true] span { transform: scale(1.12); }
+  .shape-transform { transition: transform .32s cubic-bezier(.2,.72,.3,1); }
+  .shape-trace { animation: shape-trace-in .24s ease-out both; }
+  .shape-trace path { animation: shape-outline .56s ease-in-out; }
+  /* With a non-scaling stroke, dash length follows the displayed size. Never leave a dash pattern on the final contour. */
+  @keyframes shape-outline { from { stroke-dasharray: 0 16; } to { stroke-dasharray: max(1cqi, 1cqb) 16; } }
+  .shape-reading { animation: shape-enter .24s ease-out; }
+  @keyframes shape-trace-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shape-enter { from { transform: translateY(3px); } }
+}
+@media (hover: hover) {
+  .shape-copy .shape-try:hover, .shape-options button:hover, [data-pages] .shape-back:hover { text-decoration: underline; }
+  .shape-study .shape-pin:hover span { transform: scale(1.14); }
+  .shape-study .shape-tabs button[aria-pressed=false]:hover { background: #fff8f8; }
+}

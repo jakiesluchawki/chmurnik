@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
-import { App } from "./App.jsx";
+import { App, previewLabel } from "./App.jsx";
 import { isMacWorkspace } from "./lib/native-workspace.js";
 import "./styles.css";
 import "./zgrywa.css";
@@ -16,6 +16,7 @@ import "./laboratory/nomenclature.css";
 import "./laboratory/observer.css";
 
 const isNative = Capacitor.isNativePlatform();
+if (previewLabel) document.title = "CHMURNIK · " + previewLabel + " | Atlas chmur i atmosfery";
 
 if (isNative || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1") {
   document.documentElement.classList.add("native-ios");

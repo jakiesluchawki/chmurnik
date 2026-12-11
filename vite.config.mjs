@@ -6,6 +6,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { publicInformationPages } from "./scripts/public-info-pages.mjs";
 import { clouds } from "./src/data/clouds.js";
+import { taxonomyTerms } from "./src/data/encyclopedia.js";
+import { plates } from "./src/sky-atlas/plates.js";
+import { studyPlate, studyTerm } from "./src/sky-atlas/cechy/studies.js";
 
 const base = process.env.CHMURNIK_BASE_PATH || "/";
 const workshopDirectory = fileURLToPath(new URL("./build/weather-bundle/", import.meta.url));
@@ -15,8 +18,9 @@ const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 // Vite emits glob imports before tree-shaking. Keep camera artwork out of both websites.
 export function pagesIllustrations() {
   const entry = fileURLToPath(new URL("./src/laboratory/art.js", import.meta.url));
-  const atlas = fileURLToPath(new URL("./src/sky-atlas/art/", import.meta.url));
+  const atlas = fileURLToPath(new URL("./src/sky-atlas/", import.meta.url));
   const trials = fileURLToPath(new URL("./src/sky-trials/lab-", import.meta.url));
+  const map = fileURLToPath(new URL("./src/warstwy/", import.meta.url));
   const cover = fileURLToPath(new URL("./src/components/recognition-cover.webp", import.meta.url));
   let enabled = false;
   let camera = false;
@@ -31,8 +35,10 @@ export function pagesIllustrations() {
     load(id) {
       if (!enabled && id === entry) return "export const labArt = () => undefined;";
       const file = id.split("?", 1)[0];
+      // The map also references artwork from CSS, before tree shaking.
+      if (!enabled && file === map + "Studio.jsx") return "export default () => null;";
       if ((!camera && file === cover) ||
-        (!enabled && (file.startsWith(atlas) || file.startsWith(trials)) && /\.(webp|jpg)$/.test(file))) {
+        (!enabled && (file.startsWith(atlas) || file.startsWith(trials) || file.startsWith(map)) && /\.(webp|jpg)$/.test(file))) {
         return "export default undefined;";
       }
     },
@@ -114,11 +120,11 @@ export function completeOfflineManifest() {
       const runtimeAssets = Object.keys(bundle)
         .filter((file) => /\.(?:js|css)$/.test(file) || /^assets\/lab-[\w-]+\.(?:webp|jpg)$/.test(file) || file.startsWith(workshopPrefix))
         .sort();
-      // Only the illustrated atlas bundle needs full, uncropped night photographs.
-      if (runtimeAssets.some(file => file.startsWith("assets/lab-sky-"))) {
-        runtimeAssets.push("assets/upper-atmosphere/noctilucent-clouds-laboe.jpg",
-          "assets/upper-atmosphere/nacreous-clouds-antarctica.jpg");
-      }
+      // Hashed examples are already in the bundle. Include the remaining
+      // public/ photographs used in the guided pairs, not the whole gallery.
+      const guided = runtimeAssets.some(file => file.startsWith("assets/lab-przyklad-"))
+        ? [...new Set([...plates.map(studyPlate), ...taxonomyTerms.map(studyTerm)]
+          .map(study => study.photo.src).filter(Boolean))].sort() : [];
       const directory = options.dir || "dist";
       const workerPath = resolve(directory, "service-worker.js");
       const source = await readFile(workerPath, "utf8");
@@ -147,6 +153,12 @@ export function completeOfflineManifest() {
       for (const [file, hash] of Object.entries(atlasHashes)) {
         const match = workshopAssets.find(path => path.startsWith("pogoda-preview/photos/") && workshopHashes[path] === hash);
         if (match) aliases[file] = match;
+      }
+      for (const file of guided) {
+        if (!/^assets\/(clouds|upper-atmosphere)\/[\w-]+\.jpg$/.test(file)) throw new Error("Unexpected study photo: " + file);
+        if (aliases[file.slice("assets/clouds/".length)]) continue;
+        runtimeAssets.push(file);
+        entryIntegrity[file] = "sha256-" + createHash("sha256").update(await readFile(resolve(directory, file))).digest("base64");
       }
       const version = createHash("sha256")
         .update(runtimeAssets.join("\n"))

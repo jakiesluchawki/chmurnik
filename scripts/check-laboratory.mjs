@@ -218,7 +218,7 @@ async function altitude(p, base) {
   await ground.press("Home");
   await ground.press("ArrowRight");
   assert.equal(await ground.inputValue(), "10");
-  await p.locator(".height-link").click();
+  await p.locator(".height-link[href='#/layers/lab']").click();
   const bench = p.locator(".height-workspace");
   const cliff = bench.locator(".height-board .height-terrain");
   const balloon = bench.locator(".height-board .height-level");
@@ -933,4 +933,3 @@ try {
   await browser?.close();
   await server?.close();
 }
-++ b/scripts/check-laboratory.mjs

@@ -106,6 +106,13 @@ export function searchCloudAtlas(
     .map(({ cloud }) => cloud);
 }
 
+export function matchingCue(term, query) {
+  if (!term.cues || !query) return null;
+  const text = normalizeCloudSearch(query).replace(/\s+/g, " ");
+  const index = term.cues.findIndex(label => normalizeCloudSearch(label) === text);
+  return index < 0 ? null : index;
+}
+
 function taxonomySearchScore(
   term,
   query,
@@ -118,10 +125,14 @@ function taxonomySearchScore(
 
   const directFields = [term.name, term.polish, term.id].map(normalizeCloudSearch);
   if (directFields.includes(query)) return 100;
+  if (matchingCue(term, query) !== null) return 95;
   if (query.length >= 3 && directFields.some((field) => field.includes(query))) return 90;
 
-  const aliasText = normalizeCloudSearch(term.searchTerms || []);
-  if (aliasText && includesSearchTokens(aliasText, query)) return 80;
+  // Short aliases are whole words: "wał" should not match the English "wall cloud".
+  const aliases = (term.searchTerms || []).map(normalizeCloudSearch);
+  if (aliases.includes(query) || (query.length >= 3 && aliases.some(alias => alias.split(" ").includes(query)))) return 90;
+  if (query.length >= 4 && aliases.some(alias => includesSearchTokens(alias, query))) return 80;
+  if (query.length >= 4 && term.cues?.some(label => normalizeCloudSearch(label).split(" ").some(word => word.startsWith(query)))) return 80;
 
   const allowsExplanatorySearch = query.includes(" ") || query.length >= 6;
   const explanatoryText = normalizeCloudSearch([
@@ -150,7 +161,12 @@ export function searchTaxonomyTerms(
     includeCompatibleGenera = false,
   } = {},
 ) {
-  const normalizedQuery = normalizeCloudSearch(query);
+  const normalizedQuery = normalizeCloudSearch(query).replace(/\s+/g, " ");
+  // A genus code or name requests compatible terms, not mentions in other aliases.
+  if (normalizedQuery && includeCompatibleGenera) {
+    const genus = cloudList.find(cloud => [cloud.code, cloud.name, cloud.polish].map(normalizeCloudSearch).includes(normalizedQuery));
+    if (genus) return terms.filter(term => (category === "all" || term.category === category) && term.genera.includes(genus.id));
+  }
   const isDirectGenusQuery = normalizedQuery
     && !includeCompatibleGenera
     && cloudList.some((cloud) => {
@@ -178,8 +194,9 @@ export function searchTaxonomyTerms(
     0,
   );
 
+  const floor = directMatchScore === 100 ? 100 : directMatchScore ? 80 : 0;
   return candidates
-    .filter(({ score }) => !directMatchScore || score >= 80)
+    .filter(({ score }) => score >= floor)
     .sort((first, second) => second.score - first.score || first.index - second.index)
     .map(({ term }) => term);
 }

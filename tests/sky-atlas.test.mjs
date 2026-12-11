@@ -42,6 +42,8 @@ test("both sites include the atlas; only native packages include the camera cove
     plugin.configResolved({ base, mode, command: "build" });
     for (const [asset, allowed] of [
       ["sky-atlas/art/lab-plate-cc.webp", preview], ["sky-atlas/art/lab-sky-ho-jj.jpg", preview],
+      ["sky-atlas/cechy/art/lab-detal-ksztalt.webp", preview], ["sky-atlas/cechy/teren/lab-przyklad-volutus.webp", preview],
+      ["warstwy/art/lab-warstwy-dolina.webp", preview],
       ["sky-trials/lab-kadr.webp", preview], ["components/recognition-cover.webp", internal],
     ]) {
       const file = fileURLToPath(new URL("../src/" + asset, import.meta.url));
@@ -157,9 +159,10 @@ test("the paired photographic transfer always has a real, local, credited subjec
     const photo = item.clues && item.cloud ? fieldExample(item) : item.photo;
     assert.ok(photo.author && photo.license && (photo.alt || photo.note));
     assert.match(photo.page, /^https?:\/\//);
-    const url = photo.src ? new URL("../public/" + photo.src, import.meta.url) : new URL("lab-sky-" + photo.file + ".jpg", art);
+    const url = photo.local ? new URL("../cechy/teren/lab-przyklad-" + photo.local + ".webp", art)
+      : photo.src ? new URL("../public/" + photo.src, import.meta.url) : new URL("lab-sky-" + photo.file + ".jpg", art);
     const info = await sharp(await readFile(url)).metadata();
-    assert.equal(info.format, "jpeg");
+    assert.equal(info.format, photo.local ? "webp" : "jpeg");
     if (photo.width) assert.deepEqual([info.width, info.height], [photo.width, photo.height]);
     if (photo.license.startsWith("CC")) assert.match(licenseLink(photo.license), /^https:\/\/creativecommons\.org\//);
     sources.add(photo.page);

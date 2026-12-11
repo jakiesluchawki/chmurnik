@@ -1,0 +1,109 @@
+/* Map and cross section share a calibrated 1983 by 793 drawing grid. */
+.ws .ws-art [data-touch] {touch-action:pan-y;cursor:pointer}
+.ws .ws-art [data-vertical] {touch-action:pan-y;cursor:ns-resize}
+.ws .ws-art [data-grip] {touch-action:none;cursor:ns-resize}
+.ws .ws-art .ws-grip {position:absolute;display:grid;place-items:center;left:9%;
+  width:44px;height:44px;transform:translate(-50%,-50%);z-index:3;user-select:none;-webkit-user-select:none}
+.ws .ws-grip svg:not(.ws-drawing) {width:27px;height:27px;color:#522198;padding:3px;background:#fff9ee;
+  border-radius:50%;box-shadow:0 0 0 2px #5b279e, 0 2px 6px #30204baa;pointer-events:none}
+.ws .ws-grip:active svg {transform:scale(1.1)}
+.ws .ws-drawing .ws-region {pointer-events:all;cursor:pointer;fill:transparent}
+.ws .ws-region[data-chosen=true] {fill:#612cc447;stroke:#42126f;stroke-width:3px;vector-effect:non-scaling-stroke}
+@container ws-art (max-width:24em) {
+  .ws .ws-profile:has(.ws-grip) .ws-caption>span {display:none}
+  .ws .ws-profile:has(.ws-grip) .ws-caption {justify-content:flex-end}
+}
+.ws :is(.ws-profile,.ws-valley,.ws-witness,.ws-plot,.ws-energy-scene,.ws-bars,.ws-strip,.ws-hygrometer) {
+  position:relative;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none;
+}
+.ws :is(.ws-profile,.ws-valley,.ws-witness,.ws-plot,.ws-energy-scene,.ws-hygrometer) {background:#59649e;border-radius:20px}
+.ws .ws-sheet,.ws .ws-drawing,.ws-lens {position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;pointer-events:none}
+.ws .ws-sheet {z-index:-1;object-fit:cover}
+.ws .ws-profile .ws-sheet,.ws .ws-valley .ws-sheet {object-fit:fill}
+.ws .ws-valley,.ws .ws-profile {aspect-ratio:1983/793;width:100%}
+.ws .ws-valley {border-radius:21px 21px 7px 7px;background:#a6915e}
+.ws .ws-view+.ws-profile {border-radius:7px 7px 21px 21px}
+.ws .ws-lens {z-index:-1;overflow:hidden;animation:ws-lens-in .36s ease-out}
+.ws .ws-lens img {width:100%;height:302%;max-width:none;display:block;object-fit:fill;transform:translateY(calc(var(--ws-frame) - .1%))}
+@keyframes ws-lens-in {from{opacity:.55;transform:scale(1.035)}to{opacity:1;transform:none}}
+.ws .ws-mapkey,.ws .ws-maplock,.ws .ws-distance,.ws .ws-switch {
+  display:block;position:absolute;z-index:2;color:#fff;background:#2e1d40ef;border-radius:40px;
+  padding:5px 10px;line-height:1.04;font-size:clamp(.8rem,3cqw,1rem);font-weight:700;pointer-events:none;
+}
+.ws .ws-mapkey {top:9px;left:9px;max-width:60%}
+.ws .ws-maplock {left:50%;bottom:9px;transform:translateX(-50%);width:max-content;max-width:90%}
+.ws button.ws-switch {
+  top:4px;right:5px;max-width:36%;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:6px 12px;line-height:1.12;pointer-events:auto;background:#fff7edf5;color:#522198;
+  box-shadow:0 2px 6px #2c11333b;
+}
+.ws button.ws-switch:focus-visible {outline-offset:-5px;}
+.ws .ws-sites {margin-top:5px;box-shadow:none;background:none;gap:4px;grid-template-columns:repeat(3, minmax(0,1fr));padding:0}
+.ws .ws-sites button {font-size:clamp(.92rem,3cqw,1.04rem);border-radius:9px;padding:5px 2px;background:#fff6ee}
+.ws .ws-sites small {display:block;font-weight:400;font-size:.84em;margin-top:2px;line-height:1.12}
+.ws .ws-profile-key {display:none}
+.ws .ws-trail {border-top:2px dashed #fff8edf0;position:absolute;inset:50% 0 auto;filter:drop-shadow(0 1px 2px #3d241f)}
+.ws .ws-dot,.ws .ws-bead {position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;
+  width:22px;height:22px;background:#fffbed;color:#4a3920;display:grid;place-items:center;
+  box-shadow:0 2px 6px #34205077;font-size:.8rem;font-weight:700;font-style:normal;line-height:1}
+.ws .ws-bead {width:26px;height:26px;background:#6631d0;border:4px solid white;
+  box-shadow:0 0 0 5px #fff3d545,0 2px 7px #30204b90;transition:left var(--w-motion)}
+.ws-profile .ws-drawing path,.ws-profile .ws-drawing use {vector-effect:non-scaling-stroke;stroke-linecap:butt;fill:none}
+.ws .ws-drawing clipPath path {fill:white}
+.ws .ws-wire {stroke:#4326548c;stroke-width:6px}
+.ws .ws-yarn {stroke:#ffed9c;stroke-width:3px}
+.ws .ws-hidden {stroke:#fff9de;stroke-width:2px;stroke-dasharray:6 6}
+.ws .ws-deck-edge {stroke:#422f5373;stroke-width:3px}
+.ws .ws-deck-stitch {stroke:#fffbfa;stroke-width:1.45px;stroke-dasharray:5 3}
+.ws .ws-caption {position:absolute;inset:0 0 auto;display:flex;align-items:baseline;justify-content:space-between;
+  background:linear-gradient(#1b174f8c,transparent);color:white;gap:5px;padding:clamp(9px,2.1cqw,16px) clamp(10px,2.7cqw,18px);
+  line-height:1.1;pointer-events:none;font-size:clamp(.8rem,2.7cqw,1rem);text-shadow:0 1px 4px #180d2b;font-weight:700}
+.ws .ws-caption strong {color:#fff3ca;text-align:right}
+.ws .ws-pointer {position:absolute;left:var(--ws-x);top:var(--ws-from);bottom:calc(100% - var(--ws-to));width:0;pointer-events:none;
+  filter:drop-shadow(0 1px 2px #36234f77)}
+.ws .ws-pointer::before {content:"";position:absolute;inset:0 -1.5px;background:white}
+.ws .ws-pointer.down::before {background:repeating-linear-gradient(white 0 4px,transparent 4px 7px)}
+.ws .ws-spot,.ws .ws-end {position:absolute;top:0;width:17px;height:17px;border-radius:50%;border:3px solid white;
+  background:#602abc;box-shadow:0 0 0 1px #431e7b70;transform:translate(-50%,-50%)}
+.ws .ws-end {top:100%;width:11px;height:11px;background:#fff6df;box-shadow:0 0 0 2px #4c386ea8}
+.ws .down .ws-spot {top:100%}
+.ws .rock .ws-spot {background:#812f32}
+.ws .down .ws-end {top:0}
+.ws .ws-pointer.short::before {display:none}
+.ws .ws-pointer.short .ws-spot {width:14px;height:14px;border-width:2px}
+.ws .ws-pointer .ws-distance {left:13px;top:50%;width:max-content;padding:4px 8px;transform:translateY(-50%);font-size:clamp(.79rem,2.7cqw,1rem)}
+.ws .ws-pointer .ws-distance.left {right:13px;left:auto}
+.ws .rock .ws-distance {background:#782a30}
+.ws .ws-measures,.ws .ws-column,.ws .ws-tags {background:#fff8ef;border-radius:18px;padding:8px 18px;font-size:1rem}
+.ws .ws-measures p {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:10px 0}
+.ws .ws-measures p+p {border-top:1px dashed var(--w-hair)}
+.ws .ws-measures b {color:#523560}
+.ws .ws-column {padding:10px 12px 12px}
+.ws .ws-column-head {margin:0 2px 8px;font-size:.925rem;font-weight:bold}
+.ws .ws-column-body {display:grid;gap:4px}
+.ws .ws-slice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:4px;padding:12px 14px;min-height:46px;color:#332746;
+  border-radius:12px;background:linear-gradient(100deg,#fff8ebbb,#fffdedbb),url(../sky-atlas/art/lab-plate-st.webp) center 9%/cover}
+.ws .ws-slice.gap {color:white;background:linear-gradient(100deg,#271b6b85,#27247699),url(../sky-atlas/art/lab-plate-blank.webp) center 10%/cover}
+.ws .ws-slice[aria-pressed=true] {outline:3px solid #6c32c6;outline-offset:-3px;box-shadow:inset 0 0 0 5px #fff8e6}
+.ws .ws-slice[aria-pressed=true]:focus-visible {outline:3px solid #341163;outline-offset:1px;}
+@container ws-art (max-width:19em) {
+  .ws .ws-mapkey {font-size:.77rem;max-width:49%}
+  .ws button.ws-switch {max-width:42%;padding:5px 9px}
+  .ws .ws-caption>span {display:none}
+  .ws .ws-caption {justify-content:flex-end}
+  .ws .ws-dot span {display:none}
+}
+@container ws-art (max-width:15em) {
+  .ws .ws-mapkey,.ws .ws-caption,.ws .ws-distance {display:none}
+  .ws button.ws-switch {max-width:72%;font-size:.79rem}
+  .ws .ws-sites button{font-size:.85rem}
+  .ws .ws-view .ws-options.ws-sites {grid-template-columns:1fr}
+  .ws .ws-view .ws-options.ws-sites button {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px 12px}
+  .ws .ws-profile-key {display:block;font-weight:700;color:var(--w-deep);font-size:.92rem}
+  .ws .ws-valley:has(.ws-maplock) {overflow:visible;margin-bottom:3em}
+  .ws .ws-valley:has(.ws-maplock) .ws-sheet,.ws .ws-valley:has(.ws-maplock) .ws-lens {border-radius:inherit}
+  .ws .ws-maplock {position:absolute;top:calc(100% + 6px);bottom:auto;left:0;transform:none;
+    color:var(--w-deep);background:none;max-width:100%;padding:0;line-height:1.25;font-size:.92rem}
+  .ws .ws-slice {padding:12px}
+}

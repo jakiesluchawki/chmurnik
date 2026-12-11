@@ -44,6 +44,7 @@ const sizes = values.trials || values.plates ? [[320, 568], [375, 667], [390, 84
 const widths = sizes.filter(([w]) => !values.width || w === +values.width);
 assert.ok(widths.length);
 const button = (p, name) => p.getByRole("button", { name, exact: true });
+const homeLink = p => button(p, /^Chmurnik, (?:atlas chmur i atmosfery|Podgląd \d+\.\d+), strona główna$/);
 const activate = (p, target) => p.viewportSize().width < 800 ? target.tap() : target.click();
 const shot = async (p, label) => {
   await p.evaluate(() => document.fonts.ready);
@@ -652,7 +653,8 @@ async function checkCard(p, cloud, index) {
   const image = dialog.locator(".diagnostic-gallery .lab-photo-pick img");
   const loupe = button(dialog, "Włącz lupę");
   await loupe.waitFor();
-  await decodeImages(p, ".cloud-detail img", 4);
+  await decodeImages(p, ".cloud-detail .shape-sketch img", 1);
+  await decodeImages(p, ".cloud-detail figure img, .cloud-detail .diagnostic-gallery__thumbs img", 4);
   await shot(p, "card-" + cloud);
   const [source, distance] = await image.evaluate(img => [img.getAttribute("src"), img.getBoundingClientRect().top]);
   assert.ok(source.endsWith(photo.src), source + " instead of " + photo.src + " at " + distance);
@@ -684,7 +686,7 @@ async function checkCard(p, cloud, index) {
 }
 
 async function placement(p, base) {
-  const home = button(p, "Chmurnik, atlas chmur i atmosfery, strona główna");
+  const home = homeLink(p);
   await p.goto(base + "#/learn");
   await home.click();
   await button(p, "Dobierz lekcje dla siebie").click();
@@ -735,7 +737,7 @@ async function lesson(p, base) {
   const module = learningModules[2];
   const chapters = lessons[module.id].chapters;
   const current = p.locator("#chapter-" + module.id + "-" + chapters[3].number + ".is-active");
-  const home = button(p, "Chmurnik, atlas chmur i atmosfery, strona główna");
+  const home = homeLink(p);
   const rail = p.locator(".lesson-contents button");
   await p.goto(base + "#/learn");
   await p.locator(".learning-card").nth(2).click();
@@ -988,7 +990,7 @@ async function memoryOnly(p, base) {
   await p.goto(base + "#/learn/" + learningModules[2].id);
   await p.locator(".lesson-contents button").nth(3).click();
   await p.locator(".study-warning").first().waitFor();
-  const home = button(p, "Chmurnik, atlas chmur i atmosfery, strona główna");
+  const home = homeLink(p);
   await home.click();
   await button(p, "Wznów lekcję 03 · rozdział 4").click();
   await p.locator(".lesson-contents button[data-chapter-index='3'][aria-current]").waitFor();

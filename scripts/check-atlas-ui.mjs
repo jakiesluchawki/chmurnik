@@ -5,6 +5,9 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createServer } from "vite";
 import { clouds } from "../src/data/clouds.js";
+import { photoClues } from "../src/laboratory/photo-clues.js";
+import { plateFor } from "../src/sky-atlas/plates.js";
+import { galleryFeatures } from "../src/sky-atlas/cechy/studies.js";
 import { cloudProfiles, taxonomyTerms } from "../src/data/encyclopedia.js";
 import { getNomenclatureOrigins } from "../src/lib/nomenclature.js";
 
@@ -21,7 +24,7 @@ let page;
 const errors = [];
 let checked = 0;
 try {
-  server = await createServer({ server: { host: "127.0.0.1", port: 4179 }, define: {
+  server = await createServer({ mode: values.native ? "native" : "development", server: { host: "127.0.0.1", port: 0 }, define: {
     "import.meta.env.VITE_QA_NATIVE_LAYOUT": JSON.stringify(values.native ? "1" : "0"),
     "import.meta.env.VITE_QA_NO_ONBOARDING": '"1"',
   } });
@@ -46,17 +49,63 @@ try {
       for (const value of [cloud.headline, cloud.trap, profile.essence, profile.composition, ...profile.aviation]) {
         assert.ok(text.includes(value), `${cloud.id}: ${value}`);
       }
+      const pages = server.config.base === "/" || (server.config.base === "/chmurnik/" && !values.native);
+      if (pages) {
+        await dialog.locator('.shape-study[data-view="drawing"] .felt-pin').first().waitFor();
+        assert.equal(await dialog.locator(".felt-pin").count(), 2);
+        assert.equal(await dialog.locator(".shape-sheet.felt-photo").count(), 0);
+        await dialog.getByRole("button", { name: /^Galeria i lupa/ }).click();
+      }
       for (const [index, photo] of cloud.images.entries()) {
         const label = `Pokaż kadr ${index + 1} z ${cloud.images.length}`;
-        const pages = server.config.base === "/chmurnik/" && !values.native;
         await dialog.getByRole("button", { name: pages ? label : label + ": " + photo.note, exact: true }).click();
         const reveal = dialog.getByRole("button", { name: "Pokaż opis zdjęcia", exact: true });
         await reveal.waitFor();
         assert.equal(await reveal.getAttribute("aria-expanded"), "false");
         assert.equal(await dialog.getByRole("heading", { name: photo.diagnostic, exact: true }).count(), 0);
+        const question = dialog.getByRole("heading", { name: photoClues[photo.id].question, exact: true });
+        if (pages) {
+          await question.waitFor({ state: "visible", timeout: 5000 });
+          assert.equal(await dialog.getByText(photoClues[photo.id].cue, { exact: true }).count(), 0);
+          await checkOverflow(dialog, photo.id + "/question/" + width);
+          const sketch = dialog.locator(".shape-sketch");
+          const [plate] = galleryFeatures[photo.id];
+          await sketch.locator("img").evaluate(img => img.decode());
+          assert.ok((await sketch.locator("img").getAttribute("src")).includes("lab-plate-" + plate + ".webp"));
+          const small = await sketch.boundingBox();
+          await sketch.click();
+          assert.equal(await sketch.getAttribute("aria-expanded"), "true");
+          assert.ok((await sketch.boundingBox()).width > small.width);
+          await checkOverflow(dialog, photo.id + "/sketch/" + width);
+          await sketch.click();
+          assert.equal(await sketch.getAttribute("aria-expanded"), "false");
+        }
+        const guide = dialog.locator(".shape-field-guide");
+        assert.equal(await guide.count(), 0, "The guide must not give the answer away");
         await reveal.click();
         await dialog.getByRole("heading", { name: photo.diagnostic, exact: true }).waitFor();
         assert.ok((await dialog.textContent()).includes(photo.note));
+        if (pages) {
+          assert.ok(await question.isVisible());
+          const [key, focus] = galleryFeatures[photo.id];
+          const clue = plateFor(key).clues[focus];
+          await guide.getByText(clue.title, { exact: true }).waitFor();
+          assert.equal(await dialog.locator(".shape-sketch").count(), 0);
+          const link = await guide.getByRole("button").boundingBox();
+          const sheet = await dialog.boundingBox();
+          const top = await dialog.locator(".atlas-plate-title").boundingBox();
+          assert.ok(link.y > top.y + top.height && link.y + link.height <= sheet.y + sheet.height + 1,
+            photo.id + " / " + width + ": the highlighted sketch must be in view");
+          assert.equal(await guide.locator(".felt-trace path").first().getAttribute("d"), clue.line);
+          await checkOverflow(dialog, photo.id + "/" + width);
+          await guide.getByRole("button", { name: "Pokaż w kadrze: " + clue.title }).click();
+          const point = dialog.locator(".photo-loupe[data-reference] .lab-photo-mark");
+          await point.waitFor();
+          const { x, y } = photoClues[photo.id];
+          assert.deepEqual(await point.evaluate(el => [el.style.left, el.style.top]), [x + "%", y + "%"]);
+          await dialog.getByRole("button", { name: "Wróć do zdjęcia", exact: true }).click();
+          await point.waitFor({ state: "hidden" });
+        }
         assert.equal(await dialog.getByRole("button", { name: "Ukryj opis zdjęcia", exact: true }).getAttribute("aria-expanded"), "true");
         await dialog.locator("img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
       }
@@ -134,6 +183,11 @@ try {
       const text = await dialog.textContent();
       for (const value of [term.definition, term.diagnostic]) assert.ok(text.includes(value), term.id);
       await checkOverflow(dialog, `${term.id}/${width}`);
+      if (pages) {
+        await dialog.locator('.shape-study[data-view="drawing"] .shape-pin').first().waitFor();
+        assert.equal(await dialog.locator(".shape-pin").count(), 2, term.id);
+        assert.equal(await dialog.locator(".shape-sheet.felt-photo").count(), 0, term.id);
+      }
       if (["virga", "tuba"].includes(term.id)) await page.screenshot({ path: resolve(output, `${width}-${term.id}.png`) });
       await page.keyboard.press("Escape");
       checked++;

@@ -76,6 +76,10 @@ describe the actual learner activity present in the product.
   Label the two kinds of evidence. In a construction task, offer only
   source-backed combinations, test every reachable outcome and distinguish
   "not in this collection" from "impossible in nature".
+- Keep that learning order when entering from a glossary, cross-reference or
+  search, not just the front door. Test both views of each cue. Point out
+  evidence where it is in each frame, never at the same percentages by
+  default. Distinguish morphology from a history that needs a time sequence.
 - In synthetic diagrams, verify that labels and conclusions agree with the
   plotted data. A level outside the supplied profile is unknown there, not a
   value to invent or clamp to the chart edge.

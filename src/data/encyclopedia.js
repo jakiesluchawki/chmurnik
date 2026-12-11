@@ -151,9 +151,9 @@ export const taxonomyTerms = [
     name: "volutus",
     polish: "walcowaty",
     definition:
-      "Długi, poziomy, odizolowany wał chmurowy obracający się wokół osi poziomej i przemieszczający się jako spójna struktura.",
+      "Długi, poziomy wał chmurowy, zwykle nisko nad ziemią i oddzielony od innych chmur. Często wygląda tak, jakby powoli obracał się wokół poziomej osi.",
     diagnostic:
-      "W przeciwieństwie do arcus jest oddzielony od chmury macierzystej i nie stanowi jej przyczepionej krawędzi szkwałowej.",
+      "Sprawdź, czy wał jest oddzielony od chmury nad nim. Jeśli tworzy jej wysuniętą krawędź, rozważ arcus. Volutus to zwykle postać Stratocumulus, rzadziej Altocumulus.",
     searchTerms: ["wał", "roll cloud", "walec"],
     genera: ["altocumulus", "stratocumulus"],
     sourceIds: wmoSources,
@@ -554,7 +554,7 @@ export const taxonomyTerms = [
     definition:
       "Cała chmura lub jej większa część przechodzi w nowy rodzaj. Nazwa pierwotnego rodzaju otrzymuje końcówkę -mutatus.",
     diagnostic:
-      "Przykład: Stratocumulus stratomutatus oznacza, że warstwa Stratus przekształciła się w chmurę z wyraźnymi kłębami lub wałami.",
+      "Stratus stratocumulomutatus to gładka warstwa powstała z ławicy Stratocumulus. W odwrotną stronę: gdy Stratus zmienia się w ławicę kłębów lub wałów, powstaje Stratocumulus stratomutatus.",
     genera: ["cirrus", "cirrocumulus", "cirrostratus", "altocumulus", "altostratus", "nimbostratus", "stratocumulus", "stratus", "cumulus", "cumulonimbus"],
     sourceIds: wmoSources,
   },

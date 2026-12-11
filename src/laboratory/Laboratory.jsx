@@ -322,14 +322,15 @@ function Station({ station, lessonHref }) {
   </main>;
 }
 
-function LaboratoryPage({ station, from, resumeLesson, today }) {
+function LaboratoryPage({ station, from, resumeLesson, today, previewLabel }) {
   useLayoutEffect(() => {
     const initial = document.title;
-    document.title = (station ? station.title + " · " : "") + "Laboratorium pogody · Chmurnik";
+    document.title = (station ? station.title + " · " : "") + "Laboratorium pogody · Chmurnik"
+      + (previewLabel ? " · " + previewLabel : "");
     document.querySelector(".lab h1")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
     return () => { document.title = initial; };
-  }, [station, from]);
+  }, [station, from, previewLabel]);
   if (!station) return <Catalogue today={today} />;
   const origin = station.lessons.includes(from);
   const lessonHref = "#/learn/" + (origin ? from : station.lessons[0]) + (origin && resumeLesson ? "/czytaj" : "");

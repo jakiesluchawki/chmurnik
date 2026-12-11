@@ -353,10 +353,27 @@ try {
     await images(".felt-photo-pair img", 2);
     await page.reload();
     await images('.felt-photo-pair img[src*="lab-sky-ho-jj"]');
-    await images('.felt-photo-pair img[src*="cumulonimbus-calvus"]');
+    await images('.felt-photo-pair img[src*="lab-przyklad-calvus"]');
     await tap("Ilustracje");
     await images(".felt-curtain img", 2);
     report.checks.offlinePlates = true;
+
+    await page.goto(base + "#/atlas/encyclopedia/volutus/pokaz");
+    await page.reload();
+    const lesson = page.locator('.term-detail [data-study="volutus"]');
+    await images('.term-detail [data-study="volutus"][data-view="drawing"] .shape-print');
+    await lesson.getByRole("button", { name: "Ilustracja, punkt 2: Wolne niebo", exact: true }).click();
+    await lesson.getByRole("button", { name: "Oba", exact: true }).click();
+    await images('.term-detail [data-study="volutus"] .shape-print', 2);
+    await images('.term-detail .felt-photo img[src*="lab-przyklad-volutus"]');
+    assert.equal(await lesson.locator(".shape-trace").count(), 2);
+    await page.locator(".term-detail .shape-difference button").click();
+    await images('.term-detail [data-study="arcus"][data-view="drawing"] .shape-print');
+    await tap("Wróć do: volutus");
+    await images('.term-detail [data-study="volutus"] .shape-print');
+    await tap("Zamknij hasło");
+    await page.locator(".term-detail").waitFor({ state: "hidden" });
+    report.checks.offlineIllustratedTerms = true;
 
     for (const key of ["nlc", "aurora", "nacre"]) {
       await page.goto(base + "#/atlas/noc/" + key);

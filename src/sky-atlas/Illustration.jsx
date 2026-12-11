@@ -9,7 +9,7 @@ export function imageFor(key) {
   return art["./art/lab-plate-" + key + ".webp"];
 }
 
-export function Illustration({ plate, numbered = false, focus, onFocus }) {
+export function Illustration({ plate, numbered = false, focus, onFocus, children }) {
   const [unavailable, setUnavailable] = useState(null);
   const [retry, setRetry] = useState(0);
   const key = plate?.key || "blank";
@@ -26,12 +26,12 @@ export function Illustration({ plate, numbered = false, focus, onFocus }) {
         <path pathLength="1" d={clue.line} />
         <path pathLength="1" d={clue.line} />
       </svg>}
-      {numbered && plate?.clues?.map((point, index) => <button key={index} className="felt-pin"
+      {numbered && (children ?? plate?.clues?.map((point, index) => <button key={index} className="felt-pin"
         style={{ left: (point.x / 3) + "%", top: (point.y / 2) + "%" }}
         aria-label={"Punkt " + (index + 1) + ": " + point.title}
         aria-pressed={focus === index} onClick={() => onFocus(focus === index ? null : index)}>
         <span>{index + 1}</span>
-      </button>)}
+      </button>))}
     </>}
   </div>;
 }

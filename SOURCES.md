@@ -59,6 +59,27 @@ Windy API.
 Each selected image is audited individually; the reputation of a host site
 does not substitute for a license check.
 
+## Atlas and layers preview (11 December 2026)
+
+The [Polish image register](design/atlas-photo-sources.md) pairs every
+WMO entry, teaching plate and gallery frame with its author, terms of
+reuse, source page and the feature to inspect. The drawings are generated
+teaching models. They are never used as field evidence. The photographs
+are full-frame references; traces, markers and zoom are interface layers.
+
+The new term collection adds 39 Wikimedia Commons images converted to
+WebP and one [NOAA/NSSL case photograph](https://www.nssl.noaa.gov/tools/decision/cases/010529/case.html)
+included as the original JPEG, with [NSSL attribution and terms](https://www.nssl.noaa.gov/disclaimer.php).
+The remaining nine terms reuse checked images from the existing collections.
+Historical credit matters: the original Ns1 upload was by LivingShadow,
+and the distributed version uses the subsequent color adjustment by Togabi.
+
+[Layer readings](src/warstwy/chapters.js) link specific interactions to
+the WMO Cloud Atlas for definitions, NWS for explanatory examples, ECMWF
+for handling below-ground values and the FAA for training context. Windy
+links describe the product interface only. None of the synthetic cases
+provide current conditions or operational advice.
+
 ## Version 1 Photograph Register
 
 The atlas uses the lead photographs of the corresponding English Wikipedia

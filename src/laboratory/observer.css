@@ -390,8 +390,8 @@ body:has(.app-shell[data-pages]) { min-width: 0; }
   border-radius: 0;
   background: #ffeef3;
   grid-template-columns: minmax(0, 1.52fr) minmax(18rem, 1fr);
-  grid-template-areas: "picture notes" "rail notes" ". notes";
-  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "picture question" "picture notes" "rail notes" ". notes";
+  grid-template-rows: auto auto auto 1fr;
 }
 [data-pages] .diagnostic-gallery__stage figure { grid-area: picture; }
 [data-pages] .diagnostic-gallery .photo-loupe { --frame-height: min(67cqi, 46svh, 438px); }
@@ -416,14 +416,45 @@ body:has(.app-shell[data-pages]) { min-width: 0; }
 [data-pages] .diagnostic-gallery__thumbs span { left: 3px; bottom: 3px; font: 500 .81rem/1.1 var(--ui); padding: 2px; border-radius: 6px; }
 [data-pages] .diagnostic-gallery__stage:has(.photo-loupe) .diagnostic-gallery__analysis {
   grid-area: notes;
+  justify-content: flex-start;
+  min-height: 0;
   background: var(--white);
   gap: 10px;
   padding: clamp(14px, 3cqi, 30px);
   overflow-wrap: anywhere;
 }
 [data-pages] .diagnostic-gallery__analysis > button { min-height: 44px; margin: 0; align-self: stretch; }
-.atlas-plate-prompt { min-width: 0; max-width: 100%; }
-.atlas-plate-prompt h4 { font-size: clamp(1.85rem, 3.9cqi, 2.6rem); }
+.atlas-plate-prompt {
+  grid-area: question;
+  scroll-margin-top: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  background: var(--white);
+  padding: clamp(14px, 3cqi, 30px) clamp(14px, 3cqi, 30px) 0;
+  align-content: end;
+}
+.atlas-plate-prompt h4 {
+  margin: 8px 0 0;
+  font: 590 clamp(1.7rem, 3.1cqi, 2rem)/1.16 var(--serif);
+  color: #514927;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.atlas-plate-instruction { margin: 0; color: #514927; font: 400 1rem/1.43 var(--ui); }
+.atlas-plate-answer { min-width: 0; width: 100%; scroll-margin-top: 60px; }
+.shape-sketch {
+  position: relative; display: block; width: min(52%, 180px); min-width: 72px;
+  border-radius: 12px; border: 0; padding: 0; overflow: hidden; background: #d7edfc;
+  cursor: zoom-in;
+}
+.shape-sketch[aria-expanded=true] { width: 100%; cursor: zoom-out; }
+.shape-sketch img { width: 100%; height: auto; display: block; }
+.shape-sketch svg {
+  position: absolute; bottom: 3px; right: 3px; border-radius: 50%;
+  color: #512699; background: var(--white); padding: 2px;
+}
 [data-pages] .diagnostic-gallery__analysis .text-button { justify-content: center; }
 [data-pages] .diagnostic-gallery__analysis .diagnostic-gallery__content { flex: 0 1 auto; }
 [data-pages] .diagnostic-gallery__analysis .diagnostic-gallery__content > p { font: 400 1rem/1.43 var(--ui); color: #514927; margin: 0; }
@@ -436,10 +467,17 @@ body:has(.app-shell[data-pages]) { min-width: 0; }
 [data-pages] .cloud-detail .detail-observer-action { background: var(--white); border-radius: 16px; }
 [data-pages] .cloud-detail .detail-observer-action small { color: #514927; font-size: .92rem; }
 @container plate (width < 46rem) {
-  .atlas-plate-prompt { display: none; }
+  .atlas-plate-instruction { display: none; }
+  .atlas-plate-prompt { padding: 10px 14px; align-items: center; }
+  .atlas-plate-prompt:has(.shape-sketch[aria-expanded=false]) {
+    grid-template-columns: clamp(72px, 23cqi, 126px) minmax(0, 1fr);
+  }
+  .atlas-plate-prompt .shape-sketch { width: 100%; }
+  .atlas-plate-prompt .eyebrow { display: none; }
+  .atlas-plate-prompt h4 { margin: 0; font: 600 1.025rem/1.32 var(--ui); color: #502670; }
   [data-pages] .diagnostic-gallery__stage:has(.photo-loupe) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "picture" "rail" "notes";
+    grid-template-areas: "question" "picture" "rail" "notes";
     grid-template-rows: auto;
   }
 }
