@@ -68,10 +68,15 @@ if (values.laboratory || values.atlas) {
     assert.ok(actual.some(file => /^assets\/recognition-cover-.*\.webp$/.test(file)
       && assets[file] === hash(resolve(root, "src/components/recognition-cover.webp"))),
       "Missing camera artwork");
-    folders.push("src/sky-atlas/art", "src/sky-trials");
+    const reader = scripts(/^assets\/Reader-.*\.js$/);
+    for (const phrase of ["Czy to wiatr na pasie?", "Własna mapa", "Jak czytać Windy", "Odczytaj skalę"]) {
+      assert.ok(reader.includes(phrase), "Missing map activity: " + phrase);
+    }
+    assert.ok(scripts(/^assets\/studio-.*\.js$/).includes("Wybierz warstwę. Teraz: "));
+    folders.push("src/sky-atlas/art", "src/sky-atlas/cechy", "src/sky-trials", "src/warstwy/art");
   }
   const source = folders.flatMap(folder => files(resolve(root, folder))
-    .filter(name => /^lab-.*\.(?:webp|jpg)$/.test(name))
+    .filter(name => /(?:^|\/)lab-[^/]+\.(?:webp|jpg)$/.test(name))
     .map(name => hash(resolve(root, folder, name))));
   const packed = actual.filter(name => /^assets\/lab-.*\.(?:webp|jpg)$/.test(name));
   assert.ok(source.length > 0);

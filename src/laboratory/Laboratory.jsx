@@ -7,10 +7,9 @@ import { weatherWorkshopCatalog } from "../lib/weather-lesson-links.js";
 import { labArt } from "./art.js";
 import { stationHref, stations } from "./catalog.js";
 import { notebook } from "./notebook.js";
-import { activeTrial, loadSession, saveSession, sessionKey, update, updateWorkspace } from "./session.js";
-import { levels } from "./height.js";
+import { activeTrial, loadSession, saveSession, sessionKey, update } from "./session.js";
+import { useHeightPractice } from "./useHeightPractice.js";
 import { isTemporary } from "./progress.js";
-import { usePractice } from "./metar/usePractice.js";
 import { Board, FreeBench, Setting } from "./Bench.jsx";
 import CloudDrift from "./CloudDrift.jsx";
 import "./style.css";
@@ -198,19 +197,10 @@ function Exercise({ state, dispatch, reduced, next }) {
   </div>;
 }
 
-const loadHeight = () => loadSession("wysokosc");
-
-function HeightWorkspace({ workspace, Decoder, onSources }) {
-  const [book, dispatch, durable] = usePractice(sessionKey("wysokosc"), loadHeight, saveSession, updateWorkspace);
+function HeightWorkspace() {
+  const [book, dispatch, durable] = useHeightPractice();
   const apply = event => dispatch("free", event);
   const warning = !durable && <p role="status">Zapis jest niedostępny. Po ponownym otwarciu Chmurnika ustawienia mogą zniknąć.</p>;
-  if (workspace === "decoder") return <>
-    {warning}
-    <Decoder reader={book.reader} onReader={dispatch} onSources={onSources}
-      terrain={book.free.terrain} pressure={levels[book.free.level]}
-      setPressure={pressure => apply({ type: "set", key: "level", value: levels.indexOf(pressure) })}
-      setTerrain={value => apply({ type: "set", key: "terrain", value })} />
-  </>;
   return <section className="lab height-workspace" data-paused={book.paused} aria-label="Balon i klif">
     {warning}
     <FreeBench state={book} dispatch={apply} />
@@ -218,7 +208,7 @@ function HeightWorkspace({ workspace, Decoder, onSources }) {
       <p>Wysokość nad morzem (MSL) i nad gruntem (AGL) w atmosferze standardowej. Na prawdziwej mapie sprawdź wysokość warstwy dla wybranego miejsca i czasu.</p>
       <div className="lab-inline">
         <a className="lab-pill" href="#/laboratorium/wysokosc" onClick={() => dispatch("guide")}>Z przewodnikiem <ArrowRight /></a>
-        <a className="lab-text" href="#/layers/decoder">Czytnik Windy <ArrowRight /></a>
+        <a className="lab-text" href="#/layers/decoder">Jak czytać Windy <ArrowRight /></a>
         <a className="lab-text" href="#/learn/warstwy">Lekcja o warstwach <BookOpen /></a>
       </div>
     </div>
@@ -314,7 +304,7 @@ function Station({ station, lessonHref }) {
     </div>}
     {concealed && <p className="lab-note">Model i źródła zobaczysz po odpowiedzi i uzasadnieniu.</p>}
     {id === "wysokosc" && !concealed && <a className="lab-text" href="#/layers/decoder" onClick={help}>
-      Czytnik Windy <ArrowRight />
+      Jak czytać Windy <ArrowRight />
     </a>}
     {id === "virga" && !concealed && <a className="lab-text" href="#/atlas/encyclopedia/virga" onClick={help}>
       Virga w indeksie WMO <ArrowRight />
@@ -340,5 +330,5 @@ function LaboratoryPage({ station, from, resumeLesson, today, previewLabel }) {
 
 export default function Laboratory(props) {
   if (props.workspace === "wind") return <CloudDrift />;
-  return props.workspace ? <HeightWorkspace {...props} /> : <LaboratoryPage {...props} />;
+  return props.workspace ? <HeightWorkspace /> : <LaboratoryPage {...props} />;
 }

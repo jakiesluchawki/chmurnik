@@ -46,6 +46,11 @@ an outline, not a finished lesson.
     mechanisms, and progressively revealed data for technical diagrams.
     Start with a concrete question and a readable single-level example before
     showing all curves, specialist notation or multiple hazards together.
+14. For a map-reading lesson keep the map, key and decision together. Use
+    the same point, units, level, model and time for each reading and its
+    feedback. Change one dimension at a time in the walkthrough. Check a
+    missing value separately from zero. Test the return path to the exact
+    layer from which the learner entered.
 
 ## Quality Gate
 

@@ -6,7 +6,7 @@ import { FieldPractice, PracticeLinks, FullLearningLinks } from "./components/Fi
 import { SkyCollection } from "./components/SkyCollection.jsx";
 import { PhotoFrame } from "./components/PhotoFrame.jsx";
 import { PressureHeightLab } from "./components/PressureHeightLab.jsx";
-import { layersHeadings, layerSources, windyReadingSteps, windCaveats, hazardCards, soundingReadingSteps } from "./data/layers-copy.js";
+import { layersHeadings, layerSources, windCaveats, hazardCards, soundingReadingSteps } from "./data/layers-copy.js";
 import { prepareRecognitionRegion, widerPhotoRegion } from "./lib/photo-frame.js";
 import { createPhotoOperationScope } from "./lib/photo-operation.js";
 import { PhotoRecognitionResult } from "./components/PhotoRecognitionResult.jsx";
@@ -40,7 +40,6 @@ import {
   Lightning,
   List,
   MagnifyingGlass,
-  MapPin,
   Notebook,
   Plus,
   ShieldCheck,
@@ -108,12 +107,6 @@ import { fieldPrinciples, fieldQuestions as originalQuestions } from "./data/fie
 import { fieldQuestions as observerQuestions } from "./laboratory/observer-questions.js";
 import { getSources, sourceList } from "./data/sources.js";
 import {
-  cloudBands,
-  getWeatherLayer,
-  pressureLevels,
-  weatherLayers,
-} from "./data/weather-layers.js";
-import {
   createObservationDraft,
   evidenceCoverage,
   fieldHypotheses,
@@ -172,10 +165,6 @@ import { matchingCue, searchCloudAtlas, searchTaxonomyTerms } from "./lib/cloud-
 import { matchingTopics } from "./sky-atlas/topics.js";
 import { atlasDestination, atlasExercises, atlasLessonHref } from "./lib/atlas-navigation.js";
 import { downloadAtlas } from "./lib/offline-atlas.js";
-import {
-  pressureSurfaceContext,
-  weatherLayerReading,
-} from "./lib/weather-layers.js";
 import { windFromCloudMotion } from "./lib/wind.js";
 import { compactObservationPhoto } from "./lib/journal.js";
 import {
@@ -222,7 +211,7 @@ const MapStudio = pagesPreview
     default: () => <main className="page" role="alert">
       <h1>Nie udało się otworzyć mapy</h1>
       <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
-      <a className="back-button" href="#/layers/decoder">Otwórz Czytnik Windy</a>
+      <a className="back-button" href="#/layers/decoder">Jak czytać Windy</a>
     </main>,
   })))
   : null;
@@ -3989,253 +3978,22 @@ function TermDetail({ term: initial, cue, onClose, onOpenCloud, onSources }) {
   );
 }
 
-const weatherLayerIcons = {
-  wind: Wind,
-  gauge: Gauge,
-  rain: CloudRain,
-  cloud: Cloud,
-  pin: MapPin,
-  stack: Stack,
-  lightning: Lightning,
-};
+const WindyReader = lazy(() => import("./warstwy/Reader.jsx").catch(() => ({
+  default: () => <main className="page" role="alert">
+    <h1>Nie udało się otworzyć ćwiczenia</h1>
+    <button className="button button--primary" onClick={() => location.reload()}>Odśwież</button>
+    <a className="back-button" href="#/layers">Wróć do warstw</a>
+  </main>,
+})));
 
-function WindyDecoderPanel({
-  terrain,
-  setTerrain,
-  pressure,
-  setPressure,
-  onSources,
-  reader,
-  onReader,
-}) {
-  const [localReader, setLocalReader] = useState({ layerId: "wind", cloudBand: "low" });
-  const { layerId, cloudBand } = reader ?? localReader;
-  const select = onReader ?? ((key, value) => setLocalReader(prev => ({ ...prev, [key]: value })));
-  const [answerIndex, setAnswerIndex] = useState(null);
-  const feedbackRef = useRef(null);
-  const layer = getWeatherLayer(layerId);
-  const LayerIcon = weatherLayerIcons[layer.icon] || Info;
-  const pressureContext = pressureSurfaceContext(pressure, terrain);
-  const reading = weatherLayerReading(layerId, { pressure, terrain, cloudBand });
-  const answered = answerIndex !== null;
-  const isCorrect = answerIndex === layer.check.correct;
-
-  useEffect(() => {
-    setAnswerIndex(null);
-  }, [layerId, pressure, terrain, cloudBand]);
-
-  useEffect(() => {
-    if (answered) feedbackRef.current?.focus();
-  }, [answered, layerId]);
-
-  return (
-    <section className="windy-decoder">
-      <div className="decoder-protocol">
-        <div className="decoder-protocol__intro">
-          <span className="eyebrow">Czytanie mapy krok po kroku</span>
-          <h2>Co pokazuje wybrana warstwa?</h2>
-          <p>
-            Kolor na mapie ma znaczenie dopiero razem z legendą, czasem i wysokością.
-            Poniżej wybierzesz warstwę i sprawdzisz na przykładzie, jak ją odczytać.
-          </p>
-        </div>
-        {windyReadingSteps.map(([number, title, copy]) => (
-          <article key={number}>
-            <span>{number}</span>
-            <strong>{title}</strong>
-            <p>{copy}</p>
-          </article>
-        ))}
-      </div>
-
-      <div className="decoder-workbench">
-        <nav className="decoder-layer-picker" aria-label="Wybierz warstwę pogodową">
-          <span>Warstwy do przećwiczenia</span>
-          {weatherLayers.map((item) => {
-            const Icon = weatherLayerIcons[item.icon] || Info;
-            return (
-              <button
-                key={item.id}
-                className={item.id === layerId ? "active" : ""}
-                aria-pressed={item.id === layerId}
-                onClick={() => select("layerId", item.id)}
-              >
-                <Icon size={21} />
-                <span>{item.shortLabel}</span>
-                <CaretRight size={16} />
-              </button>
-            );
-          })}
-        </nav>
-
-        <article className="decoder-reader">
-          <header>
-            <div className="decoder-reader__icon"><LayerIcon size={28} /></div>
-            <div>
-              <span className="eyebrow">{layer.category}</span>
-              <h2>{layer.label}</h2>
-            </div>
-          </header>
-
-          {MapStudio && <a href={"#/layers/mapa/" + layerId} className="height-link">
-            Sprawdź tę warstwę w dolinie <ArrowRight size={19} />
-          </a>}
-          <section className="decoder-question">
-            <span>Ta mapa odpowiada na pytanie</span>
-            <p>{layer.question}</p>
-          </section>
-
-          <blockquote className="decoder-reading">
-            <Eye size={24} />
-            <div>
-              <span>Jak odczytać wybrane ustawienia</span>
-              <p>{reading}</p>
-            </div>
-          </blockquote>
-
-          {layer.supportsPressure && (
-            <section className="decoder-controls" aria-label="Ustaw poziom i teren">
-              <div className="decoder-control-heading">
-                <div>
-                  <span>Poziom ciśnienia</span>
-                  <strong>{pressure} hPa</strong>
-                </div>
-                <div>
-                  <span>Orientacyjnie nad terenem</span>
-                  <strong>
-                    {pressureContext.intersectsTerrain
-                      ? (pressureContext.agl === 0 ? "równo z gruntem" : "poziom pod terenem")
-                      : `${pressureContext.agl.toLocaleString("pl-PL")} m AGL`}
-                  </strong>
-                </div>
-              </div>
-              <div className="decoder-pressure-picker">
-                {Object.keys(pressureLevels).map((value) => (
-                  <button
-                    key={value}
-                    className={pressure === Number(value) ? "active" : ""}
-                    aria-pressed={pressure === Number(value)}
-                    onClick={() => setPressure(Number(value))}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-              <label>
-                <span>
-                  Modelowy teren
-                  <strong>{terrain.toLocaleString("pl-PL")} m MSL</strong>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="2200"
-                  step={pagesPreview ? 10 : 50}
-                  value={terrain}
-                  onChange={(event) => setTerrain(Number(event.target.value))}
-                />
-              </label>
-              {pagesPreview && <a className="height-link" href="#/layers/lab">
-                Zobacz ten poziom nad klifem <ArrowRight size={19} />
-              </a>}
-            </section>
-          )}
-
-          {layer.supportsCloudBand && (
-            <section className="decoder-band-control">
-              <span>Wybierz pasmo wysokości</span>
-              <div>
-                {Object.values(cloudBands).map((band) => (
-                  <button
-                    key={band.id}
-                    className={cloudBand === band.id ? "active" : ""}
-                    aria-pressed={cloudBand === band.id}
-                    onClick={() => select("cloudBand", band.id)}
-                  >
-                    <strong>{band.label}</strong>
-                    <small>{band.range}</small>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <div className="decoder-definitions">
-            <section>
-              <span>Jednostka</span>
-              <p>{layer.unit}</p>
-            </section>
-            <section>
-              <span>Układ odniesienia</span>
-              <p>{layer.reference}</p>
-            </section>
-          </div>
-
-          <section className="decoder-compare">
-            <span className="eyebrow">Zanim wyciągniesz wniosek</span>
-            <h3>Co jeszcze warto sprawdzić</h3>
-            <ol>
-              {layer.compare.map((item) => <li key={item}>{item}</li>)}
-            </ol>
-          </section>
-
-          <div className="decoder-trap" role="note">
-            <Warning size={24} />
-            <div>
-              <strong>Najczęstsza pułapka</strong>
-              <p>{layer.trap}</p>
-            </div>
-          </div>
-
-          <SourceButton ids={layer.sourceIds} onOpen={onSources} />
-        </article>
-
-        <section className="decoder-check">
-          <span className="eyebrow">Osobny przykład z własnymi danymi</span>
-          <h2>Która odpowiedź pasuje do mapy z tego przykładu?</h2>
-          <p>{layer.check.prompt}</p>
-          <div role="group" aria-label="Wybierz jedną interpretację">
-            {layer.check.options.map((option, index) => {
-              const optionIsCorrect = answered && index === layer.check.correct;
-              const optionIsWrong = answered && index === answerIndex && !optionIsCorrect;
-              return (
-                <button
-                  key={option}
-                  className={`${optionIsCorrect ? "is-correct" : ""} ${optionIsWrong ? "is-wrong" : ""}`}
-                  disabled={answered}
-                  onClick={() => setAnswerIndex(index)}
-                >
-                  <span>{String.fromCharCode(65 + index)}</span>
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-          {answered && (
-            <section
-              ref={feedbackRef}
-              tabIndex="-1"
-              className={`decoder-feedback ${isCorrect ? "is-correct" : "is-wrong"}`}
-              aria-live="polite"
-            >
-              <strong>
-                {isCorrect
-                  ? "To poprawna odpowiedź. Poniżej znajdziesz wyjaśnienie."
-                  : `Nie. Poprawna odpowiedź: ${String.fromCharCode(65 + layer.check.correct)}.`}
-              </strong>
-              <p>{layer.check.explanation}</p>
-              <button className="text-button" onClick={() => setAnswerIndex(null)}>
-                Spróbuj jeszcze raz
-              </button>
-            </section>
-          )}
-        </section>
-      </div>
-    </section>
-  );
+function NativeLayerShortcuts({ navigate }) {
+  return <section className="native-layer-shortcuts" aria-label="Pogoda w praktyce">
+    <PracticeLinks navigate={navigate} />
+    <button className="field-source" onClick={() => navigate("learn")}><BookOpen size={17} /> Pełne lekcje</button>
+  </section>;
 }
 
-function LayersPage({ onSources, initialTab = "decoder", navigate }) {
+function LayersPage({ onSources, initialTab = "decoder", initialLayer, from, navigate }) {
   const tab = ["decoder", "lab", "wind", "metar", "hazards", "sounding"].includes(initialTab) ? initialTab : "decoder";
   const tabStrip = useTabStrip(tab);
   const [terrain, setTerrain] = useState(300);
@@ -4246,6 +4004,14 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
   const previewLesson = { wind: "wiatr", metar: "lotnictwo", hazards: "zagrozenia", sounding: "warstwy", lab: "warstwy" }[tab];
   const previewActivities = weatherLessonLinks(previewLesson, import.meta.env.BASE_URL)
     .filter(item => tab !== "sounding" || item.href.endsWith("#sondaz"));
+  const shortcuts = nativeLayout && <NativeLayerShortcuts navigate={navigate} />;
+  if (tab === "decoder") return (
+    <Suspense fallback={<p role="status">Otwieram mapę ćwiczeniową…</p>}>
+      <WindyReader initialLayer={initialLayer} from={from} navigate={navigate} onSources={onSources}>
+        {shortcuts}
+      </WindyReader>
+    </Suspense>
+  );
 
   return (
     <main className="page layers-page">
@@ -4260,7 +4026,7 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
 
       <div className="segmented-control layers-tabs" ref={tabStrip} role="group" aria-label="Narzędzia atmosferyczne">
         {MapStudio && <button onClick={() => navigate("layers")}>Czytanie mapy</button>}
-        {[["decoder", "Czytnik Windy"], ["lab", "Wysokość"], ["wind", "Wiatr z nieba"], ["metar", "METAR / TAF"], ["hazards", "Zagrożenia"], ["sounding", "Sondaż i Skew-T"]].map(([id, label]) => (
+        {[["decoder", "Jak czytać Windy"], ["lab", "Wysokość"], ["wind", "Wiatr z nieba"], ["metar", "METAR / TAF"], ["hazards", "Zagrożenia"], ["sounding", "Sondaż i Skew-T"]].map(([id, label]) => (
           <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined}
             onClick={() => navigate(`layers/${id}`)}>{label}</button>
         ))}
@@ -4273,24 +4039,12 @@ function LayersPage({ onSources, initialTab = "decoder", navigate }) {
         </div>
       </details>}
 
-      {nativeLayout && <section className="native-layer-shortcuts" aria-label="Pogoda w praktyce">
-        <PracticeLinks navigate={navigate} />
-        <button className="field-source" onClick={() => navigate("learn")}><BookOpen size={17} /> Pełne lekcje</button>
-      </section>}
+      {shortcuts}
 
-      {Laboratory && ["decoder", "lab", "wind"].includes(tab) && (
+      {Laboratory && ["lab", "wind"].includes(tab) && (
         <Suspense fallback={<p role="status">Otwieram ćwiczenie…</p>}>
-          <Laboratory workspace={tab} Decoder={WindyDecoderPanel} onSources={onSources} />
+          <Laboratory workspace={tab} />
         </Suspense>
-      )}
-      {!Laboratory && tab === "decoder" && (
-        <WindyDecoderPanel
-          terrain={terrain}
-          setTerrain={setTerrain}
-          pressure={pressure}
-          setPressure={setPressure}
-          onSources={onSources}
-        />
       )}
 
       {!Laboratory && tab === "lab" && (
@@ -6846,7 +6600,7 @@ export function App() {
         {validRoute === "layers" && (MapStudio && (!routeDetail || routeDetail === "mapa") ?
           <Suspense fallback={<main className="page" role="status">Otwieram mapę…</main>}>
             <MapStudio initialLayer={routePayload} from={routeFrame} onPick={id => navigate("layers/mapa/" + id)} />
-          </Suspense> : <LayersPage key={routeDetail} initialTab={routeDetail} {...pageProps} />)}
+          </Suspense> : <LayersPage key={routeDetail} initialTab={routeDetail} initialLayer={routePayload} from={routeFrame} {...pageProps} />)}
         {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} notebook={pagesPreview && labArt("notes")} />}
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}

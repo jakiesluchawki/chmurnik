@@ -802,7 +802,6 @@ p {
 .metar-mode-switch button,
 .sounding-scenarios button,
 .sounding-toolbar button,
-.decoder-layer-picker button,
 .pressure-picker button {
   border-radius: 0;
 }
@@ -2352,23 +2351,6 @@ html.native-ios .quiz-modal {
     transform: rotate(180deg);
   }
 
-  .windy-decoder {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .windy-decoder .decoder-workbench {
-    order: -1;
-  }
-
-  .decoder-protocol__intro {
-    padding-block: 28px 20px;
-  }
-
-  .decoder-protocol > article {
-    padding-block: 16px;
-  }
-
   .atlas-page:has(.field-observer) .field-question-panel {
     order: -1;
   }
@@ -2692,12 +2674,7 @@ html.native-ios .quiz-modal {
   .eyebrow,
   .hero-kicker,
   .daily-sky figcaption,
-  .home-guidance-row small,
-  .decoder-question > span,
-  .decoder-definitions span,
-  .decoder-controls span,
-  .decoder-band-control > span,
-  .decoder-reading span {
+  .home-guidance-row small {
     font-size: max(0.76rem, 12px);
     letter-spacing: 0.045em;
   }
@@ -2906,103 +2883,6 @@ html.native-ios .quiz-modal {
 
   .encyclopedia-stats {
     margin-top: 24px;
-  }
-
-  .windy-decoder {
-    margin-inline: -15px;
-  }
-
-  .decoder-layer-picker {
-    padding: 10px 15px 11px;
-    display: flex;
-    align-items: center;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    gap: 7px;
-  }
-
-  .decoder-layer-picker::-webkit-scrollbar {
-    display: none;
-  }
-
-  .decoder-layer-picker > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .decoder-layer-picker button,
-  .decoder-layer-picker button:last-child {
-    min-width: max-content;
-    min-height: 44px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    grid-template-columns: 18px 1fr;
-    scroll-snap-align: start;
-    gap: 7px;
-  }
-
-  .decoder-layer-picker button > svg:first-child {
-    width: 18px;
-    height: 18px;
-  }
-
-  .decoder-reader {
-    padding: 17px 15px 25px;
-  }
-
-  .decoder-reader > header {
-    gap: 10px;
-  }
-
-  .decoder-reader__icon {
-    width: 45px;
-    height: 45px;
-  }
-
-  .decoder-reader > header h2 {
-    font-size: clamp(1.7rem, 7vw, 2.35rem);
-  }
-
-  .decoder-question {
-    margin: 15px 0;
-    padding-left: 11px;
-  }
-
-  .decoder-question p {
-    font-size: 1.13rem;
-  }
-
-  .decoder-controls,
-  .decoder-band-control {
-    margin: 14px 0;
-    padding: 13px;
-  }
-
-  .decoder-pressure-picker {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .decoder-pressure-picker button {
-    min-height: 44px;
-    font-size: 0.79rem;
-  }
-
-  .decoder-reading {
-    margin-block: 14px;
-    padding: 14px;
-    border-radius: 12px;
-    background: var(--ink);
-  }
-
-  .decoder-reading svg,
-  .decoder-reading span {
-    color: var(--white);
   }
 
   .journal-page > .page-heading > .button {

@@ -1,5 +1,30 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-11: Windy and Warstwy 1.6 release candidate
+
+- The layer control names its action and current layer. Both views have
+  a direct link to the same layer in the other view. The toolbox groups
+  illustrated routes with a short purpose, including the related lesson.
+- The reader starts with a question on the map. Eight guided comparisons
+  and 24 further exercises use the same local data for the question, pins,
+  key, time, model, levels, feedback and explanations. The maps are not
+  actual forecasts. Missing fields are distinct from a measured zero.
+  Hidden readings use both colour and a countable pattern.
+- 1,155 tests passed with the refreshed Apple resources (1,154 and one
+  native-only skip in the clean web build). Nine lesson audits and 234
+  reference links passed. Verified 61 routes in each of four runs:
+  Pages WebKit 390, root Chromium 1440, native WebKit 390 and 1024.
+- Completed the 32 tasks and all eight free maps on narrow and wide
+  screens. Checked assisted attempts, recovery after reload, changing
+  the level above terrain, the return link, and keyboard and touch input.
+  Tested the reader from 320 to 1440 CSS pixels up to 200% zoom. Verified
+  offline upgrades from the previous Pages preview and the 1.5 root site.
+- iPhone simulator: verified the layer picker, Windy shortcut, changing
+  the level, explaining the difference, restoring a completed comparison,
+  retrying and returning to Wind. The signed iOS candidate matched all 262
+  native files including 108 teaching images. No store availability or
+  production deployment is implied by these checks.
+
 ## 2026-12-11: Atlas and Warstwy 1.6, GitHub Pages preview
 
 This is a public preview on the Pages subpath, not an Apple or

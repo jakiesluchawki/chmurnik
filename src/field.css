@@ -847,18 +847,6 @@
 .field-daily-caption > .button {
   margin: 0 8px 10px 0;
 }
-/* The sidebar reduces the workspace width without changing the viewport. */
-.native-field-layout .windy-decoder {
-  container-type: inline-size;
-}
-@container (min-width: 601px) and (max-width: 1050px) {
-  .decoder-protocol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .decoder-protocol__intro { grid-column: 1 / -1; }
-  .decoder-protocol > article { border-top: 1px solid var(--line); }
-  .decoder-protocol > article:nth-of-type(odd) { border-left: 0; }
-  .decoder-workbench { grid-template-columns: 190px minmax(0, 1fr); }
-  .decoder-check { grid-column: 1 / -1; min-height: auto; }
-}
 .native-field-layout .bottom-nav {
   grid-template-columns: repeat(4, 1fr);
 }

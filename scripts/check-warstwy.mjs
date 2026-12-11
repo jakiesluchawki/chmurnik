@@ -8,6 +8,9 @@ import { topics, readings } from "../src/warstwy/chapters.js";
 import { exercises } from "../src/warstwy/cases.js";
 import { score, storageKey, initialRecord } from "../src/warstwy/progress.js";
 import { startStep } from "../src/warstwy/guided.js";
+import { missions } from "../src/warstwy/reader-cases.js";
+import { readMap } from "../src/warstwy/reader-model.js";
+import { readerKey, progress } from "../src/warstwy/reader-progress.js";
 
 const { values:v } = parseArgs({options:{
   "playwright-path":{type:"string"}, engine:{type:"string",default:"webkit"},
@@ -239,13 +242,13 @@ async function renderCheck() {
     const scope=document.querySelector(".ws-dialog[open]") || document.querySelector(".ws");
     if (document.documentElement.scrollWidth>innerWidth+1)messages.push("viewport overflow");
     if(!scope)return ["no scope"];
-    for(const node of scope.querySelectorAll("button, a, .ws-word, .ws-caption, .ws-profile-key, .ws-mapkey, .ws-maplock, .ws-distance, .ws-pick span, .ws-tags strong, .ws-plot b, .ws-bars b, .ws-bars small, .ws-figure strong, .ws-gauge label, h1, h2, h3, p")) {
+    for(const node of scope.querySelectorAll("button, a, .wr-pin, .wr-legend li, .ws-word, .ws-caption, .ws-profile-key, .ws-mapkey, .ws-maplock, .ws-distance, .ws-pick span, .ws-tags strong, .ws-plot b, .ws-bars b, .ws-bars small, .ws-figure strong, .ws-gauge label, h1, h2, h3, p")) {
       if(!seen(node))continue;
       const b=rect(node);
       if(b.left< -2||b.right>innerWidth+2)messages.push("outside "+label(node));
       if(node.clientWidth && node.scrollWidth>node.clientWidth+3 && node.tagName!=="P")messages.push("text overflow "+label(node));
       if(node.tagName==="BUTTON" && (b.width<43.9 || b.height<43.9))messages.push("small target "+label(node));
-      const clip=node.closest(".ws-plot,.ws-bars,.ws-profile,.ws-valley,.ws-hygrometer,.ws-witness");
+      const clip=node.closest(".ws-plot,.ws-bars,.ws-profile,.wr-valley,.ws-valley,.ws-hygrometer,.ws-witness");
       if(clip && clip!==node && !within(b,rect(clip)) && !node.classList.contains("ws-maplock"))messages.push("clipped "+label(node));
       if(node.matches(".ws-plot b")&&b.height > 1.5*parseFloat(getComputedStyle(node).fontSize))messages.push("split number "+label(node));
     }
@@ -258,6 +261,9 @@ async function renderCheck() {
     };
     overlap(".ws-mapkey",".ws-switch");overlap(".ws-maplock",".ws-switch");
     overlap(".ws-maplock",".ws-profile");overlap(".ws-maplock",".ws-mapkey");
+    overlap(".ws-pick",".ws-twin");overlap(".ws-twin",".ws-path");overlap(".ws-twin",".ws-menu");
+    overlap(".wr-pin[data-point='0']",".wr-pin[data-point='1']");
+    overlap(".wr-pin[data-point='1']",".wr-pin[data-point='2']");
     overlap(".ws-pick",".ws-info");overlap(".ws-word",".ws-pick");overlap(".ws-info",".ws-menu");
     overlap(".ws-bar .ws-pick",".ws-path");overlap(".ws-bar .ws-path",".ws-info");
     overlap(".ws-caption strong",".ws-distance");
@@ -363,6 +369,12 @@ async function integration(){
     await hit(link);
     await p.locator(".ws[data-current='"+id+"']").waitFor();
     assert.equal(new URL(p.url()).hash,"#/layers/mapa/"+id+"/"+route);
+    await hit(".ws-twin");
+    await p.locator(".wr[data-current='"+id+"']").waitFor();
+    assert.equal(new URL(p.url()).hash,"#/layers/decoder/"+id+"/"+route);
+    await hit(".wr .ws-twin");
+    await p.locator(".ws:not(.wr)[data-current='"+id+"']").waitFor();
+    assert.equal(new URL(p.url()).hash,"#/layers/mapa/"+id+"/"+route);
     await hit(".ws-else a[href='#/learn/"+route+"/czytaj']");
     await p.locator(link).waitFor();
     assert.equal(new URL(p.url()).hash,"#/learn/"+route+"/czytaj");
@@ -389,7 +401,7 @@ async function integration(){
   await p.locator(".ws-pick").waitFor();
   assert.equal(await p.locator(".ws-dialog").count(),0);
   report.ui++;
-  for(const route of ["decoder","lab","wind","metar","hazards","sounding"]){
+  for(const route of ["lab","wind","metar","hazards","sounding"]){
     where="old tool "+route;
     await hit(".ws-top .ws-menu");
     await hit(".ws-index a[href='#/layers/"+route+"']");
@@ -400,24 +412,23 @@ async function integration(){
     assert.equal(new URL(p.url()).hash,"#/layers");
     report.ui++;
   }
-  where="decoder to new scenes";
-  await p.goto(base+"#/layers/decoder");
-  const controls=p.locator(".decoder-layer-picker button");
-  await controls.first().waitFor();
-  assert.equal(await controls.count(),8);
-  const discovered=new Set();
-  for(let i=0;i<8;i++){
-    await hit(controls.nth(i));
-    const a=p.locator("a[href^='#/layers/mapa/']");
-    const id=(await a.getAttribute("href")).split("/")[3];
-    assert.ok(ids.includes(id));
-    discovered.add(id);
-    await hit(a);
-    await p.locator(".ws[data-current='"+id+"']").waitFor();
-    await p.goBack();await controls.first().waitFor();
+  where="Windy to valley and back";
+  await hit(".ws-menu");
+  await hit(".ws-links a[href^='#/layers/decoder/']");
+  await p.locator(".wr-valley").waitFor();
+  for(const id of ids){
+    where="reader integration "+id;
+    await pick(id);
+    const link=".wr a.ws-twin";
+    assert.equal(await p.locator(link).getAttribute("href"),"#/layers/mapa/"+id);
+    await hit(link);
+    const workshop=".ws:not(.wr)[data-current='"+id+"']";
+    await p.locator(workshop).waitFor();
+    await hit(workshop+" .ws-twin");
+    await p.locator(".wr[data-current='"+id+"']").waitFor();
+    assert.equal(new URL(p.url()).hash,"#/layers/decoder/"+id);
     report.ui++;
   }
-  assert.equal(discovered.size,8);
   await p.goto(base+"#/layers/mapa/not-a-valid-id");
   await p.locator(".ws[data-current='cloud-base']").waitFor();
   assert.equal(await p.evaluate(()=>localStorage.getItem("qa.other.chapter")),"unrelated");
@@ -426,7 +437,7 @@ async function cache() {
   assert.ok(!native && !standalone);
   where="service worker activation";
   await p.goto(base+"#/layers/decoder",{waitUntil:"load"});
-  await p.locator(".decoder-layer-picker").waitFor();
+  await p.locator(".wr-valley").waitFor();
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:25000});
   const inventory=await p.evaluate(async()=>{
     const names=await caches.keys();
@@ -437,8 +448,14 @@ async function cache() {
   report.precache=inventory.length;
   assert.equal(inventory.filter(x=>x.includes("lab-warstwy-")&&x.endsWith(".webp")).length,3);
   assert.ok(inventory.some(x=>x.includes("/Studio-") && x.endsWith(".js")));
+  assert.ok(inventory.some(x=>x.includes("/Reader-") && x.endsWith(".js")));
   // Offline only inside this disposable Playwright context, never on the host.
   await p.context().setOffline(true);
+  where="offline reader";
+  await p.reload();
+  await p.locator(".wr-valley").waitFor();
+  await inspectImages();
+  await hit(".ws-menu");await inspectImages();await press("Escape");
   where="cold offline entry";
   await p.goto(base+"#/layers");
   await refresh(ids[0]);
@@ -697,7 +714,145 @@ async function quota(){
   report.recovered=true;
 }
 
-const checks = {journey, zoom, a11y, integration, cache, interaction, blocked, tabs, quota};
+async function reader() {
+  assert.ok(!standalone);
+  await p.goto(base+"#/layers/mapa/cloud-bands");
+  await hit(".ws-twin");
+  await p.locator(".wr[data-current=cloud-bands]").waitFor();
+  assert.equal(new URL(p.url()).hash,"#/layers/decoder/cloud-bands");
+  const read=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),readerKey);
+  const primary=".wr-controls .ws-primary";
+  const choose=(i)=>hit(p.locator(".wr-controls .ws-choice-list button").nth(i));
+  const check=async(stage)=>{
+    await p.locator(".wr-work[data-stage="+stage+"]").waitFor();
+    await renderCheck();
+    if(v.axe) {
+      if(!await p.evaluate(()=>!!window.axe))await p.addScriptTag({content:readFileSync(v.axe,"utf8")});
+      await scan();
+    }
+  };
+  const again=async id=>{
+    await refresh(id);
+    assert.equal(await p.locator(".wr-valley .wr-pin").count(),3);
+  };
+  for (const id of ids) {
+    where="reader "+id;
+    await pick(id);
+    await inspectImages();
+    const tasks=missions[id];
+    for (const [i,task] of tasks.entries()) {
+      where=id+" case "+i;
+      await check("predict");
+      assert.equal(await p.locator(".wr-work h1").innerText(),task.title);
+      assert.equal(await p.locator(primary).isDisabled(),true);
+      if (task.scale) {
+        assert.equal(await p.locator(".wr-code").count(),3);
+        assert.equal(await p.locator(".wr-valley strong,.wr-legend [aria-current]").count(),0);
+        await hit(p.locator(".wr-legend button").nth(task.decision));
+      } else if (task.choices) await choose(task.decision);
+      else await hit(".wr-pin[data-point='"+task.decision+"']");
+      await hit(primary);
+      if (i===0) {
+        await check("change");
+        if(id==="wind") {
+          await again(id);
+          await hit(option("surface",".wr-adjust"));
+          assert.equal(await p.locator(".wr-work").getAttribute("data-stage"),"change");
+          assert.equal(await p.locator(".wr-controls [role=status]").count(),1);
+        }
+        await hit(task.field==="place" ? ".wr-pin[data-point='"+task.target+"']" : option(task.target,".wr-adjust"));
+        const labels=await p.locator(".wr-contrast b").allTextContents();
+        assert.deepEqual(labels,[readMap(id,task.scene).label,readMap(id,{...task.scene,[task.field]:task.target}).label]);
+        report.guided++;
+      }
+      await check("reason");
+      assert.equal(await p.locator(primary).isDisabled(),true);
+      assert.equal(await p.locator(".wr-result").count(),0);
+      if (!task.choices) {
+        assert.equal(await p.locator(".wr-pin[data-current=true]").getAttribute("data-point"),String(task.decision));
+        if(id==="wind")await again(id);
+      }
+      if(task.scale)assert.equal(await p.locator(".wr-valley strong").count(),0);
+      await choose(task.reason);
+      await hit(primary);
+      await check("result");
+      assert.equal(await p.locator(".wr-result [data-ok=true]").count(),1);
+      assert.equal(await p.locator(".wr-result>p").first().innerText(),task.explanation);
+      assert.equal(await p.locator(".wr-valley strong").count(),3);
+      report.attempts++;
+      if (i<tasks.length-1) await hit(primary);
+    }
+    const row=(await read()).layers[id];
+    assert.deepEqual(progress(id,row),{answered:4,independent:4,review:[]});
+    await hit(option("free",".ws-path"));
+    await check("free");
+    await hit(".wr-pin[data-point='2']");
+    await hit(option("B",".wr-free"));
+    await hit(option("15",".wr-free"));
+    if(await p.locator(".wr-levels").count()) {
+      await hit(option("850",".wr-levels"));
+      assert.match(await p.locator(".wr-conclusion").innerText(),/pod ziemią/);
+      await hit(option("surface",".wr-levels"));
+    }
+    await hit(".ws-info");await p.locator(".ws-dialog[open]").waitFor();
+    assert.ok(await p.locator(".ws-source-links a").count());
+    await renderCheck();
+    await press("Escape");
+  }
+  where="retry a wrong answer with help";
+  await pick("wind");
+  await hit(option("test",".ws-path"));
+  await hit(option(1,".wr-tests"));
+  await hit(".wr-repeat button:first-child");
+  await hit(".ws-info");await hit(".ws-dialog .ws-primary");
+  await p.locator(".ws-source-links").waitFor();
+  await press("Escape");
+  await hit(".wr-pin[data-point='0']");
+  await hit(primary);
+  assert.equal(await p.locator(".wr-pin[data-current=true]").getAttribute("data-point"),"0");
+  await choose(0);await hit(primary);
+  await p.locator(".wr-result [data-ok=false]").waitFor();
+  assert.equal(await p.locator(".wr-pin[data-current=true]").getAttribute("data-point"),"2");
+  const last=(await read()).layers.wind;
+  assert.equal(last.trials[1].current.helped,true);
+  assert.deepEqual(progress("wind",last),{answered:4,independent:4,review:[1]});
+  await hit(p.getByRole("button",{name:"Do powtórki: 1"}));
+  await check("predict");
+  assert.equal(await p.locator(".wr-result").count(),0);
+  assert.deepEqual((await read()).layers.wind.trials[1].first,last.trials[1].first);
+}
+
+async function readerZoom() {
+  await p.emulateMedia({reducedMotion:"reduce"});
+  await p.goto(base+"#/layers/decoder/cloud-base");
+  await p.locator(".wr-board").waitFor();
+  const examine=async(label)=>{
+    for (const w of width===320 ? [320,360,390,430,480,568] : [640,720,768,844,960,1024,1180,1280,1440]) {
+      await p.setViewportSize({width:w,height:heightOf[w]});
+      for (const s of [100,125,150,200]) {
+        where=label+" "+w+" "+s;
+        await p.evaluate(s=>document.documentElement.style.fontSize=s+"%",s);
+        await renderCheck();
+      }
+    }
+    await p.evaluate(()=>document.documentElement.style.fontSize="100%");
+    await p.setViewportSize({width,height});
+  };
+  await examine("guide");
+  await hit(".ws-menu");await inspectImages();await examine("menu");await press("Escape");
+  await hit(".ws-pick");await inspectImages();await examine("list");await hit("[data-layer-id=temperature]");
+  await hit(option("test",".ws-path"));await hit(option(3,".wr-tests"));
+  await examine("legend");
+  await pick("rain-thunder");
+  await hit(option("free",".ws-path"));await examine("interval");
+  await pick("cloud-tops");
+  await hit(option("free",".ws-path"));await examine("large values");
+  await pick("humidity");
+  await hit(option("free",".ws-path"));await hit(option("925",".wr-levels"));
+  await examine("pressure");
+}
+
+const checks = {reader, readerZoom, journey, zoom, a11y, integration, cache, interaction, blocked, tabs, quota};
 try {
   assert.ok(checks[v.flow]);
   mkdirSync(v.output,{recursive:true});

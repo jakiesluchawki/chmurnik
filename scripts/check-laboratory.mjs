@@ -9,6 +9,7 @@ import { sessionKey } from "../src/laboratory/session.js";
 import { levels } from "../src/laboratory/height.js";
 import { driftKey } from "../src/laboratory/drift.js";
 import { layerSources, layersHeadings } from "../src/data/layers-copy.js";
+import { getWeatherLayer } from "../src/data/weather-layers.js";
 import { sources } from "../src/data/sources.js";
 import { caseFor } from "../src/laboratory/metar/detective.js";
 import { activeCards, deal, stampKey, verdicts } from "../src/laboratory/metar/stamps.js";
@@ -211,14 +212,16 @@ async function experiments(p, base) {
 async function altitude(p, base) {
   const key = sessionKey("wysokosc");
   await p.goto(base + "#/layers/decoder");
-  const humidity = button(p.locator(".decoder-layer-picker"), "Wilgotność");
-  await humidity.click();
-  await button(p.locator(".decoder-pressure-picker"), "925").click();
-  const ground = p.locator(".decoder-controls input");
+  await p.locator(".wr .ws-pick").click();
+  await p.locator(".ws-index [data-layer-id=humidity]").click();
+  const humidity = p.locator(".wr[data-current=humidity]");
+  await humidity.locator(".ws-path [data-option=free]").click();
+  await humidity.locator(".wr-levels [data-option='925']").click();
+  const ground = humidity.locator(".wr-terrain input");
   await ground.press("Home");
   await ground.press("ArrowRight");
   assert.equal(await ground.inputValue(), "10");
-  await p.locator(".height-link[href='#/layers/lab']").click();
+  await p.locator(".wr-terrain a[href='#/layers/lab']").click();
   const bench = p.locator(".height-workspace");
   const cliff = bench.locator(".height-board .height-terrain");
   const balloon = bench.locator(".height-board .height-level");
@@ -263,11 +266,11 @@ async function altitude(p, base) {
   await p.reload();
   await cliff.waitFor();
   assert.equal(await scene.getAttribute("data-position"), "same");
-  await bench.getByRole("link", { name: "Czytnik Windy" }).click();
+  await bench.getByRole("link", { name: "Jak czytać Windy" }).click();
   await humidity.waitFor();
-  assert.equal(await humidity.getAttribute("aria-pressed"), "true");
+  assert.equal(await humidity.locator(".wr-levels [data-option='850']").getAttribute("aria-pressed"), "true");
   assert.equal(await ground.inputValue(), "1460");
-  assert.match(await p.locator(".decoder-control-heading").innerText(), /równo z gruntem/i);
+  assert.match(await p.locator(".wr-terrain p").innerText(), /równo z gruntem/i);
   const after = await stored(p, key);
   for (const name of ["guide", "test", "samples", "mode"]) assert.deepEqual(after[name], before[name]);
   await fit(p, "reader after terrain changes");
@@ -728,11 +731,19 @@ async function drift(p, base) {
   await fit(p, "drift");
   for (const [tab, ids] of Object.entries(layerSources)) {
     await p.goto(base + "#/layers/" + tab);
-    const heading = tab === "lab" ? "Balon i klif" : layersHeadings[tab][1];
-    await p.getByRole("heading", { name: heading, exact: true, level: 1 }).waitFor();
-    await p.locator(".layers-page > header .source-button").click();
+    let expected = ids;
+    if (tab === "decoder") {
+      const reader = p.locator(".wr[data-current]");
+      await reader.locator(".wr-valley").waitFor();
+      expected = getWeatherLayer(await reader.getAttribute("data-current")).sourceIds;
+      await button(reader, "Źródła").click();
+    } else {
+      const heading = tab === "lab" ? "Balon i klif" : layersHeadings[tab][1];
+      await p.getByRole("heading", { name: heading, exact: true, level: 1 }).waitFor();
+      await p.locator(".layers-page > header .source-button").click();
+    }
     const urls = await p.locator(".source-drawer .source-list a").evaluateAll(links => links.map(a => a.getAttribute("href")));
-    assert.deepEqual(urls.sort(), ids.map(id => sources[id].url).sort(), tab);
+    assert.deepEqual(urls.sort(), expected.map(id => sources[id].url).sort(), tab);
     await button(p, "Zamknij źródła").click();
   }
   await p.goto(base + "#/layers/hazards");

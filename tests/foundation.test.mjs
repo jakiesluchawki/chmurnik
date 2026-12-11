@@ -231,7 +231,7 @@ test("the compact guided experience keeps five destinations and local onboarding
   assert.match(app, /saveOnboarding/);
   assert.match(storage, /chmurnik:onboarding:v1/);
   assert.match(styles, /\.bottom-nav\s*\{\s*grid-template-columns: repeat\(5, 1fr\)/s);
-  assert.match(styles, /\.windy-decoder \.decoder-workbench\s*\{\s*order: -1/s);
+  assert.match(await read("src/warstwy/reader.css"), /grid-template-areas:\s*"intro" "board" "controls" "notes"/);
   assert.match(styles, /\.lesson-orientation-disclosure/);
   assert.equal(packageJson.scripts["release:web"], "sh scripts/build-web-release.sh");
 });
@@ -434,21 +434,26 @@ test("the encyclopedia teaches complete WMO names with an evidence-aware validat
 test("the Layers page exposes a practical, assessed Windy decoder", async () => {
   const app = await read("src/App.jsx");
   const data = await read("src/data/weather-layers.js");
-  const styles = await read("src/styles.css");
+  const reader = await read("src/warstwy/Reader.jsx");
+  const map = await read("src/warstwy/ReaderMap.jsx");
+  const bar = await read("src/warstwy/Navigation.jsx");
+  const styles = await read("src/warstwy/reader.css");
 
-  assert.match(app, /Czytnik Windy/);
-  assert.match(app, /Co pokazuje wybrana warstwa/);
-  assert.match(app, /Ta mapa odpowiada na pytanie/);
-  assert.match(app, /Jak odczytać wybrane ustawienia/);
-  assert.match(app, /Co jeszcze warto sprawdzić/);
-  assert.match(app, /Która odpowiedź pasuje do mapy/);
-  assert.match(app, /weatherLayerReading/);
+  assert.match(app, /<WindyReader initialLayer=\{initialLayer\}/);
+  assert.match(bar, /"layers\/decoder\/" \+ topic.id, "Jak czytać Windy"/);
+  assert.match(bar, /Wybierz warstwę\. Teraz:/);
+  assert.match(reader, /<LayerBar reader/);
+  assert.match(reader, /<ReaderMap/);
+  assert.match(reader, /Co jeszcze warto sprawdzić/);
+  assert.match(reader, /<Footnotes topic=\{topic\} scene=\{scene\}/);
+  assert.match(map, /<Contrast id=\{id\} scene=\{scene\} task=\{task\}/);
+  assert.match(map, /aria-label="Legenda"/);
   assert.match(data, /cloud-base/);
   assert.match(data, /cloud-tops/);
   assert.match(data, /rain-thunder/);
   assert.match(data, /CAPE jest wynikiem obliczenia/);
-  assert.match(styles, /\.windy-decoder\s*\{/);
-  assert.match(styles, /\.decoder-feedback\.is-correct/);
+  assert.match(styles, /\.wr-valley\s*\{/);
+  assert.match(styles, /\.wr-pin:focus-visible/);
 });
 
 test("the Layers page includes a source-aware interactive sounding laboratory", async () => {

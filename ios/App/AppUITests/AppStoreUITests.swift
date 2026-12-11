@@ -94,6 +94,8 @@ final class AppStoreUITests: XCTestCase {
                 return !frame.isEmpty && content.contains(frame)
             }
         }
+        // A scrolled WKWebView link can still be behind the iPhone status bar.
+        if element.elementType == .link && frame.minY < viewport.minY + 60 { return false }
         // Scroll single-line links fully into view before tapping near the screen edge.
         if element.elementType == .link && frame.height <= 44 {
             return !frame.isEmpty && viewport.insetBy(dx: 0, dy: 8).contains(frame)
@@ -1206,14 +1208,36 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertFalse(button("Zatwierdź i uzasadnij").isEnabled)
         capture("valley-decision", fullScreen: true)
     }
+    func test32WindyMapFromValley() {
+        tap("Warstwy")
+        openWorkshopSheet("Wybierz warstwę. Teraz: Podstawa chmur")
+        tap("Gdzie znika odczyt?", contains: true)
+        tapElement(app.links["Jak czytać Windy"].firstMatch, label: "Jak czytać Windy")
+        XCTAssertTrue(visibleText("Czy to wiatr na pasie?"))
+        if button("Powtórz").exists { tap("Powtórz") }
+        capture("windy-start", fullScreen: true)
+        tap("Wiatr wyżej nad lotniskiem")
+        tap("Zapisz i sprawdź na mapie")
+        tap("850 hPa")
+        XCTAssertTrue(visibleText("Co wyjaśnia oba odczyty?"))
+        tap("Zmieniliśmy poziom ciśnienia, nie godzinę.")
+        tap("Sprawdź odpowiedź")
+        XCTAssertTrue(visibleText("Trafny wybór i uzasadnienie"))
+        capture("windy-result", fullScreen: true)
+        tapElement(app.links["Wróć do Warstw"].firstMatch, label: "Wróć do Warstw")
+        let control = app.webViews.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Wybierz warstwę. Teraz: Wiatr")).firstMatch
+        // Both views have the same selector. Wait for the valley link before checking its layer.
+        XCTAssertTrue(app.links["Jak czytać Windy"].firstMatch.waitForExistence(timeout: 12), "Powrót do doliny")
+        XCTAssertTrue(control.waitForExistence(timeout: 12), "Zachowana warstwa wiatru")
+    }
     #endif
 
     private func verifyNavigationAndDailyReveal(layersLabel: String = "Warstwy") {
         func openReader() {
             tap(layersLabel)
-            openWorkshopSheet("Pozostałe narzędzia")
-            let reader = app.links["Czytnik Windy"].firstMatch
-            tapElement(reader, label: "Czytnik Windy")
+            let reader = app.links["Jak czytać Windy"].firstMatch
+            tapElement(reader, label: "Jak czytać Windy")
         }
         tap("Dziś")
         XCTAssertTrue(button(layersLabel).exists)
@@ -1226,10 +1250,15 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertFalse(button("Ćwicz rozpoznawanie").exists)
         capture("native-daily-hidden")
         openReader()
-        XCTAssertTrue(button("Czytnik Windy").waitForExistence(timeout: 15))
-        for label in ["Wysokość", "Wiatr z nieba", "METAR / TAF", "Zagrożenia", "Sondaż i Skew-T"] {
-            XCTAssertTrue(button(label).exists, label)
+        XCTAssertTrue(button("Własna mapa").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.links["Wróć do Warstw"].firstMatch.exists)
+        openWorkshopSheet("Pozostałe narzędzia")
+        for label in ["Balon i klif", "Wiatr z nieba", "METAR / TAF", "Zagrożenia", "Sondaż i Skew-T"] {
+            let item = app.links.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), label)
         }
+        tap("Zamknij")
+        XCTAssertTrue(button("Zamknij").waitForNonExistence(timeout: 8))
         capture("native-layers-tab")
         tap("Rozczytaj depeszę", contains: true)
         XCTAssertTrue(visibleText("Rozczytaj METAR i TAF"))

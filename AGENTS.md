@@ -26,13 +26,16 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
-- On 2026-12-11 the owner designated GitHub Pages as the first place to
-  publish each new iteration for review. The Atlas and Warstwy 1.6
-  preview is approved for Pages only. Keep the preview identifiable
-  on the /chmurnik/ build. This is not authorization for a new Apple
-  submission, TestFlight push or domain update. Coordinate chmurnik.cloud
-  with the matching App Store release, not with a Pages deployment, a
-  review submission, or the release of an earlier version on one platform.
+- On 2026-12-11, after reviewing the 1.6 Pages preview, the owner requested
+  the Warstwy navigation and Windy rebuild and authorized immediate promotion
+  to the app and chmurnik.cloud. This supersedes the earlier hold for 1.6.
+  Publish and verify GitHub Pages first; keep the preview label only on
+  /chmurnik/. Do not disturb a pending 1.5 review, other apps, domains or
+  external testing groups. Distinguish TestFlight, review and public release.
+- In Warstwy make the layer switch and toolbox look like labelled controls.
+  Keep a direct route to "Jak czytać Windy" on the current layer. Start on
+  a tactile map and a short question, not an article. The active point,
+  legend, units, time, level, model and answer must refer to the same case.
 
 - The Atlas must start with an interactive felt drawing even when reached
   through search, the WMO index or links between entries. Match cues to

@@ -1,0 +1,98 @@
+/* Layer and instrument are independent choices. Keep both in reach, even on a phone. */
+.ws .ws-bar.ws-nav {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  grid-template-areas:"pick twin" "info menu" "steps steps";
+  gap:7px; align-items:stretch; border:0; padding:6px 0 0;
+}
+.ws .ws-bar.ws-nav .ws-top {display:contents}
+.ws .ws-bar.ws-nav .ws-path {
+  grid-area:steps; justify-self:center; min-width:0; width:100%;
+  max-width:32rem; margin:3px 0 0; grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.ws .ws-nav .ws-top :is(.ws-pick,.ws-twin,.ws-round) {
+  display:flex; gap:7px; align-items:center; justify-content:center;
+  padding:6px 8px; border-radius:17px; margin:0; justify-self:stretch;
+  width:100%; min-height:44px; max-width:none; min-width:0;
+  color:var(--w-deep); text-align:center; text-decoration:none; line-height:1.13;
+  font-weight:700; font-size:.91rem; background:var(--w-paper);
+  border:1px solid #6225a64f; box-shadow:0 2px 0 #57277626;
+}
+.ws .ws-nav .ws-top .ws-info {grid-area:info;background:transparent;box-shadow:none;border-color:transparent}
+.ws .ws-nav .ws-top .ws-menu {grid-area:menu}
+.ws .ws-nav .ws-top .ws-round span {display:block}
+.ws .ws-nav .ws-top .ws-pick {
+  grid-area:pick; text-align:left; justify-content:flex-start; font-size:1.02rem;
+  padding:6px 10px; border-color:#6634b6; box-shadow:0 2px 0 #62238045;
+}
+.ws .ws-nav .ws-top .ws-pick span {min-width:0;overflow-wrap:anywhere}
+.ws .ws-nav .ws-top .ws-pick small {display:block;font-size:.757rem;line-height:1.2;font-weight:500;margin-bottom:2px;color:#6332a6}
+.ws .ws-nav .ws-top .ws-pick svg {margin-left:auto}
+.ws .ws-nav .ws-top .ws-twin {
+  grid-area:twin;background:var(--w-deep);color:#fffaf0;box-shadow:0 2px 0 #2d154e;
+}
+.ws .ws-nav .ws-top .ws-twin svg {font-size:1.2em}
+.ws .ws-nav .ws-top .ws-swatch,.ws-file .ws-top .ws-swatch {display:none}
+.ws .ws-nav .ws-top :is(a,button):active {transform:translateY(1px);box-shadow:none}
+.ws .ws-links.ws-index {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:10px}
+.ws .ws-links.ws-index>p {grid-column:1/-1}
+.ws .ws-links.ws-index>a {
+  align-items:center;background:var(--w-paper);border:1px solid var(--w-hair);border-radius:18px;
+  padding:12px;gap:12px;line-height:1.2;box-shadow:0 2px 0 #79304b13;color:var(--w-deep);
+}
+.ws .ws-links.ws-index>a:first-of-type {grid-column:1/-1;background:var(--w-deep);color:white}
+.ws .ws-links.ws-index>a small {font-weight:400;color:var(--w-ink);font-size:.91rem}
+.ws .ws-links.ws-index>a:first-of-type small {color:#fff5da}
+.ws .ws-links.ws-index .ws-swatch {border-radius:14px;width:50px;height:50px}
+.ws .ws-links :is([href*="/decoder/"],[href$="/metar"]) img {object-position:9% center}
+.ws .ws-links [href$="/lab"] img {object-fit:contain;padding:4px}
+.ws .ws-links [href$="/sounding"] img {object-position:84% center}
+.ws .ws-links.ws-index>a>svg {width:18px;height:18px}
+@media (hover:hover) {
+  .ws .ws-links.ws-index>a:hover,.ws .ws-nav .ws-top :is(.ws-round,.ws-pick,.ws-twin):hover {
+    border-color:var(--w-accent);box-shadow:0 2px 0 #612cc449,0 0 0 2px #612cc431;
+  }
+}
+@container ws (max-width:21em) {
+  .ws .ws-nav .ws-top :is(.ws-twin,.ws-round) {gap:4px;font-size:.863rem;padding:5px}
+  .ws .ws-nav .ws-top .ws-twin svg {display:none}
+  .ws .ws-nav .ws-top .ws-pick {padding:6px;gap:3px;font-size:.94rem}
+  .ws .ws-bar.ws-nav .ws-path {font-size:.815rem}
+  .ws .ws-links.ws-index>a {padding:10px;gap:9px}
+  .ws .ws-links.ws-index .ws-swatch {width:39px;height:39px}
+}
+@container ws (max-width:17.5em) {
+  .ws .ws-bar.ws-nav {grid-template-columns:1fr;grid-template-areas:"pick" "twin" "menu" "info" "steps"}
+  .ws .ws-bar.ws-nav .ws-path {grid-template-columns:1fr}
+  .ws .ws-links.ws-index .ws-swatch {display:none}
+}
+@container ws (min-width:25em) {
+  .ws .ws-nav .ws-top .ws-swatch {display:block;width:36px;height:36px;}
+  .ws[data-current="wind"] .ws-nav .ws-swatch img {object-position:9% center}
+  .ws[data-current="cloud-tops"] .ws-nav .ws-swatch img {object-position:87% center}
+  .ws[data-current="temperature"] .ws-nav .ws-swatch img {object-fit:contain;padding:4px}
+}
+@container ws (min-width:39em) {
+  .ws .ws-bar.ws-nav {
+    grid-template-columns:minmax(11.9rem,1fr) minmax(9rem,1fr) auto auto;
+    grid-template-areas:"pick twin info menu" "steps steps";gap:10px;
+  }
+  .ws .ws-nav .ws-top .ws-pick {gap:10px}
+  .ws .ws-nav .ws-top :is(.ws-round,.ws-twin) {font-size:.96rem;padding:9px}
+}
+@container ws (min-width:49em) {
+  .ws .ws-nav .ws-top :is(.ws-round,.ws-twin) {padding:10px 16px}
+  .ws .ws-bar.ws-nav {
+    grid-template-columns:minmax(14rem,17rem) auto 1fr auto auto;
+    grid-template-areas:"pick twin . info menu" "steps steps steps steps steps";
+    gap:12px;
+  }
+}
+@container ws (min-width:66em) {
+  .ws .ws-bar.ws-nav {
+    grid-template-columns:minmax(13rem,1fr) minmax(22rem,1.98fr) auto auto auto;
+    grid-template-areas:"pick steps twin info menu";
+    border-bottom:1px solid var(--w-hair);padding:10px 0 18px;gap:10px;
+  }
+  .ws .ws-bar.ws-nav .ws-path {margin:0;max-width:28rem;align-self:center}
+  .ws .ws-nav .ws-top :is(.ws-round,.ws-twin) {padding:8px 12px}
+}

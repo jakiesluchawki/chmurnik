@@ -18,8 +18,14 @@ open, use **Odśwież** in the update notice. Do not clear the site's storage.
   photographs. [Image register](design/atlas-photo-sources.md).
 - [One cloud, three viewpoints](https://jakiesluchawki.github.io/chmurnik/#/layers/mapa/cloud-base)
   Explore a local cloud base at the airstrip, pass and ridge. The eight
-  map topics offer 24 guided steps and 32 training cases. The previous
-  layer tools are still available under **Narzędzia**.
+  map topics offer 24 guided steps and 32 training cases. Select
+  **Wybierz warstwę** to change topic or **Narzędzia** for related tools.
+- [How to read Windy](https://jakiesluchawki.github.io/chmurnik/#/layers/decoder/wind).
+  Enter from any valley topic with **Jak czytać Windy**. Predict, change
+  one control and explain the two readings. Explore freely with **Własna mapa**,
+  then try three other cases per layer: pick a location, justify a conclusion
+  and read the scale with the values hidden. Match either colours or stitches.
+  This is a fictional learning map, not a live forecast or Windy's own colour key.
 
 ## Explore the illustrated atlas
 
@@ -59,8 +65,8 @@ open, use **Odśwież** in the update notice. Do not clear the site's storage.
   turbulence, convection, and thunderstorms;
 - an independent laboratory for AGL, MSL, pressure levels, geopotential
   height, and the vertical layers used in Windy;
-- a practical Windy decoder for eight common overlays, with reference frames,
-  comparison fields, interpretation traps, and four-choice reasoning checks;
+- a practice map for eight common Windy layers, with 8 walkthroughs
+  and 24 transfer tasks using time, elevation, units, model and legend;
 - an interactive Skew-T laboratory with four contrasting vertical profiles,
   log-pressure projection, parcel paths, cloud layers, wind, aviation readings,
   uncertainty notes, and interpretation checks;

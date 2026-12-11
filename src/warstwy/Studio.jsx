@@ -1,34 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTemporary, writeProgress } from "../laboratory/progress.js";
 import {
-  ArrowRight, ArrowCounterClockwise, BookOpen, CaretDown, CaretRight,
-  Check, Info, Images, SquaresFour, Stack,
+  ArrowRight, ArrowCounterClockwise, BookOpen, Check, Images, Stack,
 } from "@phosphor-icons/react";
 import { initialModels } from "./model.js";
 import { changeTrial, loadBook, storageKey, score, switchMode, practiceSummary, revisit } from "./progress.js";
 import { topics, nextTopic, topicFor } from "./chapters.js";
 import { instruction, startStep } from "./guided.js";
 import { Sheet, Explanation, PhotoLab, Test, LessonLink } from "./Study.jsx";
-import { Options } from "./Instruments.jsx";
+import { LayerBar, LayerList, Toolbox } from "./Navigation.jsx";
 import { CloudBase, Wind, Tops } from "./Valley.jsx";
 import { Bands, Humidity, Temperature, Rain, Energy } from "./Experiments.jsx";
 import { clouds } from "../data/clouds.js";
-import { art } from "./art.js";
 import "./studio.css";
 
 const layers = {
-  "cloud-base": [CloudBase, "warstwy-spojrzenia"], wind: [Wind, "warstwy-dolina"],
-  "cloud-tops": [Tops, "warstwy-przekroj"], "cloud-bands": [Bands, "plate-sc"],
-  temperature: [Temperature, "balon"], humidity: [Humidity, "okno"],
-  "rain-thunder": [Rain, "deszcz"], cape: [Energy, "plate-incus"],
+  "cloud-base": CloudBase, wind: Wind, "cloud-tops": Tops, "cloud-bands": Bands,
+  temperature: Temperature, humidity: Humidity, "rain-thunder": Rain, cape: Energy,
 };
 const modes = [["guide", "Krok po kroku"], ["play", "Eksperyment"], ["test", "Sprawdź się"]];
-const links = [
-  ["layers/decoder","Czytnik Windy"], ["layers/lab","Balon i klif"],
-  ["layers/wind","Wiatr z nieba"], ["layers/metar","METAR / TAF"],
-  ["layers/hazards","Zagrożenia"], ["layers/sounding","Sondaż i Skew-T"],
-  ["learn","Pełne lekcje"], ["laboratorium","Laboratorium pogody"],
-];
 const ids = topics.map(t => t.id);
 const keys = ids.map(storageKey);
 const readBook = () => loadBook(ids, () => window.localStorage);
@@ -36,7 +26,14 @@ const readBook = () => loadBook(ids, () => window.localStorage);
 function Index({ picked, choose, book, review }) {
   const summary = practiceSummary(book, ids);
   const first = summary.review[0];
-  return <div className="ws-index">
+  return <LayerList picked={picked} choose={choose} describe={topic => {
+    const record = book[topic.id];
+    const result = score(record);
+    return <><small>{topic.line}</small>
+      {(record.completed > 0 || result.answered > 0) &&
+        <small>Kroki: {record.completed}/3 · Zadania: {result.answered}/4</small>}
+    </>;
+  }}>
     {summary.answered ? <div className="ws-overview">
       <b>Zadania: {summary.answered} z {summary.total}</b>
       <p>Trafnie za pierwszym razem bez wskazówki: {summary.independent}.</p>
@@ -46,34 +43,12 @@ function Index({ picked, choose, book, review }) {
         <ArrowRight aria-hidden="true" />
       </button>}
     </div> : <p>W każdej warstwie masz trzy kroki z przewodnikiem, swobodny eksperyment i cztery zadania na innych danych.</p>}
-    {topics.map(topic => {
-      const [, cover] = layers[topic.id];
-      const record = book[topic.id];
-      const result = score(record);
-      return <button type="button" key={topic.id} onClick={() => choose(topic.id)}
-        aria-current={picked === topic.id ? "page" : undefined} data-layer-id={topic.id}>
-        <span className="ws-swatch" aria-hidden="true"><img src={art[cover]} alt="" /></span>
-        <span><b>{topic.name}</b><small>{topic.line}</small>
-          {(record.completed > 0 || result.answered > 0) &&
-            <small>Kroki: {record.completed}/3 · Zadania: {result.answered}/4</small>}
-        </span>
-        <CaretRight aria-hidden="true" />
-      </button>;
-    })}
-  </div>;
-}
-
-function Toolbox({ inline, route }) {
-  return <div className="ws-index ws-links">
-    {!inline && <p>Ćwiczenia w tym pliku działają bez sieci. Te odnośniki otworzą publiczną wersję Chmurnika w internecie.</p>}
-    <LessonLink inline={inline} path={"learn/" + route + "/czytaj"}>Lekcja do tej warstwy</LessonLink>
-    {links.map(([path,label]) => <LessonLink key={path} inline={inline} path={path}>{label}</LessonLink>)}
-  </div>;
+  </LayerList>;
 }
 
 function Workshop({ record, topic, change, move, photo, next, mode, verdict, setVerdict }) {
   const { id, step } = record;
-  const [Scene] = layers[id];
+  const Scene = layers[id];
   const free = record.mode === "play";
   const values = record[record.mode];
   const task = free ? null : instruction(id, step, values);
@@ -249,20 +224,9 @@ export default function Studio({ initialLayer, onPick, offline, from }) {
     show("info");
   }
   return <main className={"ws " + (inline ? "page ws-app" : "ws-file")} ref={area} data-current={id}>
-    <div className="ws-bar"><div className="ws-top">
-      {!inline && <img className="ws-word" alt="CHMURNIK" src={offline.brand} />}
-      <button type="button" className="ws-pick" aria-label={"Wybierz warstwę. Teraz: " + topic.name}
-        aria-haspopup="dialog" onClick={() => show("topic")}>
-        <Stack aria-hidden="true" /><span>{topic.name}</span><CaretDown aria-hidden="true" /></button>
-      <button type="button" className="ws-round ws-info" aria-haspopup="dialog"
-        aria-label={reveal ? "Objaśnienia i źródła" : "Zasady próby i pomoc"} onClick={() => show(reveal ? "info" : "help")}>
-        <Info aria-hidden="true" /><span>{reveal ? "Objaśnienia" : "Zasady"}</span></button>
-      <button type="button" className="ws-round ws-menu" aria-label="Pozostałe narzędzia" aria-haspopup="dialog"
-        onClick={() => show("more")}><SquaresFour aria-hidden="true" /><span>Narzędzia</span></button>
-    </div>
-    <Options title="Jak ćwiczyć?" value={record.mode}
-      options={record.mode === "guide" ? [["guide", "Krok " + (record.step + 1) + " z 3"], ...modes.slice(1)] : modes}
-      set={mode} className="ws-path" /></div>
+    <LayerBar topic={topic} offline={offline} show={show} reveal={reveal} from={origin}
+      mode={record.mode} setMode={mode}
+      modes={record.mode === "guide" ? [["guide", "Krok " + (record.step + 1) + " z 3"], ...modes.slice(1)] : modes} />
     {model.temporary && <p className="ws-meta" role="status">Zapis lokalny jest niedostępny. Odświeżenie lub zamknięcie karty może usunąć ostatnie odpowiedzi.</p>}
     {test ? <Test key={id} {...{ topic, record, change:save, move, next }} openHelp={hint} /> :
       <Workshop key={id} {...{ topic, record, change:save, move, photo:seePhoto, next, mode, verdict, setVerdict }} />}
@@ -270,7 +234,7 @@ export default function Studio({ initialLayer, onPick, offline, from }) {
       {reveal && id === "cloud-base" && <button type="button" className="ws-link" onClick={seePhoto}>
         <Images aria-hidden="true" />Prawdziwe zdjęcia</button>}
       {reveal && <button type="button" className="ws-link" onClick={() => show("info")}>
-        <BookOpen aria-hidden="true" />Jak czytać Windy? Źródła</button>}
+        <BookOpen aria-hidden="true" />Objaśnienia i źródła</button>}
       {reveal && <LessonLink inline={inline} path={"learn/" + (origin || topic.route) + "/czytaj"}>
         {origin ? "Wróć do lekcji" : "Powiązana lekcja"}</LessonLink>}
       <button type="button" className="ws-link" onClick={() => show("topic")}><Stack aria-hidden="true" />Wszystkie warstwy</button>
@@ -280,7 +244,7 @@ export default function Studio({ initialLayer, onPick, offline, from }) {
     {!inline && <p className="ws-private">Prywatny szkic 1.6 · Wyniki zostają w tej przeglądarce.</p>}
     {sheet && <Sheet name={name} onClose={close}>
       {sheet === "topic" && <Index picked={id} choose={pick} book={model.book} review={review} />}
-      {sheet === "more" && <Toolbox inline={inline} route={topic.route} />}
+      {sheet === "more" && <Toolbox inline={inline} topic={topic} />}
       {sheet === "info" && <Explanation topic={topic} inline={inline} />}
       {sheet === "photo" && <PhotoLab inline={inline} photos={photos} />}
       {sheet === "help" && <div className="ws-text">
