@@ -3,7 +3,24 @@
 Polish, source-backed education for learning to identify clouds and understand
 the weather from first observation through advanced aviation interpretation.
 
-The application includes:
+## Explore the illustrated atlas
+
+- [Compare the tops of two similar clouds](https://chmurnik.cloud/#/atlas/zestaw/congestus,calvus).
+  Move the divider across illustrations on a common horizon. Switch to
+  attributed photographs and look for the same feature in a real sky.
+- [Build and name a cloud](https://chmurnik.cloud/#/atlas/rysuj). Choose
+  a shape and visible details, then try a name before revealing the answer.
+  The builder offers 16 curated examples across the ten genera.
+- [Look at the twilight sky](https://chmurnik.cloud/#/atlas/noc).
+  Compare noctilucent and nacreous clouds with an aurora, a light
+  phenomenon rather than another cloud genus.
+- [Practice aviation weather](https://chmurnik.cloud/#/atlas/loty).
+  SPL, PPL and ATPL each get four fictional cases. These are learning
+  exercises, not a flight briefing.
+- [Try the three observation exercises](https://chmurnik.cloud/#/learn/spojrzenia)
+  or [open the METAR station](https://chmurnik.cloud/#/laboratorium/metar).
+
+## Other features
 
 - adaptive knowledge placement instead of forcing everyone through lesson one;
 - a WMO-based encyclopedia with 10 genera, 49 formal taxonomy terms, and one
@@ -30,7 +47,9 @@ The application includes:
   log-pressure projection, parcel paths, cloud layers, wind, aviation readings,
   uncertainty notes, and interpretation checks;
 - an experimental private, on-device Apple-platform photo assistant that presents
-  evidence-led cloud families and uncertain genus hypotheses;
+  evidence-led cloud families and uncertain genus hypotheses. Choose an
+  area manually or from a suggestion, adjust the crop, undo the change
+  and compare the result against a wider view;
 - visible sources and confidence notes throughout the learning experience;
 - a mobile-first installable web app with offline learning support.
 
@@ -40,10 +59,18 @@ includes no voice or audio system.
 
 ## Development
 
+In a clean checkout with its own dependency directory:
+
 ```sh
-npm install
+npm ci
+npm run weather:bundle
 npm run dev
 ```
+
+Run `npm run weather:bundle` again after changing the standalone
+workshops in `weather-preview/`. The development server reads these
+files from a separate build directory. Production builds do this step
+automatically.
 
 ## Quality gate
 
@@ -79,25 +106,32 @@ An iOS Simulator build cannot be installed on a physical iPad. Signing,
 device acceptance and a new TestFlight/App Store build remain separate release
 steps; enabling iPad support in source does not publish an App Store update.
 
-### Internal laboratory preview
+### Verify the native bundle
 
-The GitHub Pages laboratory and beginner METAR games are opt-in on iOS.
-With the native dependencies already synced, run `npm run ios:sync:testflight`
-to build at the local root and copy those assets to Capacitor. This prepares
-files only. Keep the matching `dist/` until the simulator and archive checks
-are finished. To check the actual app, run:
+Both web targets and the native app include the illustrated atlas,
+the Laboratory and the beginner METAR path. The native build adds
+the photo workflow and its cover. The separate wallpaper and social
+galleries stay on Pages, outside the app bundles.
+
+`npm run ios:sync` builds in native mode at the local root and syncs
+Capacitor. The iOS build, archive and upload tasks and the default Mac
+build use this step. With native dependencies already synced,
+`npm run ios:sync:testflight` can instead refresh the web assets with
+`cap copy ios`. Neither sync command uploads a build.
+
+Keep the matching native `dist/` until the checks are complete. Before
+building either web target, compare the actual simulator or archived
+app against that directory, including the atlas and camera assets:
 
 ```sh
-node scripts/check-native-bundle.mjs --app path/to/App.app --laboratory
+node scripts/check-native-bundle.mjs --app path/to/App.app --atlas
 ```
 
-Use the App scheme directly for this preview. The ordinary `ios:build`,
-`ios:archive` and `release:ios:testflight` tasks rebuild the **standard**
-bundle without the laboratory. A preview build mode does not restrict
-distribution: for an authorized internal upload, set the Xcode export
-option `testFlightInternalTestingOnly` to true and verify the build audience
-and internal group in App Store Connect. The wallpaper gallery stays on
-Pages, outside both app bundles.
+The Vite mode does not restrict distribution. For an authorized
+internal-only upload, set the Xcode export option
+`testFlightInternalTestingOnly` to true. Verify the audience and group
+separately in App Store Connect. An [internal-only build](https://developer.apple.com/tutorials/develop-in-swift/test-your-beta-app)
+cannot be used for an App Store release.
 
 ## macOS (Mac Catalyst)
 
@@ -145,7 +179,7 @@ The public application is deployed at:
 
 <https://chmurnik.cloud/>
 
-The earlier project address remains available at:
+GitHub Pages hosts a subpath build with the same learning activities:
 
 <https://jakiesluchawki.github.io/chmurnik/>
 
@@ -155,9 +189,15 @@ Prepare both web targets with one local command:
 npm run release:web
 ```
 
-The command runs the automated checks, creates the Cyber_Folks package at
-`release/chmurnik-cyberfolks.zip`, and verifies the GitHub Pages subpath build.
-Upload the ZIP contents only to the isolated
-`domains/chmurnik.cloud/public_html` document root.
+This runs the automated checks and recreates the generated `release/`
+directory. The Cyber_Folks root build is in
+`release/chmurnik-cyberfolks.zip`; the final `dist/` is the Pages build
+with the `/chmurnik/` prefix. Do not copy that `dist/` to the domain root.
+
+For an approved domain release, back up the existing site outside the
+public directory. Deploy only the root package contents to
+`domains/chmurnik.cloud/public_html`. Stage new assets before replacing
+the entry points and service worker. Keep the previous hashed files for
+already open tabs and verify the live responses against the root build.
 
 The project is tracked with the Lore Framework under `lore/`.
