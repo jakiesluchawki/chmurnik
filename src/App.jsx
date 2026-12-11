@@ -1273,6 +1273,16 @@ function goToChapter(moduleId, index, instant = false) {
   // Don't animate a trip through several screens of the previous chapter.
   const far = pagesPreview && node && Math.abs(node.getBoundingClientRect().top) > window.innerHeight;
   node?.focus({ preventScroll: true });
+  if (nativeEdition && nativeLayout && node && window.matchMedia("(max-width: 640px)").matches) {
+    // When the chapter grows, WKWebView can restore the old touch offset
+    // at the end of the focus frame. Align only the still-active chapter.
+    window.requestAnimationFrame(() => {
+      if (node.isConnected && node.classList.contains("is-active")) {
+        node.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    });
+    return;
+  }
   node?.scrollIntoView({ behavior: instant || far ? "instant" : scrollBehavior(), block: "start" });
 }
 

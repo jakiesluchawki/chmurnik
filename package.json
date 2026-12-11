@@ -30,8 +30,8 @@
   },
   "dependencies": {
     "@capacitor/camera": "^8.2.0",
-    "@capacitor/core": "^8.4.1",
-    "@capacitor/ios": "^8.4.1",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@capacitor/splash-screen": "^8.0.1",
     "@capacitor/status-bar": "^8.0.2",
     "@phosphor-icons/react": "^2.1.10",
@@ -41,7 +41,7 @@
     "vite": "6.4.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.4.1",
+    "@capacitor/cli": "^8.6.3",
     "fake-indexeddb": "^6.2.4",
     "sharp": "^0.32.6",
     "typescript": "^6.0.3"

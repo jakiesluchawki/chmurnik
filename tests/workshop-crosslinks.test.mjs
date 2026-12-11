@@ -195,7 +195,9 @@ test("Wind's actual crosslink retains index.html on Capacitor; directory query l
   const handler = await read("node_modules/@capacitor/ios/Capacitor/Capacitor/WebViewAssetHandler.swift");
   const router = await read("node_modules/@capacitor/ios/Capacitor/Capacitor/Router.swift");
   assert.match(handler, /let stringToLoad = url\.path/);
-  assert.match(handler, /router\.route\(for: stringToLoad\)/);
+  assert.match(handler, /guard let startPath = startPath\(for: stringToLoad\) else/);
+  assert.match(handler, /func startPath\(for path: String\) -> String\? \{[\s\S]*?return router\.route\(for: path\)\s*\}/);
+  assert.match(handler, /URL\.init\(fileURLWithPath: startPath\)/);
   assert.match(router, /if pathUrl\.pathExtension\.isEmpty\s*\{\s*return basePath \+ "\/index.html"/);
   assert.match(router, /return basePath \+ path/);
   const capacitorPath = url => extname(url.pathname) ? url.pathname : "/index.html";

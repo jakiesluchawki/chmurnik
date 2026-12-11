@@ -75,6 +75,7 @@ try {
     assert.equal(await page.locator(".native-workspace-sidebar").isVisible(), width >= 1100);
   }
   const phone = await browser.newPage({ viewport: { width: 390, height: 678 } });
+  phone.on("pageerror", (error) => errors.push(error.message));
   await phone.addInitScript(() => { window.__CHMURNIK_NATIVE_DEVICE__ = "iphone"; });
   await phone.goto(`${base}/#/home`);
   await phone.locator("h1").first().waitFor();
@@ -146,6 +147,69 @@ try {
   }
   const closeBounds = await phone.locator(".cloud-detail .detail-close").boundingBox();
   assert(closeBounds.x + closeBounds.width <= 330, "detail close button remains inside the safe area");
+  if (values.testflight) {
+    // Match the Duo's closed and open viewports without reloading the exercise.
+    const closed = { width: 466, height: 678 };
+    const open = { width: 951, height: 669 };
+    const rotate = { width: open.height, height: open.width };
+    const choice = (name) => phone.getByRole("button", { name, exact: true });
+    const resizeDrawing = async (size) => {
+      await phone.setViewportSize(size);
+      await phone.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        `${size.width}: drawing overflow after resize`);
+    };
+    await phone.goto("about:blank");
+    await phone.setViewportSize(closed);
+    await phone.goto(`${base}/#/atlas/rysuj`);
+    await choice("Kłąb").click();
+    await resizeDrawing(open);
+    assert.equal(await choice("Kłąb").getAttribute("aria-pressed"), "true");
+    await choice("Kowadło").click();
+    await resizeDrawing(closed);
+    assert.equal(await choice("Kowadło").getAttribute("aria-pressed"), "true");
+    await resizeDrawing(open);
+    await choice("Podpisz chmurę").click();
+    const signature = phone.getByRole("textbox", { name: "Który to rodzaj chmury?" });
+    await signature.fill("Cb");
+    for (const size of [rotate, closed]) {
+      await resizeDrawing(size);
+      assert.equal(await signature.inputValue(), "Cb", "retain the unfinished signature");
+    }
+    await choice("Sprawdź podpis").click();
+    await phone.getByText("Trafny podpis", { exact: true }).waitFor();
+    console.log("PASS: drawing, partial signature and grading survive Duo viewport changes");
+  }
+  if (values.testflight && values.browser === "chromium") {
+    // Emulate the inset itself, not just the shell variables: an inner env() can count it twice.
+    await phone.goto("about:blank");
+    await phone.setViewportSize({ width: 466, height: 678 });
+    const cdp = await phone.context().newCDPSession(phone);
+    for (const [left, right] of [[0, 83], [83, 0]]) {
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { left, right } });
+      for (const slug of ["rysuj", "noc", "loty"]) {
+        await phone.goto(`${base}/#/atlas/${slug}`);
+        const nav = phone.locator(".felt-drawing > nav");
+        await nav.waitFor();
+        await phone.evaluate(() => document.fonts.ready);
+        const box = await nav.boundingBox();
+        const edge = 466 * 0.038;
+        assert(Math.abs(box.x - left - edge) < 1 && Math.abs(466 - box.x - box.width - right - edge) < 1,
+          `${slug}: apply the ${left}/${right} safe area only once (${box.x}, ${box.width})`);
+        if (slug === "rysuj") {
+          const label = phone.getByRole("button", { name: "Warstwa", exact: true });
+          const lines = await label.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node.lastChild);
+            return range.getClientRects().length;
+          });
+          assert.equal(lines, 1, "Warstwa should fit on one line");
+        }
+      }
+    }
+    await cdp.detach();
+    console.log("PASS: drawing, night sky and pilot exercises respect both side insets");
+  }
   await phone.close();
   await page.setViewportSize({ width: 390, height: 844 });
   await navigate("home");

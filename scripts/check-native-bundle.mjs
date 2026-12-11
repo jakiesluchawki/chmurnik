@@ -22,13 +22,23 @@ const files = (base, sub = "") => readdirSync(resolve(base, sub), { withFileType
   const path = sub ? `${sub}/${entry.name}` : entry.name;
   return entry.isDirectory() ? files(base, path) : [path];
 });
+const hash = path => createHash("sha256").update(readFileSync(path)).digest("hex");
+if (values.atlas) {
+  // A synchronous configuration prompt before the first paint can hang WKWebView on iOS 27.
+  const bridge = resolve(content, "Frameworks/Capacitor.framework", mac ? "Resources" : "", "native-bridge.js");
+  const source = resolve(root, "node_modules/@capacitor/ios/Capacitor/Capacitor/assets/native-bridge.js");
+  const code = readFileSync(bridge, "utf8");
+  assert.ok(code.includes("CapacitorNativeConfig") && code.includes(".cookiesEnabled") && code.includes(".httpEnabled"),
+    "Missing non-blocking Capacitor startup configuration");
+  assert.ok(!/is(?:Cookies|Http)Enabled\s*=\s*prompt\s*\(/.test(code), "Blocking Capacitor startup prompt");
+  assert.equal(hash(bridge), hash(source), "Packaged bridge does not match the installed iOS SDK");
+}
 const expected = files(resolve(root, "dist")).sort();
 const publicDir = resolve(resources, "public");
 const actual = files(publicDir).sort();
 assert.deepEqual(actual.filter(file => !["cordova.js", "cordova_plugins.js"].includes(file)), expected,
   "The package must not omit current assets or retain obsolete web assets");
 assert(!actual.some(file => /^(?:premiera|assetySM|ocena|aktualizacje)\//.test(file)));
-const hash = path => createHash("sha256").update(readFileSync(path)).digest("hex");
 const assets = {};
 for (const file of expected) {
   assets[file] = hash(resolve(root, "dist", file));

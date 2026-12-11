@@ -6,10 +6,10 @@ import { sdkSigningArguments } from "./macos-sdk-signatures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const runtime = resolve(root, "build/catalyst-runtime");
-const source = resolve(runtime, "source");
+const version = "8.6.3";
+const revision = "3860ec6d968aac98c926ccd3e106e9c2a5b27e0c";
+const source = resolve(runtime, "source-" + version);
 const staging = resolve(root, "build/mac-app");
-const version = "8.4.1";
-const revision = "7217b5215a175eededf607a216e0cab2a8450a34";
 const signingArgs = process.argv.includes("--store-sdk")
   ? sdkSigningArguments(process.env.CHMURNIK_SDK_SIGN_IDENTITY, process.env.CHMURNIK_SIGNING_KEYCHAIN)
   : null;

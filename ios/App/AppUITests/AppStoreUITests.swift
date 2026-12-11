@@ -114,6 +114,9 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         #endif
         XCTAssertTrue(element.waitForExistence(timeout: 15), label)
+        #if !targetEnvironment(macCatalyst)
+        var lastSwipeUp: Bool?
+        #endif
         for _ in 0..<maximumScrolls {
             // WebKit can fail the test when asked for an off-screen activation point.
             if isActionable(element) { break }
@@ -139,8 +142,17 @@ final class AppStoreUITests: XCTestCase {
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x - screen.minX, dy: y - screen.minY))
                 start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
                             withVelocity: .slow, thenHoldForDuration: 0.15)
-            } else if element.frame.minY < 100 { app.webViews.firstMatch.swipeDown() }
-            else { app.webViews.firstMatch.swipeUp() }
+            } else {
+                let swipeUp = element.frame.midY > app.frame.midY
+                // A flick can take a whole lesson card from below the tabs to above the viewport.
+                if let lastSwipeUp, lastSwipeUp != swipeUp {
+                    centerByDragging(element)
+                    break
+                }
+                lastSwipeUp = swipeUp
+                if swipeUp { app.webViews.firstMatch.swipeUp() }
+                else { app.webViews.firstMatch.swipeDown() }
+            }
             #endif
         }
         XCTAssertTrue(isActionable(element), label)
@@ -272,8 +284,8 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(visibleText("Warunki w kolejnych godzinach"))
         XCTAssertFalse(app.staticTexts["Temperatura / punkt rosy"].exists)
         capture("qa-taf-detection")
-        tap("Wiatr")
-        XCTAssertTrue(visibleText("Wiatr"))
+        tapAfterShortDrag("Wiatr")
+        XCTAssertTrue(visibleText("Wiatr na pokładzie"))
         capture("03-wiatr")
         tap("Atlas")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cirrus, pierzaste")).firstMatch.waitForExistence(timeout: 15))
@@ -282,10 +294,10 @@ final class AppStoreUITests: XCTestCase {
 
     #if targetEnvironment(simulator)
     func test13LaboratoryGuideRestoresAfterColdStart() throws {
-        // The regular production bundle deliberately omits the internal beta collection.
+        // Use a fresh simulator: the test starts at the first guided question.
         let invite = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Stacja METAR")).firstMatch
         guard app.links["Laboratorium"].firstMatch.waitForExistence(timeout: 5) else {
-            throw XCTSkip("Requires the TestFlight bundle on a fresh simulator")
+            throw XCTSkip("Requires the bundled laboratory on a fresh simulator")
         }
         capture("beta-today")
         tap("Moje niebo")
@@ -625,7 +637,7 @@ final class AppStoreUITests: XCTestCase {
         let illustrated = app.links["Narysuj chmurę"].firstMatch.exists
         if illustrated {
             XCTAssertTrue(visibleText("Cirrus uncinus"))
-            capture("qa-cirrus-plate")
+            capture("qa-cirrus-plate", fullScreen: true)
             // Depending on WebKit, a button with aria-haspopup can be exposed as a pop-up button.
             let gallery = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Zdjęcia i opis")).firstMatch
             tapElement(gallery, label: "Zdjęcia i opis")
@@ -634,6 +646,57 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(visibleText(author))
         return author
     }
+
+    #if targetEnvironment(simulator)
+    private func verifyAtlasTrip(_ module: String, _ chapters: Int, _ link: String, _ exercise: () -> Void) throws {
+        try XCTSkipUnless(app.frame.width < 641, "Requires the compact lesson reader")
+        tap("Dziś")
+        tap("Pełne lekcje")
+        tap(module, contains: true)
+        XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15))
+        returnToFirstChapter(of: chapters)
+        assertChapter(1, of: chapters)
+        tap("Następny")
+        assertChapter(2, of: chapters)
+        tapElement(app.links[link].firstMatch, label: link, maximumScrolls: 18)
+        exercise()
+        let back = "Wróć do lekcji"
+        tapElement(app.links[back].firstMatch, label: back, maximumScrolls: 18)
+        assertChapter(2, of: chapters)
+        capture("qa-chapter-\(chapters)-\(link)")
+        tap("Następny")
+        assertChapter(3, of: chapters)
+    }
+
+    func test20SketchRestoresReading() throws {
+        try verifyAtlasTrip("Dziesięć rodzajów bez wkuwania", 5, "Narysuj chmurę") {
+            tap("Kłąb")
+            tap("Kowadło")
+            XCTAssertTrue(button("Podpisz chmurę").exists)
+            capture("qa-anvil")
+        }
+    }
+
+    func test21NightRestoresReading() throws {
+        try verifyAtlasTrip("Gatunki, odmiany i sporne granice", 7, "Po zmroku") {
+            tap("Zorza polarna")
+            tap("Zdjęcie")
+            XCTAssertTrue(visibleText("Jonatan Pie"))
+            capture("qa-night")
+        }
+    }
+
+    func test22PilotRestoresReading() throws {
+        try verifyAtlasTrip("Chmury w METAR i TAF", 7, "Pogoda dla pilotów") {
+            let pilotCourse = app.links.matching(NSPredicate(format: "label CONTAINS %@", "PPL")).firstMatch
+            tapElement(pilotCourse, label: "PPL")
+            tap("Rozwiąż cztery przypadki")
+            XCTAssertTrue(visibleText("dane fikcyjne"))
+            capture("qa-ppl")
+            tap("Dla pilotów")
+        }
+    }
+    #endif
 
     func test16DrawACloudAndCheckItsName() throws {
         tap("Atlas")
@@ -682,6 +745,32 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(app.links["Narysuj chmurę"].firstMatch.waitForExistence(timeout: 10))
     }
 
+    // A full WebKit flick can move a nearby control under
+    // the status bar on a compact display. Drag in the page margin.
+    #if !targetEnvironment(macCatalyst)
+    private func centerByDragging(_ item: XCUIElement) {
+        let bounds = app.frame
+        for _ in 0..<4 {
+            let delta = item.frame.midY - bounds.midY
+            if abs(delta) < bounds.height * 0.32 { break }
+            let distance = min(abs(delta), bounds.height * 0.45) * (delta > 0 ? 1 : -1)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: 24, dy: bounds.height * 0.5 + distance * 0.5))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+                        withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+    }
+    #endif
+
+    private func tapAfterShortDrag(_ label: String) {
+        let item = button(label)
+        #if !targetEnvironment(macCatalyst)
+        XCTAssertTrue(item.waitForExistence(timeout: 10), label)
+        centerByDragging(item)
+        #endif
+        tapElement(item, label: label)
+    }
+
     func test18ManualCropWhenNoRegionIsProposed() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Requires an isolated simulator with a fixture-only photo library")
@@ -690,7 +779,7 @@ final class AppStoreUITests: XCTestCase {
         // masks abstain on this image; revalidate the fixture when replacing them.
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CHMURNIK_QA_NO_REGION"] == "1",
                           "Requires the isolated no-proposal fixture")
-        tap("Zdjęcie z biblioteki")
+        tapAfterShortDrag("Zdjęcie z biblioteki")
         let photos = app.scrollViews.images.matching(identifier: "PXGGridLayout-Info")
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in photos.count == 7 }, object: nil)
         guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed else {
@@ -723,42 +812,23 @@ final class AppStoreUITests: XCTestCase {
     func test19CompareTwoTowerTopsOnActualPhotos() throws {
         tap("Atlas")
         try XCTSkipUnless(app.links["Narysuj chmurę"].firstMatch.waitForExistence(timeout: 10), "Requires the illustrated atlas")
-        // A full WebKit flick can put the adjacent zoom controls under
-        // the status bar on a compact display. Drag in the page margin.
-        func select(_ label: String) {
-            let item = button(label)
-            #if !targetEnvironment(macCatalyst)
-            XCTAssertTrue(item.waitForExistence(timeout: 10), label)
-            let bounds = app.frame
-            for _ in 0..<4 {
-                let delta = item.frame.midY - bounds.midY
-                if abs(delta) < bounds.height * 0.32 { break }
-                let distance = min(abs(delta), bounds.height * 0.45) * (delta > 0 ? 1 : -1)
-                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-                    CGVector(dx: 24, dy: bounds.height * 0.5 + distance * 0.5))
-                start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
-                            withVelocity: .slow, thenHoldForDuration: 0.15)
-            }
-            #endif
-            tapElement(item, label: label)
-        }
         tap("Ostra wieża")
-        select("Porównaj z Cumulonimbus")
+        tapAfterShortDrag("Porównaj z Cumulonimbus")
         XCTAssertTrue(button("Tylko prawa").waitForExistence(timeout: 10))
         capture("preview-towers")
-        select("Zdjęcia")
+        tapAfterShortDrag("Zdjęcia")
         let left = "Powiększ zdjęcie: Cumulus congestus"
         let right = "Powiększ zdjęcie: Cumulonimbus calvus"
         XCTAssertTrue(button(left).waitForExistence(timeout: 10))
         XCTAssertTrue(button(right).exists)
         capture("preview-towers-photos")
-        select(left)
+        tapAfterShortDrag(left)
         XCTAssertTrue(visibleText("Prześledź prawą krawędź"))
-        select("Tylko prawe")
+        tapAfterShortDrag("Tylko prawe")
         XCTAssertTrue(visibleText("zaczynają się zacierać"))
         capture("preview-towers-zoom")
-        select("Pokaż oba zdjęcia")
-        select("Ilustracje")
+        tapAfterShortDrag("Pokaż oba zdjęcia")
+        tapAfterShortDrag("Ilustracje")
         XCTAssertTrue(button("Tylko prawa").waitForExistence(timeout: 10))
         XCTAssertFalse(button(left).exists)
     }
@@ -768,7 +838,8 @@ final class AppStoreUITests: XCTestCase {
         tap("TAF: KLVM bez nagłówka")
         scrollToHeading("Warunki w kolejnych godzinach")
         capture("store-taf-timeline")
-        tap("Wiatr")
+        // A full flick from the timeline can land the switch under the status bar.
+        tapAfterShortDrag("Wiatr")
         scrollToHeading("Wiatr na pokładzie")
         capture("store-wind-tool")
         _ = openCirrusPhotos()
@@ -805,6 +876,14 @@ final class AppStoreUITests: XCTestCase {
         tap("Pełne lekcje")
         tap("Chmury w METAR i TAF", contains: true)
         XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15), app.debugDescription)
+        returnToFirstChapter(of: 7)
+        assertChapter(1, of: 7)
+        // Cross a short chapter in both directions. A stale WKWebView
+        // scroll offset can leave the next button visible but untappable.
+        for position in [2, 3] {
+            tap("Następny")
+            assertChapter(position, of: 7)
+        }
         returnToFirstChapter(of: 7)
         assertChapter(1, of: 7)
         for position in 2...7 {
@@ -901,17 +980,14 @@ final class AppStoreUITests: XCTestCase {
         tapElement(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Kiedy pojawi się chmura?")).firstMatch,
                    label: "Wejście do lokalnej pracowni")
         tapElement(app.links["Pracownia"].firstMatch, label: "Katalog pracowni")
-        let workshops = [
-            "Dlaczego wiatr zawraca nad wybrzeżem?", "Kiedy unoszona porcja staje się chmurą?",
-            "Jak nocne ochłodzenie prowadzi do mgły?", "Co naprawdę widzisz na zdjęciu?",
-            "Poziom i budowa to dwa różne pytania", "Nie dopisuj tego, czego nie zaobserwowałeś",
-            "Co unosi powietrze przy froncie?", "Chmura płynie dokąd, wiatr wieje skąd?",
-            "Zmień warstwę, odczytaj depeszę", "Ta sama wysokość, inna odległość od gruntu",
-            "Najpierw odczytaj jeden poziom", "Mróz to dopiero część warunków",
-            "Trzy drogi do nieregularnego przepływu", "Puść porcję powietrza. Co stanie się dalej?"
-        ]
+        // Use the catalogue's actionable links, not a second copy of its editorial titles.
+        let cards = app.links.matching(NSPredicate(format: "label ENDSWITH %@", " Otwórz"))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15))
+        let workshops = cards.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(workshops.count, 14)
+        XCTAssertEqual(Set(workshops).count, workshops.count)
         for (index, title) in workshops.enumerated() {
-            let card = app.links.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            let card = app.links[title].firstMatch
             // The phone catalogue contains fourteen illustrated cards, beyond eight swipes.
             tapElement(card, label: title, maximumScrolls: 24)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
@@ -921,7 +997,9 @@ final class AppStoreUITests: XCTestCase {
                 "Sprawdź się")).firstMatch.waitForExistence(timeout: 30), title)
             capture("native-workshop-\(index + 1)")
             tapElement(app.links["Pracownia"].firstMatch, label: "Powrót z \(title)")
-            XCTAssertTrue(visibleText("Sprawdź, dlaczego niebo się zmienia."))
+            XCTAssertTrue(visibleText("Pracownia pogody"))
+            XCTAssertTrue(card.waitForExistence(timeout: 15), title)
+            XCTAssertEqual(cards.count, workshops.count)
         }
     }
 

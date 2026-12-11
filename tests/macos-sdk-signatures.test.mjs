@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -11,6 +11,20 @@ const valid = name => ({
   signed: true, signatureType: "AppleDeveloperProgram", signatureIdentifier: team,
   isSecureTimestamp: true, certificates: ["fixture-certificate"], cdhashes: ["fixture-hash"],
   metadata: { library: `${name}.framework`, platform: "ios", platformVariant: "macabi" },
+});
+
+test("Capacitor CLI, JavaScript and both Apple targets stay on the reviewed release", () => {
+  const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const { packages } = JSON.parse(read("package-lock.json"));
+  const swift = JSON.parse(read("ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"));
+  const pin = swift.pins.find(item => item.identity === "capacitor-swift-pm");
+  assert.equal(pin.location, "https://github.com/ionic-team/capacitor-swift-pm.git");
+  const version = pin.state.version;
+  for (const name of ["cli", "core", "ios"]) {
+    assert.equal(packages["node_modules/@capacitor/" + name].version, version, name);
+  }
+  assert.ok(read("ios/App/CapApp-SPM/Package.swift").includes(`.package(url: "${pin.location}", exact: "${version}")`));
+  assert.ok(read("scripts/build-macos.mjs").includes(`const version = "${version}";`));
 });
 
 test("release SDK signing requires an explicit certificate and isolated keychain", () => {

@@ -1,5 +1,46 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-11: iOS 1.5 launch, lesson continuity and upgrade checks
+
+The iOS 27.2 simulator could stall before drawing the first screen. Two
+samples showed WebKit waiting for a synchronous configuration prompt
+during script injection. The problem also appeared when preparing data
+on earlier app versions. Updated the iOS SDK and the Catalyst source pin
+to Capacitor 8.6.3 ([startup change](https://github.com/ionic-team/capacitor/pull/8688)).
+The native bundle check now rejects the blocking configuration read and
+compares the packaged script to the installed SDK. This source update
+does not retroactively change the earlier Mac build.
+
+- 1,111 automated tests passed. All 197 packaged web files matched the
+  iOS release build. Verified the bridge in the signed iOS archive, simulator
+  and a new local universal Catalyst build. No data migration or model change.
+- On compact phones, wait one frame after focusing a chapter before aligning
+  it. Reproduced a wrong tap offset when moving between chapters of different
+  heights. Rechecked consecutive chapters, a saved chapter and three round
+  trips from lessons to drawing, night sky and pilot practice on iPhone 17
+  and iPhone Duo simulators. On Duo, the sketch, night and flight tools use
+  the side inset once. Rechecked the margin on both sides in Chromium.
+- On Duo chose a cloud family while closed, selected an anvil while open,
+  closed and reopened the device, then rotated while naming the drawing.
+  WebKit and Chromium also checked an unfinished answer through the same
+  viewport changes and submitted it for grading.
+- The first capture showed the expected screen on 130/130 simulator starts:
+  30 fresh installs and 15 relaunches each on iPhone 17 and Duo, and two
+  batches of 10 fresh installs and 10 relaunches on 11-inch iPad Pro. The
+  second tablet batch used the iPad-specific icon and splash catalogs.
+  Captures occurred 7.1 to 9.3 s after invoking launch, not a time-to-paint
+  measurement. An app-only screenshot clipped a rotated tablet view; a
+  full-screen capture confirmed the entire Cirrus plate and both controls.
+- Passed 20 distinct iOS UI scenarios. Upgraded separately from 1.3 and
+  1.4 with two saved observations on each test device. Checked the index,
+  photographs, crops, suggestions and return to chapter 2 of 6. Added two
+  more photographs after the 1.4 upgrade and verified the old entries again.
+  Exercised manual selection on an image with no proposed regions.
+- Rehearsed offline updates on both web base paths in WebKit and Chromium
+  (18 checks per run). No automated accessibility violations reported in
+  225 atlas and 33 METAR scans of the tested states. This is not a manual
+  VoiceOver test or a claim about a physical camera, Mac UI or Intel runtime.
+
 ## 2026-12-11: Illustrated edition, production release checks
 
 The reference is the 1.5 illustrated atlas and field companion below.

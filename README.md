@@ -127,6 +127,11 @@ app against that directory, including the atlas and camera assets:
 node scripts/check-native-bundle.mjs --app path/to/App.app --atlas
 ```
 
+With `--atlas`, the check also reads the actual bridge inside the app.
+On iOS 27, a synchronous configuration prompt can block the first screen.
+If the check fails, use the locked dependencies in a clean checkout and
+resync iOS before rebuilding. See the [Capacitor startup fix](https://github.com/ionic-team/capacitor/pull/8688).
+
 The Vite mode does not restrict distribution. For an authorized
 internal-only upload, set the Xcode export option
 `testFlightInternalTestingOnly` to true. Verify the audience and group
@@ -141,7 +146,7 @@ open build/macos/Build/Products/Debug-maccatalyst/App.app
 ```
 
 Requires macOS, Xcode with the iOS SDK, Node dependencies, and network access
-for the first dependency checkout. The script pins official Capacitor 8.4.1
+for the first dependency checkout. The script pins official Capacitor 8.6.3
 source because its binary Swift package does not contain a Catalyst slice.
 It builds local Capacitor/Cordova frameworks and generates `build/mac-app`
 without patching the iOS package graph or `node_modules`. On a Capacitor upgrade,

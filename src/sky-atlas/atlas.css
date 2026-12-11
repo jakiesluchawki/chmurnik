@@ -189,6 +189,8 @@ body:has(.felt-drawing) { padding-bottom: 0; }
   padding: max(8px,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));
   max-width: 1380px; margin-inline: auto;
 }
+/* The native shell has already reserved both horizontal safe areas. */
+.native-field-layout .felt-drawing { padding-inline: var(--edge); }
 .felt-drawing > nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-block: 6px; border-bottom: 1px solid var(--line); }
 .felt-drawing > nav .felt-link:last-child { text-align: right; }
 .felt-drawing h1 { font-size: clamp(2.5rem,5.7vw,5.6rem); margin-block: clamp(20px,3vw,40px); outline: none; }
