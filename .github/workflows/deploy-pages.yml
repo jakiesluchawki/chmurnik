@@ -42,6 +42,10 @@ jobs:
           node social/2026-09-14-grupy/build.mjs
           node social/library/build.mjs
       - run: npm run build:pages
+      - name: Add isolated screen comparisons (GitHub Pages only)
+        run: |
+          node --test pages-proby/*.test.mjs
+          node pages-proby/build.mjs
       - name: Add the separate launch media gallery (not bundled in iOS)
         run: cp -R social/2026-08-30/site dist/premiera
       - name: Add the origin-story media gallery (not bundled in iOS)

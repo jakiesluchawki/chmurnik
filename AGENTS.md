@@ -26,6 +26,11 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- For the design comparison, use a separate GitHub Pages testbed at
+  /chmurnik/proby/. Compare interactions on the same exercises, not just
+  colour palettes. Keep the existing app, learner data, Apple builds and
+  chmurnik.cloud unchanged until the owner selects what to adopt.
+
 - On 2026-12-11, after reviewing the 1.6 Pages preview, the owner requested
   the Warstwy navigation and Windy rebuild and authorized immediate promotion
   to the app and chmurnik.cloud. This supersedes the earlier hold for 1.6.

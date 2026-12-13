@@ -408,3 +408,13 @@ lesson resume state, old A/B records and hidden assessment answers.
 
 Owner acceptance precedes mountain / front / stability scenes and production
 lesson/native integration. These remain outside this first prototype.
+
+### Owner follow-up: compare interactions on GitHub Pages
+
+The owner asked to move from one private A/B screen to a playable Pages
+comparison. Keep the 1.6 app, production domain, Apple releases and saved
+learning progress separate. Use the same materials in the original exercise
+and three alternative interactions for the atlas, height, METAR and photo
+result. The photo case is a labelled interface fixture, not a new inference.
+See `pages-proby/design-qa.md` for the checks and review paths. Selection of
+any changes for the main product remains an owner decision.
