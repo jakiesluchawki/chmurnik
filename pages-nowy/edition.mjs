@@ -11,9 +11,6 @@ const reader = {
   "src/sky-atlas/FieldPhoto.jsx": [
     ['<figure className="felt-photo">', '<figure className="felt-photo" style={zoom ? { "--shape": photo.width / photo.height } : undefined}>'],
   ],
-  "src/components/ApplicationInfo.jsx": [
-    ['"../data/app-information.js"', '"../../pages-nowy/information.js"'],
-  ],
   "src/App.jsx": [
     ["recognitionSeries(cloudIds, stats, initialCloudId)",
       "startWithPhoto(recognitionSeries(cloudIds, stats, initialCloudId), initialCloudId, initialImageId)"],
@@ -26,8 +23,15 @@ const reader = {
   ],
 };
 
-const preview = {
+const webReader = {
   ...reader,
+  "src/components/ApplicationInfo.jsx": [
+    ['"../data/app-information.js"', '"../../pages-nowy/information.js"'],
+  ],
+};
+
+const preview = {
+  ...webReader,
   "src/App.jsx": [
     ...reader["src/App.jsx"],
     ['import.meta.env.BASE_URL + "service-worker.js"', 'import.meta.env.BASE_URL + "nowy/offline.js"'],
@@ -52,7 +56,7 @@ const preview = {
 };
 
 const published = {
-  ...reader,
+  ...webReader,
   "pages-proby/fixture.js": [
     ['"/chmurnik/" + src', 'import.meta.env.BASE_URL + src'],
   ],
@@ -64,7 +68,7 @@ const published = {
 
 const exportsForReader = [
   "useLocalDay", "AtlasPage", "AtlasStudio", "MapStudio", "LayersPage",
-  "SkyTrials", "Laboratory", "MetarInvite", "LearnPage", "LessonSymbol", "PlacementModal",
+  "SkyTrials", "Laboratory", "MetarInvite", "LearnPage", "PlacementModal",
   "RecognitionTest", "SourceDrawer", "SourcesPage", "QuizModal",
 ];
 
@@ -72,12 +76,13 @@ const bindings = { localStorage: "previewLocal", sessionStorage: "previewSession
 const define = Object.fromEntries(Object.entries(bindings).flatMap(([name, value]) =>
   [name, "window." + name, "globalThis." + name].map(key => [key, value])));
 
-export function edition({ cloud = false } = {}) {
-  const adapters = cloud ? published : preview;
+export function edition({ cloud = false, apple = false } = {}) {
+  const adapters = apple ? reader : cloud ? published : preview;
   const required = new Set(Object.keys(adapters));
   return {
     name: "chmurnik-independent-edition",
     enforce: "pre",
+    apply: apple ? (_, { mode }) => mode === "native" || mode === "testflight" : undefined,
     resolveId(id, importer) {
       if (importer === resolve("src/App.jsx") && id === "./sky-atlas/AtlasStudio.jsx") {
         return resolve("pages-nowy/Studio.jsx");
@@ -94,13 +99,13 @@ export function edition({ cloud = false } = {}) {
       required.delete(file);
       if (file === "src/App.jsx") {
         code = 'import { startWithPhoto } from "../pages-nowy/practice.js";\n' + code;
-        code += "\nexport { " + exportsForReader.join(", ") + " };\n";
+        if (!apple) code += "\nexport { " + exportsForReader.join(", ") + " };\n";
       }
       if (file.startsWith("weather-preview/")) {
         // Relative media in the original workshop lives alongside its own document.
-        code = code.replace(/(["'`])\.\/(?=photos\/|covers\/|[\w-]+\.(?:webp|png))/g, cloud ? "$1/pogoda-preview/" : "$1../pogoda-preview/");
+        code = code.replace(/(["'`])\.\/(?=photos\/|covers\/|[\w-]+\.(?:webp|png))/g, cloud || apple ? "$1/pogoda-preview/" : "$1../pogoda-preview/");
       }
-      if (cloud) return code !== source ? { code, map: null } : undefined;
+      if (cloud || apple) return code !== source ? { code, map: null } : undefined;
       if (code.includes('window.addEventListener("storage",')) {
         code = code.replaceAll('window.addEventListener("storage", ', 'previewChanges.add(')
           .replaceAll('window.removeEventListener("storage", ', 'previewChanges.remove(');

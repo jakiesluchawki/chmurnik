@@ -11,7 +11,7 @@ const { nativeNavigation, workspaceItems } = await loadJsx(
   new URL("../src/App.jsx", import.meta.url), ["nativeNavigation", "workspaceItems"],
 );
 test("native navigation exposes Warstwy without duplicating Mac workspaces", () => {
-  assert.deepEqual(nativeNavigation.map(x => x.id), ["home", "journal", "atlas", "layers"]);
+  assert.deepEqual(nativeNavigation.map(x => x.id), ["home", "journal", "wyprawy", "atlas", "layers"]);
   assert.equal(nativeNavigation.find(x => x.id === "layers").label, "Warstwy");
   assert.equal(new Set(workspaceItems.map(x => x.id)).size, workspaceItems.length);
   assert.deepEqual(workspaceItems.map(x => x.id), ["home","journal","atlas","learn","practice/metar","practice/wind","layers"]);

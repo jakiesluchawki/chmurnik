@@ -9,6 +9,7 @@ import Notebook from "../pages-proby/teren/Notebook.jsx";
 import { Weather } from "../pages-proby/teren/Workshop.jsx";
 import { journeys } from "./journeys.js";
 import { changes, local } from "./vault.js";
+import { apple, published } from "./platform.js";
 import przelecz from "./art/przelecz.webp";
 import miasto from "./art/miasto.webp";
 
@@ -89,13 +90,13 @@ export function Logbook({ parts, navigate, sketchbook, reading }) {
       <Weather parts={parts} {...props} onCase={({ type, value }) => dispatch(type, value)}/> :
       <Notebook {...props} navigate={navigate} sketchbook={sketchbook} durable={durable}
         routes={journeys} art={landscapes} integrated>
-        <PageTitle title="Notes" tag="Zapisane w przeglądarce">
-          <p>Tu wrócisz do swoich odpowiedzi i zakładek. Własne obserwacje nieba zapisuj w dzienniku.{import.meta.env.MODE !== "cloud" && " Ta wersja ma osobne miejsce na Twoje wpisy."}</p>
+        <PageTitle title="Notes" tag={apple ? "Na tym urządzeniu" : "Zapisane w przeglądarce"}>
+          <p>Tu wrócisz do swoich odpowiedzi i zakładek. {apple ? "Swoje zdjęcia i obserwacje znajdziesz w zakładce „Moje niebo”." : "Własne obserwacje nieba zapisuj w dzienniku."}{!published && " Ta wersja ma osobne miejsce na Twoje wpisy."}</p>
         </PageTitle>
         <div className="nw-journal">
           <a className="tr-row" href="#/journal">
             <FeltObject lesson="obserwacja"/>
-            <span><strong>Dziennik obserwacji</strong><small>Dodaj wpis lub wróć do zapisanych zdjęć.</small></span><ArrowRight size={22}/>
+            <span><strong>{apple ? "Moje niebo" : "Dziennik obserwacji"}</strong><small>Dodaj wpis lub wróć do zapisanych zdjęć.</small></span><ArrowRight size={22}/>
           </a>
           <a className="tr-row" href="#/learn/powtorki">
             <FeltObject art="naszywka"/>

@@ -19,6 +19,7 @@ import Home from "./Home.jsx";
 import Journey from "./Journey.jsx";
 import Atlas from "./Atlas.jsx";
 import { Workshop, Weather, Experiment } from "./Workshop.jsx";
+import Photo from "../Photo.jsx";
 import Notebook from "./Notebook.jsx";
 import "./teren.css";
 
@@ -130,7 +131,7 @@ function Shell() {
       }}>
       {page()}
       {["balon", "kadr"].filter(name => experiment === name || visited.includes(name)).map(name =>
-        <div hidden={experiment !== name} key={name}><Experiment name={name}/></div>)}
+        <div hidden={experiment !== name} key={name}><Experiment name={name}><Photo view="pracownia" integrated/></Experiment></div>)}
     </div>
     {about && <About close={() => explain(false)}/>}
     {outside && <Modal title="Pełna lekcja Chmurnika" close={() => ask("")}>

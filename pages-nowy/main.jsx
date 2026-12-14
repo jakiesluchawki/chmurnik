@@ -33,16 +33,11 @@ import { stationFor } from "../src/laboratory/catalog.js";
 import { labArt } from "../src/laboratory/art.js";
 import { usePhotoProgress, useStudyTrail } from "../src/laboratory/useStudyTrail.jsx";
 import { studyPlan } from "../src/laboratory/study-path.js";
-import Home from "../pages-proby/teren/Home.jsx";
-import Journey from "../pages-proby/teren/Journey.jsx";
-import { Index } from "../pages-proby/teren/Atlas.jsx";
 import { Experiment } from "../pages-proby/teren/Workshop.jsx";
-import { journeys, tripFor } from "./journeys.js";
-import { tripReading } from "./catalog.js";
-import { FieldBook, landscapes, useFieldBook, Logbook } from "./FieldBook.jsx";
-import { Explore, Course, Review, Lab, Station } from "./Discover.jsx";
+import Photo from "../pages-proby/Photo.jsx";
+import { FieldBook } from "./FieldBook.jsx";
+import { useFieldRoutes } from "./FieldRoutes.jsx";
 import { Header, Footer, Search, destinations } from "./Navigation.jsx";
-import { readSketchbook, recordSketchbook } from "./sketchbook.js";
 import { CloudUpdate } from "./CloudUpdate.jsx";
 import "./edition.css";
 import "./photos.css";
@@ -116,9 +111,7 @@ function App() {
   const { route, navigate, content } = useNavigation();
   const day = useLocalDay();
   const today = localDateKey(day);
-  const [query, search] = useState("");
-  const [sketchbook, setSketchbook] = useState(readSketchbook);
-  const onSign = next => setSketchbook({ ...next, savedInTab: recordSketchbook(next) });
+  const { parts, trip, book, sketchbook, onSign, experiment, page: fieldPage } = useFieldRoutes(route);
   const [dialog, open] = useState(null);
   const [sourceIds, onSources] = useState(null);
   const [profile, select] = useState(loadProfile);
@@ -129,12 +122,8 @@ function App() {
   const recognize = (cloudId = null, imageId = null) => open({ cloudId, imageId });
   const close = () => open(null);
   const lookup = () => open("search");
-  const parts = route.split("/");
   const [area, view, payload, frame] = parts;
-  const trip = area === "wyprawa" && tripFor(view);
-  const book = useFieldBook(trip);
   const lab = area === "laboratorium" && stationFor(view);
-  const experiment = area === "pracownia" && ["balon", "kadr"].includes(view);
   const study = area === "learn" && learningModules.find(item => item.id === view);
   const trials = area === "learn" && view === "spojrzenia";
   const standalone = lab || trials || (area === "atlas" && ["rysuj", "noc", "loty"].includes(view));
@@ -168,16 +157,12 @@ function App() {
   }, []);
 
   function page() {
-    if (trip) return <Journey key={trip.id} trip={trip} {...book} routes={journeys} reading={tripReading[trip.index]}/>;
-    if (area === "wyprawy") return <Home {...book} routes={journeys} art={landscapes}>
-      <Explore today={day} reading={reading} recognize={recognize}/>
-    </Home>;
-    if (area === "notes" || route === "metar/korekta") return <Logbook {...{ parts, navigate, sketchbook, reading }}/>;
-    if (area === "metar") return <Station group={view === "grupa" ? payload : undefined}
-      onGroup={id => navigate("metar/grupa/" + id, { replace: true })}/>;
-    if (area === "atlas" && view === "spis") return <Index query={query} search={search} integrated/>;
+    const field = fieldPage({ day, reading, recognize, stats: photos.stats, navigate,
+      placement: () => open("placement"), quiz: () => open("quiz"),
+      photo: <Experiment name="kadr"><Photo view="pracownia" integrated/></Experiment>,
+    });
+    if (field) return field;
     if (area === "atlas") return <Atlas {...shared} {...{ parts, reading, sketchbook, onSign }}/>;
-    if (area === "pracownia") return experiment ? <Experiment key={view} name={view}/> : <Lab filter={view}/>;
     if (area === "laboratorium") return <Laboratory key={lab?.id || "catalog"} station={lab} from={payload} today={today}
       previewLabel={cloud ? "" : "Wersja próbna"} resumeLesson={reading.order.includes(payload) || reading.positions[payload] > 0}/>;
     if (trials) return <SkyTrials key={payload} trial={payload} navigate={navigate}/>;
@@ -185,8 +170,6 @@ function App() {
       reading={reading} jumpToReading={payload === "czytaj"} chapterNumber={frame} onToggleCompleted={toggleCompleted}
       onSources={onSources} onBack={() => navigate("learn")} onSelectModule={openLesson}
       recognitionStats={photos.stats} onOpenRecognition={recognize}/>;
-    if (route === "learn/powtorki") return <Review stats={photos.stats} reading={reading} navigate={navigate} recognize={recognize} quiz={() => open("quiz")}/>;
-    if (area === "learn") return <Course reading={reading} placement={() => open("placement")} recognize={recognize}/>;
     if (area === "practice") return <FieldPractice key={view} track={view} metarInvite={<MetarInvite from="teren"/>} {...shared}/>;
     if (area === "layers") return !view || view === "mapa" ?
       <MapStudio initialLayer={payload} from={frame} onPick={id => navigate("layers/mapa/" + id)}/> :

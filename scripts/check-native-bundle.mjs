@@ -49,14 +49,14 @@ if (values.laboratory || values.atlas) {
     .map(file => readFileSync(resolve(publicDir, file), "utf8")).join("\n");
   assert.equal(info.ITSAppUsesNonExemptEncryption, false);
   assert.match(scripts(/^assets\/index-.*\.js$/), /Odczytaj pogodę na lotnisku krok po kroku/);
-  const laboratory = scripts(/^assets\/Laboratory-.*\.js$/);
+  const laboratory = scripts(/^assets\/(?:Laboratory|MetarStation)-.*\.js$/);
   assert.match(laboratory, /Ile stopni jest na lotnisku/);
   assert.match(laboratory, /Zacznij od zera/);
   assert.match(laboratory, /laboratorium\/metar\/na-probe/);
   assert.doesNotMatch(readFileSync(resolve(publicDir, "index.html"), "utf8"), /["']\/chmurnik\//);
   const folders = ["src/laboratory/art"];
   if (values.atlas || actual.some(name => name.startsWith("assets/lab-plate-"))) {
-    const atlas = scripts(/^assets\/AtlasStudio-.*\.js$/);
+    const atlas = scripts(/^assets\/(?:AtlasStudio|Studio|FieldBook)-.*\.js$/);
     for (const phrase of ["Narysuj chmurę", "Obłoki srebrzyste", "Pogoda dla pilotów", "TEMPO"]) {
       assert.ok(atlas.includes(phrase), "Missing atlas activity: " + phrase);
     }
@@ -82,6 +82,22 @@ if (values.laboratory || values.atlas) {
   assert.ok(source.length > 0);
   assert.deepEqual(packed.map(file => assets[file]).sort(), source.sort(),
     "All the selected teaching artwork and field examples must be available offline");
+  if (info.CFBundleShortVersionString === "1.7" || actual.some(file => file.startsWith("assets/NativeField-"))) {
+    const field = scripts(/^assets\/NativeField-.*\.js$/);
+    for (const text of ["Szukaj w Chmurniku", "Ruszaj na wyprawę", "Stacja METAR", "Rozpocznij wyprawę"]) {
+      assert.ok(field.includes(text), "Missing field activity: " + text);
+    }
+    assert.ok(scripts(/^assets\/FieldBook-.*\.js$/).includes("wyprawy:v1:"));
+    const code = scripts(/^assets\/.*\.js$/);
+    for (const banned of [":nowy:", "demonstracja bez aparatu", "Wersja próbna", "VITE_QA_", '"/chmurnik/', "speechSynthesis"]) {
+      assert.ok(!code.includes(banned), "Unexpected preview code: " + banned);
+    }
+    const images = ["pages-nowy/art", "pages-proby/teren/art"].flatMap(folder =>
+      files(resolve(root, folder)).filter(name => name.endsWith(".webp")).map(name => resolve(root, folder, name)));
+    assert.ok(images.length >= 8);
+    for (const file of images) assert.ok(Object.values(assets).includes(hash(file)), "Missing field art: " + file);
+    console.log(`PASS: search, field guide, local notebook and ${images.length} new field illustrations`);
+  }
   console.log(`PASS: beginner METAR, local root, ${source.length} matching teaching assets`);
 }
 const report = { checkedAt: new Date().toISOString(), app, platform: mac ? "macOS" : "iOS/iPadOS",

@@ -597,6 +597,7 @@ export function SkyCollection({
   selectedId,
   onCapture,
   captureAvailable,
+  showNotes,
   notebook,
 }) {
   const [entries, setEntries] = useState([]);
@@ -762,6 +763,7 @@ export function SkyCollection({
       <header className="field-page-heading">
         <span className="eyebrow">Twoje zdjęcia i notatki</span>
         <h1>Moje niebo</h1>
+        {showNotes && !formOpen && <a className="field-source" href="#/notes">Notes z wypraw i zakładki <ArrowRight size={17}/></a>}
         {(!notebook || !formOpen) && <p>
           {captureAvailable ? "Zapisuj zdjęcia i porównuj obserwacje. Nazwę możesz dodać później." :
             "Wpisy zostają w tej przeglądarce. Pobierz kopię przed usunięciem danych strony lub zamknięciem okna prywatnego."}

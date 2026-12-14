@@ -15,7 +15,7 @@ assert(["chromium", "webkit"].includes(values.browser));
 const browsers = await import(values["playwright-path"] ? pathToFileURL(values["playwright-path"]).href : "playwright");
 const output = resolve(values.output);
 await mkdir(output, { recursive: true });
-const server = await createServer({ mode: values.testflight ? "testflight" : "development",
+const server = await createServer({ mode: values.testflight ? "testflight" : "native",
   server: { host: "127.0.0.1", port: 4181 }, define: {
   "import.meta.env.VITE_QA_NATIVE_LAYOUT": '"1"', "import.meta.env.VITE_QA_NO_ONBOARDING": '"1"',
 } });
@@ -54,8 +54,8 @@ try {
       if (clipped.length) await page.screenshot({ path: resolve(output, "clipped-controls.png") });
       assert.deepEqual(clipped, [], `${width}: ${route} clipped controls`);
       if (route === "home") {
-        assert.equal(await page.locator(".field-home .met-invite").count(), values.testflight ? 1 : 0);
-        assert.equal(await page.locator(".app-header .lab-nav").count(), values.testflight ? 1 : 0);
+        assert.equal(await page.locator(".field-home .met-invite").count(), 1);
+        assert.equal(await page.locator(".app-header .apple-search").count(), 1);
       }
       if (route === "layers") {
         const overlaps = await page.locator(".workbench-heading").evaluate((heading) => {
@@ -82,9 +82,9 @@ try {
   if (values.testflight) {
     for (const width of [320, 375, 640, 721, 900, 901, 1024, 1100, 1366]) {
       await phone.setViewportSize({ width, height: 768 });
-      const bounds = await phone.locator(".app-header :is(.brand, .desktop-nav, .lab-nav):visible")
+      const bounds = await phone.locator(".app-header :is(.brand, .apple-search, .apple-more):visible")
         .evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
-      assert.equal(bounds.length, width > 900 && width < 1100 ? 3 : 2);
+      assert.equal(bounds.length, width < 1100 ? 3 : 2);
       assert(bounds.every(({ left, right }, i) => left >= (bounds[i - 1]?.right || 0) - 1 && right <= width + 1),
         `${width}: header overflow or overlap`);
       await phone.locator(".field-home .met-invite").click();
@@ -100,15 +100,13 @@ try {
   for (const width of [640, 641, 669, 720, 721, 900, 901, 951]) {
     await phone.setViewportSize({ width, height: 678 });
     const bottomVisible = await phone.locator(".bottom-nav").isVisible();
-    const topVisible = await phone.locator(".desktop-nav").isVisible();
-    assert.equal(bottomVisible, width <= 900, `${width}: bottom navigation`);
-    assert.equal(topVisible, width > 900, `${width}: top navigation`);
-    const navigation = phone.locator(bottomVisible ? ".bottom-nav" : ".desktop-nav");
-    assert.deepEqual(await navigation.locator("button").allTextContents(), ["Dziś", "Moje niebo", "Atlas", "Warstwy"]);
+    assert.equal(bottomVisible, true, `${width}: bottom navigation`);
+    assert.equal(await phone.locator(".apple-more").isVisible(), true);
+    assert.deepEqual(await phone.locator(".bottom-nav button").allTextContents(), ["Dziś", "Moje niebo", "Wyprawy", "Atlas", "Warstwy"]);
   }
   for (const [width, label, route] of [[390, "Warstwy", "layers"], [669, "Atlas", "atlas"], [951, "Moje niebo", "journal"], [450, "Dziś", "home"]]) {
     await phone.setViewportSize({ width, height: 678 });
-    const navigation = phone.locator(width <= 900 ? ".bottom-nav" : ".desktop-nav");
+    const navigation = phone.locator(".bottom-nav");
     await navigation.getByRole("button", { name: label, exact: true }).click();
     await phone.waitForURL(`**/#/${route}`);
     await navigation.locator('button[aria-current="page"]').filter({ hasText: label }).waitFor();
@@ -140,11 +138,9 @@ try {
   const navBounds = await phone.locator(".bottom-nav button").evaluateAll((nodes) => nodes.map((node) => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right })));
   assert(navBounds.every((rect) => rect.left >= 36 && rect.right <= 330), "navigation remains inside safe areas");
   await phone.locator(".cloud-card").first().click();
-  if (values.testflight) {
-    await phone.waitForURL("**/#/atlas/plansza/*");
-    await phone.getByRole("region", {name: "Ilustrowany atlas"}).waitFor();
-    await phone.getByRole("button", { name: "Zdjęcia i opis", exact: true }).click();
-  }
+  await phone.waitForURL("**/#/atlas/plansza/*");
+  await phone.getByRole("region", {name: "Ilustrowany atlas"}).waitFor();
+  await phone.getByRole("button", { name: "Zdjęcia i opis", exact: true }).click();
   const closeBounds = await phone.locator(".cloud-detail .detail-close").boundingBox();
   assert(closeBounds.x + closeBounds.width <= 330, "detail close button remains inside the safe area");
   if (values.testflight) {
@@ -214,7 +210,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await navigate("home");
   const bottom = page.locator(".bottom-nav");
-  assert.deepEqual(await bottom.locator("button").allTextContents(), ["Dziś", "Moje niebo", "Atlas", "Warstwy"]);
+  assert.deepEqual(await bottom.locator("button").allTextContents(), ["Dziś", "Moje niebo", "Wyprawy", "Atlas", "Warstwy"]);
   const daily = page.locator(".field-daily");
   const hidden = async () => {
     assert.equal(await daily.locator("h3").count(), 0);
@@ -263,8 +259,12 @@ try {
   await page.waitForURL("**/#/atlas");
   await page.locator(".native-workspace-sidebar").getByRole("button", { name: "Lekcje", exact: true }).click();
   await page.waitForURL("**/#/learn");
+  await page.keyboard.press("Meta+k");
+  await page.getByRole("searchbox", { name: "Szukaj w materiałach" }).fill("volutus");
+  await page.getByRole("link", { name: /Indeks WMO volutus/ }).click();
+  await page.getByRole("dialog", { name: "Hasło volutus" }).waitFor();
   assert.deepEqual(errors, []);
-  console.log(`PASS (${values.browser}): 64 native-layout viewport/route combinations, iPhone resize navigation and lesson continuity, asymmetric safe areas, four mobile tabs, direct tools, daily conceal/reveal/date reset, sidebar and Mac shortcuts.`);
+  console.log(`PASS (${values.browser}): 64 native-layout viewport/route combinations, iPhone resize navigation and lesson continuity, asymmetric safe areas, five mobile tabs, direct tools, daily conceal/reveal/date reset, search, sidebar and Mac shortcuts.`);
 } finally {
   await browser?.close();
   await server.close();

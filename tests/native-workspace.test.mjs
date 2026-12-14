@@ -19,3 +19,12 @@ test("workspace shortcuts leave browser, text editing and dialogs alone", () => 
   assert.equal(workspaceShortcut({ key: "9", metaKey: true }, { native: true }), null);
   assert.equal(workspaceShortcut({ key: "3" }, { native: true }), null);
 });
+
+test("native search is available on hardware keyboards but never hijacks typing or a modal", () => {
+  const event = { key: "k", metaKey: true };
+  assert.equal(workspaceShortcut(event, { native: true }), "search");
+  assert.equal(workspaceShortcut(event), null);
+  assert.equal(workspaceShortcut(event, { native: true, modal: true }), null);
+  assert.equal(workspaceShortcut({ ...event, target: { closest: () => ({}) } }, { native: true }), null);
+  assert.equal(workspaceShortcut({ ...event, repeat: true }, { native: true }), null);
+});

@@ -89,6 +89,26 @@ test("the cloud reader uses the existing 1.6 storage, links, photos and root wor
   assert.match(await adapt("weather-preview/learning/artwork.mjs"), /"\/pogoda-preview\/covers\/wind-v1\.webp"/);
 });
 
+test("Apple uses the real photo workflow, native storage and bundled lessons, never Pages fixtures", async () => {
+  const native = edition({ apple: true });
+  for (const mode of ["production", "cloud", "development", "native", "testflight"]) {
+    assert.equal(native.apply({}, { mode }), ["native", "testflight"].includes(mode));
+  }
+  for (const file of ["src/lib/storage.js", "src/lib/observation-store.js", "src/lib/weather-lesson-links.js",
+    "src/lib/native-cloud-recognizer.js", "src/laboratory/session.js", "src/components/ApplicationInfo.jsx"]) {
+    assert.equal(await native.transform(await readFile(file, "utf8"), resolve(file)), undefined);
+  }
+  for (const file of ["src/App.jsx", "src/components/PhotoLoupe.jsx", "src/sky-atlas/FieldPhoto.jsx"]) {
+    const { code } = await native.transform(await readFile(file, "utf8"), resolve(file));
+    assert.doesNotMatch(code, /previewLocal|previewDB|nowy\/offline|pages-proby\/Photo/);
+    if (file === "src/App.jsx") {
+      assert.match(code, /startWithPhoto\(recognitionSeries/);
+      assert.match(code, /<PhotoRecognitionModal/);
+    }
+  }
+  native.buildEnd();
+});
+
 async function install() {
   const location = new URL("https://example.test/chmurnik/nowy/offline.js");
   const root = "/chmurnik/nowy/", photo = "/chmurnik/assets/clouds/ci.jpg";

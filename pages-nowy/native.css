@@ -1,0 +1,140 @@
+/* The five field tabs and the Mac sidebar share the same reading area. */
+html.native-ios #teren {
+  --bar-top: calc(60px + env(safe-area-inset-top));
+  --shell: clamp(16px, 3.2vw, 48px);
+  --side: 212px;
+  font-size: 1rem;
+}
+#teren .nw.native-field-layout .apple-header {
+  display: flex;
+  position: relative;
+  gap: clamp(6px, 2vw, 24px);
+  height: var(--bar-top);
+  min-height: var(--bar-top);
+  padding: env(safe-area-inset-top) var(--shell) 0;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+#teren .apple-header .brand { min-height: 44px; margin-right: auto; }
+#teren .apple-header .brand-wordmark-mark { width: min(41vw, 164px); height: 32px; }
+.apple-header :is(.apple-search, .apple-more) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; gap: 7px;
+  border: none; padding: 0; background: none; color: var(--action);
+  font: 400 1rem/1.2 var(--ui); cursor: pointer;
+}
+.apple-header .apple-search kbd, .apple-menu kbd, .native-workspace-sidebar .apple-go { display: none; }
+.apple-more[data-selected=true], .apple-header button:hover { text-decoration: underline; text-underline-offset: .32em; }
+.apple-header button:focus-visible, .apple-menu button:focus-visible, .apple-expedition:focus-visible {
+  outline: 3px solid var(--action); outline-offset: 2px;
+}
+.apple-menu { width: min(92vw, 480px); }
+.apple-menu nav { padding: 0 20px 10px; }
+.apple-menu button {
+  display: flex; align-items: center; border: 0; background: none; cursor: pointer;
+  font: 400 1rem/1.24 var(--ui); color: var(--type); padding: 0;
+}
+.apple-menu nav button {
+  text-align: left; gap: 15px; padding-block: 10px;
+  min-height: 51px; width: 100%; border-bottom: 1px solid var(--rule);
+}
+.apple-menu nav button:is(:hover, [aria-current]) { color: var(--action); }
+.apple-menu nav button svg { flex: none; color: var(--action); }
+.apple-menu nav button span { flex: 1; }
+#teren .tr-modal:not(.tr-lightbox) {
+  max-height: calc(95dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+}
+#teren .nw-search[open] {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); bottom: auto;
+  max-height: calc(var(--search-height, 95dvh) - max(24px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+}
+.nw-search .tr-search input { font-size: max(16px, 1rem); }
+.apple-photo { display: grid; max-width: 730px; gap: 15px; margin: 15px auto; }
+.native-field-layout.nw .field-home-heading h1,
+.native-field-layout.nw .field-capture-card h2 { text-wrap: balance; }
+.native-field-layout.nw .field-capture-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center;
+  min-height: 0; gap: 16px 12px; padding: clamp(14px, 2.8vw, 22px);
+}
+.native-field-layout.nw .field-capture-card > div { max-width: none; }
+.native-field-layout.nw .field-capture-card h2 { margin: 10px 0; font-size: clamp(1.95rem, 5vw, 2.65rem); }
+.native-field-layout.nw .field-capture-card p { max-width: 20em; margin: 0; }
+.native-field-layout.nw .field-capture-card > img {
+  position: static; width: 100%; height: auto; aspect-ratio: 1;
+  border-radius: 20%; opacity: 1; object-position: center;
+}
+.native-field-layout.nw .field-capture-card footer {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px;
+}
+.apple-expedition {
+  grid-area: trip; display: flex; align-items: center; gap: clamp(12px, 2vw, 22px);
+  border-bottom: 1px solid var(--rule); padding: 18px 0;
+  color: var(--type); text-decoration: none; min-width: 0;
+}
+.apple-expedition > img { width: min(30%, 154px); aspect-ratio: 3 / 2; border-radius: 12px; object-fit: cover; }
+.apple-expedition > span { display: grid; flex: 1; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.apple-expedition small { letter-spacing: .03em; font-weight: 600; font-size: .79rem; }
+.apple-expedition :is(small, svg), .apple-expedition:hover { color: var(--action); }
+.apple-expedition strong { font: 400 clamp(1.7rem, 3vw, 2.45rem)/1.07 var(--serif); letter-spacing: -.04em; }
+.apple-expedition span span { font-size: .88rem; }
+.native-field-layout.nw .field-daily > img {
+  width: auto; height: auto; max-width: 100%; max-height: min(55svh, 460px);
+  margin-inline: auto; border-radius: 18px;
+}
+.native-field-layout.nw .field-capture-card .button {
+  flex: auto; margin: 0; min-height: 44px; padding: 10px 12px; white-space: normal;
+}
+.native-field-layout.nw .field-capture-card .button > svg { flex: none; }
+.native-field-layout.nw .sky-collection .field-page-heading .field-source {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--action);
+}
+.native-field-layout.nw #main-content.tr-page { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+@media (width < 520px) {
+  .apple-search span { display: none; }
+  .native-field-layout.nw .field-home-heading h1 { font-size: clamp(2.4rem, 10.1vw, 3rem); }
+  .native-field-layout.nw .field-home-heading { margin-block: 4px 17px; }
+}
+@media (min-width: 760px) {
+  .native-field-layout.nw .field-home {
+    grid-template-areas: "heading heading" "capture daily" "trip daily" "collection daily" "practice practice" "links links";
+    row-gap: 12px;
+  }
+  .native-field-layout.nw .apple-expedition { padding-block: 8px 18px; }
+  .native-field-layout.nw .field-collection-shortcut { padding-block: 8px 15px; }
+}
+@media (width < 1100px) {
+  html.native-ios body:has(.apple-header) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  html.native-ios #teren .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed; inset: auto 0 0; z-index: 50; width: 100%; height: auto;
+    background: var(--paper); border-top: 1px solid var(--rule);
+    padding: 0 var(--native-safe-right) env(safe-area-inset-bottom) var(--native-safe-left);
+  }
+  #teren .bottom-nav button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; min-width: 0; min-height: 57px; background: none; border: none;
+    font: 500 .71rem/1.15 var(--ui); padding: 6px 1px; color: var(--type);
+  }
+  #teren .bottom-nav button.active { color: var(--action); font-weight: 700; }
+  #teren .bottom-nav span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 1100px) {
+  #teren .nw.native-field-layout .apple-header { position: sticky; top: 0; padding-inline: 24px; }
+  #teren .apple-header .apple-more { display: none; }
+  #teren .apple-header kbd { display: inline; font: 400 .86rem var(--ui); margin-left: 6px; }
+  #teren .native-workspace-sidebar {
+    top: var(--bar-top); width: var(--side); gap: 20px; padding: 22px 14px max(22px,env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  #teren .native-workspace-sidebar h2 { font: 600 .71rem/1.2 var(--ui); letter-spacing: .08em; margin: 0 10px 6px; }
+  #teren .native-workspace-sidebar nav { gap: 1px; }
+  #teren .native-workspace-sidebar nav button { min-height: 44px; font-size: .95rem; padding: 8px 9px; }
+  #teren .native-workspace-sidebar nav button[aria-current] { color: var(--action); border-color: transparent; }
+  #teren .native-field-layout:not([data-full=true]) #main-content {
+    margin-left: var(--side); width: auto; max-width: none; margin-right: 0;
+  }
+  #teren .native-field-layout[data-full=true] #main-content { margin: 0; }
+  #teren .native-field-layout .nw-warning { margin-left: calc(var(--side) + var(--shell)); }
+}

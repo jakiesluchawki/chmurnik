@@ -67,7 +67,7 @@ final class AppStoreUITests: XCTestCase {
         var viewport = app.frame
         let label = element.label
         // A partially visible lesson card must not be tapped through the fixed bottom navigation.
-        if !["Dziś", "Moje niebo", "Atlas", "Warstwy"].contains(label) {
+        if !["Dziś", "Moje niebo", "Wyprawy", "Atlas", "Warstwy"].contains(label) {
             let home = app.buttons["Dziś"].firstMatch
             if home.exists, home.frame.minY > viewport.midY {
                 viewport.size.height = min(viewport.height, home.frame.minY - viewport.minY)
@@ -116,6 +116,16 @@ final class AppStoreUITests: XCTestCase {
             ? app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
             : button(label)
         tapElement(element, label: label)
+    }
+
+    private func openSection(_ label: String) {
+        if button("Więcej").exists { tap("Więcej") }
+        tap(label)
+    }
+
+    private func openLesson(_ title: String) {
+        let link = app.links.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        tapElement(link, label: title, maximumScrolls: 18)
     }
 
     private func tapElement(_ element: XCUIElement, label: String, maximumScrolls: Int = 8,
@@ -307,9 +317,7 @@ final class AppStoreUITests: XCTestCase {
     func test13LaboratoryGuideRestoresAfterColdStart() throws {
         // Use a fresh simulator: the test starts at the first guided question.
         let invite = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Stacja METAR")).firstMatch
-        guard app.links["Laboratorium"].firstMatch.waitForExistence(timeout: 5) else {
-            throw XCTSkip("Requires the bundled laboratory on a fresh simulator")
-        }
+        XCTAssertTrue(invite.waitForExistence(timeout: 10))
         capture("beta-today")
         tap("Moje niebo")
         XCTAssertTrue(button("Rozpoznaj ze zdjęcia").waitForExistence(timeout: 15))
@@ -352,7 +360,7 @@ final class AppStoreUITests: XCTestCase {
         capture("beta-resume")
         tapElement(app.links["Dziś"].firstMatch, label: "Wróć do Dziś")
         XCTAssertTrue(visibleText("Poznaj chmury nad sobą"))
-        tapElement(app.links["Laboratorium"].firstMatch, label: "Laboratorium")
+        openSection("Laboratorium")
         XCTAssertTrue(visibleText("Laboratorium pogody"))
         capture("beta-catalogue")
     }
@@ -361,7 +369,7 @@ final class AppStoreUITests: XCTestCase {
         // Seed the previous version with test03 and test06, then install over it without erasing data.
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CHMURNIK_QA_UPGRADE"] == "1",
                           "Only run on the prepared upgrade simulator")
-        XCTAssertTrue(app.links["Laboratorium"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Wyprawy").waitForExistence(timeout: 10))
         let entries = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Obserwacja bez rozpoznania"))
         for index in 0..<2 {
             tap("Moje niebo")
@@ -377,15 +385,13 @@ final class AppStoreUITests: XCTestCase {
             tap("Dziś")
         }
         tap("Pełne lekcje")
-        tap("Czytanie atmosfery w pionie", contains: true)
+        openLesson("Czytanie atmosfery w pionie")
         assertChapter(2, of: 6)
         capture("upgrade-chapter")
     }
 
     func test15LaboratoryRainbowControls() throws {
-        let catalogue = app.links["Laboratorium"].firstMatch
-        try XCTSkipUnless(catalogue.waitForExistence(timeout: 5), "Requires the TestFlight bundle")
-        tapElement(catalogue, label: "Laboratorium")
+        openSection("Laboratorium")
         let rainbow = app.links.matching(NSPredicate(format: "label CONTAINS %@", "Jak wysoko sięga tęcza?")).firstMatch
         tapElement(rainbow, label: "Tęcza")
         tap("Swobodnie")
@@ -663,7 +669,7 @@ final class AppStoreUITests: XCTestCase {
         try XCTSkipUnless(app.frame.width < 641, "Requires the compact lesson reader")
         tap("Dziś")
         tap("Pełne lekcje")
-        tap(module, contains: true)
+        openLesson(module)
         XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15))
         returnToFirstChapter(of: chapters)
         assertChapter(1, of: chapters)
@@ -885,7 +891,7 @@ final class AppStoreUITests: XCTestCase {
         #else
         guard app.frame.width < 641 else { throw XCTSkip("Compact phone only") }
         tap("Pełne lekcje")
-        tap("Chmury w METAR i TAF", contains: true)
+        openLesson("Chmury w METAR i TAF")
         XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15), app.debugDescription)
         returnToFirstChapter(of: 7)
         assertChapter(1, of: 7)
@@ -904,7 +910,7 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(visibleText("Czego kod nie mówi"))
         capture("qa-lesson-last-chapter")
         tap("Ścieżka nauki")
-        tap("Czytanie atmosfery w pionie", contains: true)
+        openLesson("Czytanie atmosfery w pionie")
         XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15), app.debugDescription)
         returnToFirstChapter(of: 6)
         assertChapter(1, of: 6)
@@ -917,7 +923,7 @@ final class AppStoreUITests: XCTestCase {
         waitForBundledUI()
         tap("Dziś")
         tap("Pełne lekcje")
-        tap("Czytanie atmosfery w pionie", contains: true)
+        openLesson("Czytanie atmosfery w pionie")
         assertChapter(2, of: 6)
         capture("qa-lesson-restored-chapter")
         #endif
@@ -943,7 +949,7 @@ final class AppStoreUITests: XCTestCase {
         let compactLesson = app.frame.width < 641
         tap("Dziś")
         tap("Pełne lekcje")
-        tap("Dlaczego chmura powstaje", contains: true)
+        openLesson("Dlaczego chmura powstaje")
         if compactLesson {
             XCTAssertTrue(button("Poprzedni").waitForExistence(timeout: 15), app.debugDescription)
             returnToFirstChapter(of: 5)
@@ -979,7 +985,7 @@ final class AppStoreUITests: XCTestCase {
         waitForBundledUI()
         tap("Dziś")
         tap("Pełne lekcje")
-        tap("Dlaczego chmura powstaje", contains: true)
+        openLesson("Dlaczego chmura powstaje")
         if compactLesson { assertChapter(2, of: 5) }
         else { XCTAssertTrue(visibleText("Unoszenie i chłodzenie adiabatyczne")) }
     }
@@ -987,7 +993,7 @@ final class AppStoreUITests: XCTestCase {
     func test11EveryBundledWorkshopOpensAndReturnsToCatalog() {
         tap("Dziś")
         tap("Pełne lekcje")
-        tap("Dlaczego chmura powstaje", contains: true)
+        openLesson("Dlaczego chmura powstaje")
         tapElement(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Kiedy pojawi się chmura?")).firstMatch,
                    label: "Wejście do lokalnej pracowni")
         tapElement(app.links["Pracownia"].firstMatch, label: "Katalog pracowni")
@@ -1271,8 +1277,63 @@ final class AppStoreUITests: XCTestCase {
         XCTAssertTrue(visibleText("Wszystkie liczby są wymyślone do ćwiczenia"))
         openReader()
         tap("Pełne lekcje")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Czytanie atmosfery w pionie"))
+        XCTAssertTrue(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Czytanie atmosfery w pionie"))
             .firstMatch.waitForExistence(timeout: 15))
+    }
+
+    func test33SearchAtlasAndNotebook() {
+        tap("Dziś")
+        tap("Szukaj w Chmurniku")
+        let box = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Szukaj w materiałach")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 12))
+        box.tap()
+        box.typeText("volutus")
+        let hit = app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "volutus")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 8))
+        capture("17-search")
+        tapElement(hit, label: "volutus w indeksie")
+        XCTAssertTrue(button("Zamknij hasło").waitForExistence(timeout: 12))
+        if !button("W notesie").exists { tap("Do notesu") }
+        XCTAssertTrue(button("W notesie").waitForExistence(timeout: 6))
+        capture("17-volutus")
+        tap("Zamknij hasło")
+        app.terminate()
+        app.launch()
+        waitForBundledUI()
+        openSection("Notes")
+        XCTAssertTrue(app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "volutus"))
+            .firstMatch.waitForExistence(timeout: 12))
+        capture("17-notes")
+    }
+
+    func test34FirstTripRestoresAtPhoto() {
+        // Run on a new trip journal, not a customer's collection.
+        tap("Wyprawy")
+        let start = app.links["Ruszaj na wyprawę"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 12))
+        capture("17-wyprawy")
+        tapElement(start, label: "Ruszaj na wyprawę")
+        tap("Pokaż ważny szczegół")
+        tap("Obejrzyj Cirrostratus")
+        tap("Pokaż ważny szczegół")
+        tap("Sprawdź na zdjęciu")
+        XCTAssertTrue(visibleText("Postaw punkt na zdjęciu"))
+        capture("17-kadr")
+        app.terminate()
+        app.launch()
+        waitForBundledUI()
+        let resume = app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Wznów wyprawę")).firstMatch
+        tapElement(resume, label: "Wznów wyprawę na ekranie Dziś")
+        XCTAssertTrue(visibleText("Postaw punkt na zdjęciu"))
+    }
+
+    func test35ReadMetarAndStartDuty() {
+        openSection("Stacja METAR")
+        tap("Widzialność: 1500")
+        XCTAssertTrue(visibleText("1,5 km"))
+        capture("17-depesza")
+        tapElement(app.links["Otwórz dyżur"].firstMatch, label: "Dyżur")
+        XCTAssertTrue(visibleText("Dyżur na lotnisku"))
     }
 
     func test07IsolatedMacPhotoAndPersistence() throws {

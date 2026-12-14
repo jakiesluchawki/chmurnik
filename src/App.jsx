@@ -194,6 +194,7 @@ const navItems = [
 const nativeNavigation = [
   { id: "home", label: "Dziś", icon: House },
   { id: "journal", label: "Moje niebo", icon: ImageSquare },
+  { id: "wyprawy", label: "Wyprawy", icon: Compass },
   { id: "atlas", label: "Atlas", icon: Cloud },
   { id: "layers", label: "Warstwy", icon: Stack },
 ];
@@ -266,7 +267,7 @@ const Laboratory = pagesPreview
   : null;
 const macWorkspace = isMacWorkspace();
 const workspaceItems = [
-  ...nativeNavigation.filter((item) => item.id !== "layers"),
+  ...nativeNavigation.filter((item) => workspaceRoutes.includes(item.id) && item.id !== "layers"),
   { id: "learn", label: "Lekcje", icon: BookOpen },
   { id: "practice/metar", label: "METAR i TAF", icon: AirplaneTilt },
   { id: "practice/wind", label: "Wiatr", icon: Wind },
@@ -363,7 +364,9 @@ function useRoute() {
     const update = event => {
       // Hash links out of the laboratory bypass navigate(). Don't carry a
       // scrolled catalogue into a lesson and overwrite its reading position.
-      if ((pagesPreview && event.oldURL?.includes("#/laboratorium"))
+      const filters = url => /#\/pracownia(?:\/(zjawiska|teren|lekcje))?$/.test(url);
+      if ((nativeEdition && !(filters(event.oldURL) && filters(event.newURL)))
+        || (pagesPreview && event.oldURL?.includes("#/laboratorium"))
         || (MapStudio && (event.oldURL?.includes("#/layers") || event.newURL?.includes("#/layers/mapa/")))
         || (SkyTrials && event.oldURL?.includes("#/learn/spojrzenia"))
         || (AtlasStudio && /#\/atlas\/(noc|loty|rysuj)/.test(event.oldURL))) {
@@ -561,7 +564,7 @@ function AppHeader({ route, navigate, children }) {
 
 function BottomNav({ route, navigate }) {
   const items = nativeLayout ? nativeNavigation : navItems;
-  const active = nativeLayout && ["learn", "practice"].includes(route) ? "layers" : route;
+  const active = nativeLayout ? ({ wyprawa: "wyprawy", practice: "layers" }[route] || route) : route;
   return (
     <nav className="bottom-nav" aria-label="Nawigacja mobilna">
       {items.map((item) => (
@@ -1239,7 +1242,7 @@ function ChapterCheckpoint({ checkpoint }) {
   );
 }
 
-function LessonSymbol({ module, index = learningModules.indexOf(module) }) {
+export function LessonSymbol({ module, index = learningModules.indexOf(module) }) {
   return <span aria-hidden="true" className="lesson-symbol" style={{
     backgroundImage: "url(" + labArt("lekcje") + ")",
     backgroundPosition: (index % 3) * 50 + "% " + Math.floor(index / 3) * 50 + "%",
@@ -6360,8 +6363,14 @@ function Footer({ navigate }) {
   );
 }
 
-export function App() {
+export function App({ Field } = {}) {
   const [route, navigate] = useRoute();
+  return Field && nativeLayout
+    ? <Field Reader={Reader} route={route} navigate={navigate}/>
+    : <Reader route={route} navigate={navigate}/>;
+}
+
+function Reader({ route, navigate, field }) {
   const localDay = useLocalDay();
   const [profile, setProfile] = useState(() => {
     const saved = loadProfile();
@@ -6372,7 +6381,10 @@ export function App() {
   const reading = trail && { ...trail, temporary: trail.temporary || temporaryProfile,
     plan: studyPlan(trail, completed, profile?.moduleId) };
   const [placementOpen, setPlacementOpen] = useState(false);
-  const [sketchbook, setSketchbook] = useState(null);
+  const [drawings, setDrawings] = useState(null);
+  const sketchbook = field?.sketchbook ?? drawings;
+  const setSketchbook = field?.onSign ?? setDrawings;
+  const [quizOpen, setQuizOpen] = useState(false);
   const [sourceIds, setSourceIds] = useState(null);
   const [entryModule, setEntryModule] = useState(null);
   const [recognitionOpen, setRecognitionOpen] = useState(false);
@@ -6391,16 +6403,23 @@ export function App() {
     const onKeyDown = (event) => {
       const next = workspaceShortcut(event, {
         native: nativeLayout,
-        modal: Boolean(document.querySelector('[aria-modal="true"]')),
+        modal: Boolean(document.querySelector('[aria-modal="true"], dialog[open]')),
       });
       if (next) {
+        if (next === "search") {
+          if (field && !document.querySelector('[data-full="true"]')) {
+            event.preventDefault();
+            field.open("search");
+          }
+          return;
+        }
         event.preventDefault();
         navigate(next);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate]);
+  }, [navigate, field]);
 
   useEffect(() => {
     if (import.meta.env.VITE_QA_NO_ONBOARDING === "1" || loadOnboarding().completed
@@ -6427,10 +6446,11 @@ export function App() {
   };
 
   const [routeName, routeDetail, routePayload, routeFrame] = route.split("/");
-  const validRoute = useMemo(
+  const baseRoute = useMemo(
     () => (Laboratory && routeName === "laboratorium") || [...navItems.map((item) => item.id), "sources", "practice", "support", "privacy"].includes(routeName) ? routeName : "home",
     [routeName],
   );
+  const validRoute = field?.area || baseRoute;
   const atlasTarget = atlasDestination(routeDetail, routePayload, clouds.map((cloud) => cloud.id));
   const labStation = validRoute === "laboratorium" && stationFor(routeDetail);
   const skyTrials = SkyTrials && validRoute === "learn" && routeDetail === "spojrzenia";
@@ -6488,6 +6508,12 @@ export function App() {
   };
 
   const pageProps = { navigate, onSources: setSourceIds };
+  const fieldPage = field?.page({
+    day: localDay, reading, recognize: openRecognition, stats: recognitionStats, navigate,
+    placement: () => setPlacementOpen(true), quiz: () => setQuizOpen(true),
+    photo: <field.Photo desktop={macWorkspace} cover={cameraCover} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")}
+      onLibrary={() => openPhoto("photos")}/>,
+  });
   const quickTest = !nativeLayout && !["home", "journal", "practice", "support", "privacy", "laboratorium"].includes(validRoute) && (
     <button className="quick-test-button" onClick={() => openRecognition()}>
       <Eye size={20} weight="bold" aria-hidden="true" />
@@ -6496,7 +6522,9 @@ export function App() {
   );
 
   return (
-    <div className={`app-shell${nativeLayout ? " native-field-layout" : ""}`} data-pages={pagesPreview || undefined}>
+    <div className={`app-shell${nativeLayout ? " native-field-layout" : ""}${field ? " nw" : ""}`}
+      data-pages={pagesPreview || undefined} data-area={field && validRoute} data-view={field && routeDetail}
+      data-full={field && Boolean(fullScreen)}>
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault();
         document.getElementById("main-content")?.focus();
@@ -6507,30 +6535,22 @@ export function App() {
           <button type="button" onClick={installUpdate}>Odśwież <ArrowRight size={16} /></button>
         </aside>
       )}
-      {!fullScreen && <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>}
-      {nativeLayout && !fullScreen && <aside className="native-workspace-sidebar">
-        <span className="eyebrow">Chmury i pogoda</span>
-        <nav aria-label="Pracownia">
-          {workspaceItems.map((item, index) => {
-            const selected = item.id === route || (!route.includes("/") && item.id === validRoute)
-              || (!item.id.includes("/") && route.startsWith(`${item.id}/`));
-            return <button key={item.id} onClick={() => navigate(item.id)} aria-current={selected ? "page" : undefined}
-              aria-label={item.label} aria-keyshortcuts={`Meta+${workspaceRoutes.indexOf(item.id) + 1}`}>
-              <item.icon size={21} /><span>{item.label}</span><kbd aria-hidden="true">⌘{index + 1}</kbd>
-            </button>;
-          })}
-        </nav>
-        <p>Wybierz atlas, lekcję lub narzędzie z menu powyżej.</p>
-        <button className="field-source" onClick={() => navigate("support")}><Info size={17} /> Pomoc i prywatność</button>
-      </aside>}
-      <div id="main-content" tabIndex={-1}>
+      {!fullScreen && (field
+        ? <field.Navigation {...{ route, navigate, workspaceItems, nativeNavigation }} recognize={openRecognition}
+            dialog={field.dialog} open={field.open}/>
+        : <AppHeader route={validRoute} navigate={navigate}>{pagesPreview && quickTest}</AppHeader>)}
+      {field && !field.book.durable && <p className="tr-hint nw-warning" role="status">Zapis jest niedostępny. Po zamknięciu aplikacji możesz stracić ostatnie postępy w wyprawach i zakładki.</p>}
+      <div id="main-content" tabIndex={-1} className={fieldPage ? "tr-page" : undefined}
+        role={fieldPage && !field.experiment && route !== "metar/korekta" ? "main" : undefined}>
+        {fieldPage}
         {Laboratory && validRoute === "laboratorium" && (
           <Suspense fallback={<p role="status">Otwieram laboratorium…</p>}>
             <Laboratory key={labStation?.id || "catalog"} station={labStation} from={routePayload} today={localDateKey(localDay)}
               previewLabel={previewLabel} resumeLesson={reading.order.includes(routePayload) || reading.positions[routePayload] > 0} />
           </Suspense>
         )}
-        {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay}
+        {validRoute === "home" && nativeLayout && <FieldHome {...pageProps} desktop={macWorkspace} day={localDay} cover={cameraCover}
+          expedition={field && <field.Expedition journal={field.book.journal}/>}
           metarInvite={Laboratory && <MetarInvite from="home" />}
           onLibrary={() => openPhoto("photos")} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} onRecognition={openRecognition} />}
         {validRoute === "home" && !nativeLayout && (
@@ -6552,7 +6572,7 @@ export function App() {
         {skyTrials && <Suspense fallback={<p role="status">Otwieram ćwiczenia…</p>}>
           <SkyTrials key={routePayload} trial={routePayload} navigate={navigate} />
         </Suspense>}
-        {validRoute === "learn" && !skyTrials && (
+        {validRoute === "learn" && !skyTrials && !fieldPage && (
           <LearnPage
             key={entryModule || routeDetail || "path"}
             completed={completed}
@@ -6578,7 +6598,7 @@ export function App() {
             lessonHref={atlasLessonHref(routeDetail, routePayload, routeFrame, reading)}
             sketchbook={sketchbook} onSign={setSketchbook} />
         </Suspense>}
-        {validRoute === "atlas" && !atlasSpace && (
+        {validRoute === "atlas" && !atlasSpace && !fieldPage && (
           <>
           <AtlasPage navigate={navigate}
             studio={studio}
@@ -6601,13 +6621,14 @@ export function App() {
           <Suspense fallback={<main className="page" role="status">Otwieram mapę…</main>}>
             <MapStudio initialLayer={routePayload} from={routeFrame} onPick={id => navigate("layers/mapa/" + id)} />
           </Suspense> : <LayersPage key={routeDetail} initialTab={routeDetail} initialLayer={routePayload} from={routeFrame} {...pageProps} />)}
-        {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} notebook={pagesPreview && labArt("notes")} />}
+        {validRoute === "journal" && <SkyCollection navigate={navigate} selectedId={routeDetail ? (() => { try { return decodeURIComponent(routeDetail); } catch { return null; } })() : null} onCapture={() => openPhoto(macWorkspace ? "photos" : "camera")} captureAvailable={photoRecognitionAvailable} showNotes={Boolean(field)} notebook={pagesPreview && labArt("notes")} />}
         {validRoute === "sources" && <SourcesPage onSources={setSourceIds} />}
         {["support", "privacy"].includes(validRoute) && <ApplicationInfo page={validRoute} navigate={navigate} />}
       </div>
       {!fullScreen && <Footer navigate={navigate} />}
       {!fullScreen && <BottomNav route={validRoute} navigate={navigate} />}
       {!pagesPreview && quickTest}
+      {quizOpen && <QuizModal onClose={() => setQuizOpen(false)} onSelectModule={openRecommended}/>}
       {placementOpen && <PlacementModal onClose={() => setPlacementOpen(false)} onFinish={chooseProfile} />}
       {onboardingOpen && <OnboardingModal onClose={pagesPreview ? finishOnboarding : () => setOnboardingOpen(false)}
         onFinish={finishOnboarding} navigate={navigate} />}

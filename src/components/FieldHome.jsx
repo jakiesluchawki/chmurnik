@@ -14,6 +14,25 @@ import { PracticeLinks, FullLearningLinks } from "./FieldPractice.jsx";
 
 const asset = (path) => `${import.meta.env.BASE_URL}${path}`;
 
+export function FieldCapture({ desktop, onCapture, onLibrary, cover }) {
+  return <section className="field-capture-card">
+    <div>
+      <span className="eyebrow">Rozpoznawanie ze zdjęcia</span>
+      <h2>Co masz nad głową?</h2>
+      <p>{desktop ? "Wybierz zdjęcie, sprawdź podpowiedź modelu i porównaj ją z atlasem." : "Zrób zdjęcie, sprawdź podpowiedź modelu i porównaj ją z atlasem."}</p>
+    </div>
+    <img src={cover || asset("assets/observer-guide-still-life-720.webp")} alt="" />
+    <footer>
+      <button className="button button--primary" onClick={onCapture}>
+        {desktop ? <ImageSquare size={21} /> : <Camera size={21} />} {desktop ? "Wybierz zdjęcie nieba" : "Zrób zdjęcie"}
+      </button>
+      {!desktop && <button className="button button--ghost" onClick={onLibrary}>
+        <ImageSquare size={20} /> Zdjęcie z biblioteki
+      </button>}
+    </footer>
+  </section>;
+}
+
 export function FieldHome({
   navigate,
   onCapture,
@@ -21,6 +40,8 @@ export function FieldHome({
   onRecognition,
   onSources,
   metarInvite,
+  expedition,
+  cover,
   day,
   desktop = false,
 }) {
@@ -40,24 +61,8 @@ export function FieldHome({
         <h1>Poznaj chmury nad sobą</h1>
         <p>Rozpoznawaj ich cechy na zdjęciach, a w lekcjach sprawdzaj, jak powstają.</p>
       </header>
-      <section className="field-capture-card">
-        <div>
-          <span className="eyebrow">Rozpoznawanie ze zdjęcia</span>
-          <h2>
-            Co masz
-            <br />
-            nad głową?
-          </h2>
-          <p>{desktop ? "Wybierz zdjęcie, sprawdź podpowiedź modelu i porównaj ją z atlasem." : "Zrób zdjęcie, sprawdź podpowiedź modelu i porównaj ją z atlasem."}</p>
-          <button className="button button--primary" onClick={onCapture}>
-            {desktop ? <ImageSquare size={21} /> : <Camera size={21} />} {desktop ? "Wybierz zdjęcie nieba" : "Zrób zdjęcie"}
-          </button>
-          {!desktop && <button className="button button--ghost" onClick={onLibrary}>
-            <ImageSquare size={20} /> Zdjęcie z biblioteki
-          </button>}
-        </div>
-        <img src={asset("assets/observer-guide-still-life-720.webp")} alt="" />
-      </section>
+      <FieldCapture {...{ desktop, onCapture, onLibrary, cover }}/>
+      {expedition}
       <button
         className="field-collection-shortcut"
         onClick={() => navigate("journal")}

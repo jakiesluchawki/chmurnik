@@ -97,7 +97,7 @@ export default function Notebook({ journal, update, navigate, durable, sketchboo
           <h2 className="tr-sub">Szkice</h2>
           <a href="#/atlas/rysuj" className="tr-link">Otwórz szkicownik · {sketchbook.book.length} <ArrowRight size={16}/></a>
           <p className="tr-hint">{integrated && sketchbook.savedInTab !== false
-            ? "Podpisane rysunki zostają w tej karcie do jej zamknięcia."
+            ? "Podpisane rysunki zostają do końca tej sesji."
             : "Szkice są dostępne do odświeżenia strony."}</p>
         </>}
       </section>

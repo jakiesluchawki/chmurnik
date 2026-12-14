@@ -9,6 +9,7 @@ import { clouds } from "./src/data/clouds.js";
 import { taxonomyTerms } from "./src/data/encyclopedia.js";
 import { plates } from "./src/sky-atlas/plates.js";
 import { studyPlate, studyTerm } from "./src/sky-atlas/cechy/studies.js";
+import { edition } from "./pages-nowy/edition.mjs";
 
 const base = process.env.CHMURNIK_BASE_PATH || "/";
 const workshopDirectory = fileURLToPath(new URL("./build/weather-bundle/", import.meta.url));
@@ -210,5 +211,5 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops(), completeOfflineManifest()],
+  plugins: [edition({ apple: true }), react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops(), completeOfflineManifest()],
 });

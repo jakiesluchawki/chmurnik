@@ -9,6 +9,7 @@ import { plates } from "../src/sky-atlas/plates.js";
 import { illustratedTerms } from "../src/sky-atlas/cechy/studies.js";
 import { journeys } from "./journeys.js";
 import { fragments } from "../pages-proby/teren/fragments.js";
+import { apple } from "./platform.js";
 
 export const games = [
   ["metar/korekta", "Korekta depesz", "Popraw jeden błąd w depeszy. Do wyboru dwa tryby gry.", { art: "tropiciel" }],
@@ -29,7 +30,9 @@ const field = [
   ["atlas/rysuj", "Narysuj chmurę", "Zbuduj ją z cech i dobierz nazwę.", "mediocris"],
   ["atlas/noc", "Po zmroku", "Odróżnij obłoki srebrzyste od zorzy polarnej.", "aurora"],
   ["atlas/loty", "Pogoda dla pilotów", "Sytuacje do przećwiczenia dla SPL, PPL i ATPL.", "sail"],
-  ["pracownia/kadr", "Rozpoznanie ze zdjęcia", "Przejrzyj przykładowy wynik. To demonstracja bez aparatu.", "kadr"],
+  ["pracownia/kadr", "Rozpoznanie ze zdjęcia", apple
+    ? "Wybierz własny kadr. Porównaj podpowiedź modelu z Atlasem."
+    : "Przejrzyj przykładowy wynik. To demonstracja bez aparatu.", "kadr"],
   ["pracownia/balon", "Klif w ruchu", "Przesuń klif, a potem balon. Który odczyt zmieni się pod koszem?", "klif"],
   ["layers/wind", "Wiatr z nieba", "Porównaj ruch chmur z kierunkiem, z którego wieje wiatr.", "plate-fib"],
   ["practice/wind", "Składowe wiatru", "Zmień kurs jachtu albo kierunek pasa. Sprawdź wiatr pozorny na pokładzie lub boczny na lotnisku.", "zatoka"],
@@ -82,7 +85,7 @@ const commonLinks = [
   ["layers/sounding", "Sondaż i Skew-T", "profil pionowy"],
   ["layers/hazards", "Zagrożenia", "burze turbulencja oblodzenie"],
   ["notes", "Notes", "zakładki zapisane wyprawy"],
-  ["journal", "Dziennik obserwacji", "dodaj zdjęcie wpis notatka"],
+  ["journal", apple ? "Moje niebo" : "Dziennik obserwacji", "dziennik obserwacji dodaj zdjęcie wpis notatka"],
   ["sources", "Źródła", "licencje autorzy literatura"],
   ["support", "Pomoc", "kontakt"],
   ["privacy", "Prywatność", "dane"],
@@ -96,6 +99,7 @@ const aliases = {
   "#/practice/wind": ["wiatr boczny", "wiatr pozorny", "jacht"],
   "#/layers/metar": ["TAF"],
   "#/journal": ["dziennik"],
+  ...(apple ? { "#/pracownia/kadr": ["aparat", "zdjęcie", "biblioteka", "rozpoznaj"] } : {}),
   "#/learn": ["kurs", "nauka"],
 };
 const entry = (href, title, kind, words = "", labels = aliases[href] || []) => ({

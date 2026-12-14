@@ -26,6 +26,13 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-14, after the web rollout, the owner requested the same
+  update on every shipping app platform. Ship Wyprawy and local search
+  to iPhone, iPad and Mac Catalyst. Keep Dziś, Moje niebo, the real
+  on-device photo workflow, existing storage and keyboard shortcuts.
+  Update the existing Apple listings and internal group only; do not
+  introduce a first store listing on a new platform.
+
 - On 2026-12-14, after reviewing Wyprawy on Pages, the owner requested
   replacing chmurnik.cloud. This supersedes the preview hold for that
   website only. Keep the existing web journal, progress, offline updates

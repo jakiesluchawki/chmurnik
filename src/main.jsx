@@ -16,6 +16,8 @@ import "./laboratory/nomenclature.css";
 import "./laboratory/observer.css";
 
 const isNative = Capacitor.isNativePlatform();
+const Field = (import.meta.env.MODE === "native" || import.meta.env.MODE === "testflight")
+  ? React.lazy(() => import("../pages-nowy/NativeField.jsx")) : null;
 if (previewLabel) document.title = "CHMURNIK · " + previewLabel + " | Atlas chmur i atmosfery";
 
 if (isNative || import.meta.env.VITE_QA_NATIVE_LAYOUT === "1") {
@@ -29,7 +31,9 @@ if (isNative && !isMacWorkspace()) {
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <React.Suspense fallback={<p role="status">Otwieram Chmurnika…</p>}>
+      <App Field={Field} />
+    </React.Suspense>
   </React.StrictMode>,
 );
 

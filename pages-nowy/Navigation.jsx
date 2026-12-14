@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Binoculars, BookOpen, Compass, Eye, GraduationCap, MagnifyingGlass, Notebook, Radio, Stack, X } from "@phosphor-icons/react";
 import { Modal } from "../pages-proby/teren/Shared.jsx";
 import { findMaterials } from "./catalog.js";
+import { apple } from "./platform.js";
 
 export const destinations = [
   ["wyprawy", "Wyprawy", Compass], ["learn", "Nauka", GraduationCap], ["atlas", "Atlas", BookOpen],
@@ -81,7 +82,7 @@ export function Search({ close, recognize }) {
         <div className="nw-found">
           <button onClick={startQuiz}><span>Quiz zdjęciowy</span><Eye size={19}/></button>
           <a href="#/atlas/spis" onClick={close}>Spis ilustracji i indeks WMO <ArrowRight size={18}/></a>
-          <a href="#/journal" onClick={close}>Dziennik obserwacji <ArrowRight size={18}/></a>
+          <a href="#/journal" onClick={close}>{apple ? "Moje niebo" : "Dziennik obserwacji"} <ArrowRight size={18}/></a>
         </div>
       </>}
     </div>

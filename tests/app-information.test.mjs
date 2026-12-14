@@ -42,10 +42,11 @@ test("privacy discloses backups, local recovery copies and no remote AI", () => 
   }
 });
 
-test("the 1.5 help describes the private picker and the visible crop controls", () => {
+test("help describes native trips, search, the private picker and visible crop controls", () => {
   const support = renderInformationPage("support");
   for (const action of ["Zdjęcie z biblioteki", "Sprawdź zaznaczony fragment", "30 MB"]) assert.ok(support.includes(action));
-  assert.doesNotMatch(support, /zanotuj kod komunikatu/);
+  assert.doesNotMatch(support, /zanotuj kod komunikatu|wersji 1\.5/);
+  for (const text of ["Wyprawy", "Notesie", "⌘K", "nie przeszukuje prywatnych wpisów"]) assert.ok(support.includes(text));
   assert.match(renderInformationPage("privacy"), /tylko wskazany obraz.*Nie wymaga dostępu do całej biblioteki/);
 });
 

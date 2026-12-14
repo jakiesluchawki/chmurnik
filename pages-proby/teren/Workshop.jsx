@@ -8,7 +8,6 @@ import { references } from "../../src/laboratory/metar/reports.js";
 import { localDateKey } from "../../src/lib/daily-cloud.js";
 import MetarStation from "../../src/laboratory/metar/MetarStation.jsx";
 import Height from "../Height.jsx";
-import Photo from "../Photo.jsx";
 import Metar from "../Metar.jsx";
 import kadr from "../../src/sky-trials/lab-kadr.webp";
 import { Back, PageTitle } from "./Shared.jsx";
@@ -118,17 +117,17 @@ export function Weather({ parts, journal, update, onCase }) {
   </>;
 }
 
-export function Experiment({ name }) {
+export function Experiment({ name, children }) {
   const balloon = name === "balon";
   return <>
     <div className="tr-bar">
       <Back to="pracownia">Pracownia</Back>
-      <a className="tr-link" href={balloon ? "#/metar/pulap" : "#/atlas/spis"}>
+      <a className="tr-link" href={balloon ? "#/laboratorium/metar/pulap" : "#/atlas/spis"}>
         {balloon ? "Pułap w METAR" : "Spis atlasu"} <ArrowRight size={17}/>
       </a>
     </div>
     <div className="sample pracownia" data-example={name}>
-      {balloon ? <Height view="pracownia"/> : <Photo view="pracownia" integrated/>}
+      {balloon ? <Height view="pracownia"/> : children}
     </div>
   </>;
 }
