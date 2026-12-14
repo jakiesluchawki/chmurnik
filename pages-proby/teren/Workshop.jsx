@@ -59,7 +59,8 @@ export function ReportSample({ group, onGroup }) {
     <div aria-live="polite" aria-atomic="true">
       <span className="tr-kicker"><Radio size={19}/>{example.label}</span>
       <h2 className="tr-caption">{example.reading}</h2>
-      <p>{example.how}</p>
+      <p>{example.parts.map(([code, explanation]) =>
+        <span key={code}><strong>{code}</strong>{explanation}</span>)}</p>
     </div>
   </div>;
 }

@@ -217,6 +217,10 @@
   .nw-quick { justify-content: flex-start; }
   .nw-quick .tr-link { font-size: .96rem; }
 }
+@media (max-width: 800px) {
+  .nw-station .tr-heading { margin-block: 16px; row-gap: 10px; }
+  .nw-station .tr-poster > .tr-image { max-width: min(100%, 54svh); margin: 0 auto; }
+}
 @media (max-width: 710px) {
   .nw-tools a { gap: 4px; font-size: .94rem; min-width: 44px; }
   .nw .tr-destinations > div { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px; }
@@ -242,7 +246,11 @@
   .nw-journal a + a { border-top: 0; }
   .nw-journal .tr-row strong svg { display: none; }
   .nw-marker .nw-related > span span, .nw-marker .nw-related > svg:last-child { display: none; }
-  .nw-station .tr-poster > .tr-image { max-width: min(100%, 46svh); margin: 0 auto; }
+  .nw-station .tr-poster > .tr-image { max-width: min(100%, 46svh); }
+}
+@media (max-width: 480px) {
+  .nw-station .tr-poster .tr-btn { gap: .45em; }
+  .nw-station .tr-poster .tr-btn svg:first-child { display: none; }
 }
 @media (max-width: 560px) {
   .nw .atlas-page--plates .segmented-control { margin-bottom: 4px; }

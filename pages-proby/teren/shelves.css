@@ -53,11 +53,15 @@
   letter-spacing: 0; border: 1px solid #79476a66; border-radius: 9px; padding: 6px 2px;
 }
 /* Size for the width of the actual report, including side-by-side layouts. */
-@container report (min-width: 21.25rem) {
+@container report (min-width: 20.4rem) {
   .tr-tokens { display: flex; gap: clamp(2px, calc(2.5cqi - 6px), 8px); }
   .tr-tokens button {
     font-size: clamp(.8rem, 3.4cqi, 1.19rem); letter-spacing: -.02em; padding-inline: 1px;
   }
+}
+/* Borrow at most 0.425rem per gutter for the narrowest single row. */
+@container report (20.4rem <= width < 21.25rem) {
+  .tr-tokens { margin-inline: calc((100% - 21.25rem) / 2); }
 }
 @container report (max-width: 16.25rem) {
   .tr-tokens { grid-template-columns: 1fr 1.3fr; }
@@ -70,6 +74,8 @@
 .tr-tokens button[aria-pressed=true] { background: #51479d; color: white; border-color: #51479d; }
 .tr-station .tr-actions { gap: 8px 18px; }
 .tr-report > div[aria-live] { min-height: 9em; }
+.tr-report strong { color: var(--action); font-weight: 700; }
+.tr-report p { text-wrap: balance; overflow-wrap: anywhere; }
 
 .tr-search {
   display: flex; align-items: center; gap: 10px; width: min(100%,26rem); padding-inline: 16px 5px;

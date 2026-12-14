@@ -45,12 +45,20 @@ receives the same METAR repair. Use the parent commit to reproduce the bug.
   mountain weather station. Real photographs are not felt illustrations.
 - Before: the first five groups shared y=247 and Q0988 fell to y=300.
   After: all six shared y=297. Sizing now follows the available *column*.
-  Rechecked the same control in both editions. At 375 and 390 px with
+  Rechecked the same control in both editions. At 360, 375 and 390 px with
   default text, all six groups fit. At 320 px they split 3 + 3. Larger text
   reflows into even rows instead of shrinking indefinitely or clipping.
-  Measured 40 widths from 320 to 1600 px at 100%, 125%, 150% and 200%
+  Measured 98 widths from 320 to 1600 px at 100%, 125%, 150% and 200%
   text settings in the test build. No page overflow or orphaned group;
   buttons remain at least 44 px. No text-sizing fixtures ship.
+- A second pass on the deployed preview found that the duty action
+  extended 14 px under the bottom bar at 375 x 812. Trimmed the intro,
+  kept the "training" label, and let both actions share the row. At that
+  size the default action now ends 28 px above the bar. Across all six
+  groups the smaller clearance is 24 px (21 px at 360 x 800). Shorter
+  screens and larger text need vertical scrolling. The highlighted pieces
+  of every explanation reconstruct its code, in order. Checked that
+  “18 węzłów (KT)” no longer splits at the right edge on a laptop.
 - At 375 x 812 a long credit originally pushed the action behind the bottom
   bar. Retained the author and licence, changed their layout and verified
   the action ended at y=720, with navigation starting at y=748. Adjusted
@@ -113,6 +121,12 @@ Field edition: 19 passed. The main 261 files outside /nowy/ and /proby/
 compared byte-for-byte identical with the previous Pages build. The new
 edition adds about 4.84 MB, reusing verified identical artwork. Its build
 checks asset identities, storage access, adapter targets and offline size.
+
+The first Pages deployment passed its 1,182 runnable tests. Two Apple-only
+checks and three optional package checks were skipped by the Linux runner.
+All 244 items in the published offline inventory and four entry URLs were
+read back over HTTPS and matched the local build (including asset hashes).
+The older preview also passed the 98-width layout check at default size.
 
 Progress, photos, workshop state and bookmarks use separate browser keys
 and databases from the existing site. The sketchbook is tab-scoped.

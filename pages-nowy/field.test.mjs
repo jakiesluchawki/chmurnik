@@ -216,6 +216,8 @@ test("quick search handles common Polish spellings, shortcuts and the in-place p
 test("the airport sample opens on the group that matched the search", () => {
   assert.deepEqual(fragments.map(f => f.code), ["290845Z", "07007G18KT", "1500", "SCT003", "23/17", "Q0988"]);
   for (const fragment of fragments) {
+    assert.equal(fragment.parts.map(([code]) => code).join(""), fragment.code);
+    assert.ok(fragment.parts.every(([code, detail]) => code.length && detail.length));
     const [match] = findMaterials(fragment.code);
     assert.equal(match.href, "#/metar/grupa/" + fragment.id);
     assert.equal(selectedFragment(match.href.split("/").at(-1)), fragment);
@@ -223,6 +225,7 @@ test("the airport sample opens on the group that matched the search", () => {
   assert.match(selectedFragment("air").reading, /17°C/);
   assert.match(selectedFragment("time").reading, /29.*UTC/);
   assert.equal(selectedFragment("pressure").reading, "988 hPa");
+  assert.deepEqual(selectedFragment("wind").parts.map(([part]) => part), ["070", "07", "G18", "KT"]);
   assert.equal(selectedFragment("anything").id, "wind");
   assert.equal(findMaterials("QNH")[0].href, "#/metar/grupa/pressure");
   assert.equal(findMaterials("SPL").length, 1);

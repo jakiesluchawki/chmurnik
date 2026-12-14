@@ -264,8 +264,8 @@ export function Lab({ filter }) {
 export function Station({ group, onGroup }) {
   const action = dutyAction(getBook());
   return <div className="tr-station nw-station">
-    <PageTitle title="Stacja METAR" tag="Pogoda na lotnisku">
-      <p>METAR to zapis obserwacji pogody na lotnisku. Wybierz fragment, żeby przeczytać go po polsku. To przykłady, nie bieżące dane.</p>
+    <PageTitle title="Stacja METAR" tag="Przykłady szkoleniowe">
+      <p>METAR opisuje pogodę na lotnisku. Wybierz fragment i przeczytaj go po polsku.</p>
     </PageTitle>
     <section className="tr-poster">
       <ZoomImage label="Powiększ ilustrację lotniska" title="Wieczorny dyżur" src={airport}
