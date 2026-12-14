@@ -26,6 +26,11 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- In /nowy/, size the viewing surface to each real sky photograph. Keep
+  the whole photo, including portraits and panoramas, without coloured
+  side bars, cropping or stretching. Keep the loupe and teaching marks in
+  the original photograph's coordinate system.
+
 - Keep the /nowy/ desktop header as quiet and spacious as the published
   navigation: regular text, generous gaps and a short underline, not a row
   of bold icon buttons. Keep the five labelled tabs on phones. Distinguish

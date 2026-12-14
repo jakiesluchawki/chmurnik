@@ -1,0 +1,148 @@
+/* The photo, the pick target and the loupe must share a single rectangle.
+   --shape comes from the decoded image, including on a change of frame. */
+.nw[data-pages] .photo-loupe .photo-loupe-pad,
+.lab-photo .photo-loupe .photo-loupe-pad {
+  width: calc(var(--shape, 1.33333) * var(--frame-height));
+  max-width: 100%;
+  min-height: 0;
+  margin-inline: auto;
+  background: transparent;
+  border-radius: var(--photo-corner, var(--radius, 16px));
+}
+.photo-loupe .photo-loupe-pad .lab-photo-pick { width: 100%; min-width: 0; border-radius: inherit; }
+.photo-loupe .photo-loupe-glass {
+  /* A panorama can be much shorter than the height limit. */
+  max-width: min(calc(var(--frame-height) - 18px), calc(100% / var(--shape, 1) - 18px));
+}
+
+/* Let the frame set the measure for its legend, controls and credits. */
+.nw-daily figure {
+  width: fit-content; max-width: 100%; min-width: 0; justify-self: center;
+  --photo-corner: var(--arc);
+}
+.nw-daily .photo-loupe {
+  width: auto; --frame-height: clamp(380px, 67svh, 620px); background: transparent;
+}
+.nw-daily .photo-loupe-bar { padding-inline: 0; }
+.nw-daily :is(.photo-loupe-bar, .tr-credit) { contain: inline-size; }
+.nw-daily figure:has(.photo-loupe-retry) { width: 100%; }
+.nw-daily .photo-loupe-retry { border-radius: var(--arc); }
+
+.nw[data-pages] .diagnostic-gallery .photo-loupe {
+  --frame-height: clamp(250px, 49svh, 490px);
+  padding: 12px 12px 0;
+}
+.nw[data-pages] .diagnostic-gallery .lab-photo-pick > img { animation: none; }
+.nw .diagnostic-gallery .photo-loupe-bar { padding-inline: 0; }
+.nw .diagnostic-gallery .photo-loupe[data-format="portrait"] { --frame-height: clamp(300px, 59svh, 560px); }
+
+.nw .recognition-test--inspect { container: photo-quiz / inline-size; }
+.nw .recognition-test--inspect .recognition-photo,
+.nw .recognition-test--inspect .photo-loupe { background: transparent; }
+.nw .recognition-test--inspect .recognition-photo { padding: 10px 10px 0; }
+.nw .recognition-test--inspect .photo-loupe-bar { padding-inline: 0; }
+.nw .recognition-test--inspect .photo-loupe[data-format="portrait"] { --frame-height: clamp(235px, 45svh, 430px); }
+.nw :is(.recognition-test--inspect, .frame-pair) .scientific-name { white-space: normal; overflow-wrap: anywhere; }
+.nw .recognition-test--inspect .recognition-options button > div { min-width: 0; }
+.nw .recognition-test--inspect .recognition-method {
+  grid-template-columns: min(32%, 6.5rem) minmax(0, 1fr); overflow-wrap: anywhere;
+}
+.nw .frame-pair > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+
+/* Keep long genus names readable when text grows on a narrow phone. */
+@container photo-quiz (max-width: 17.5rem) {
+  .nw .recognition-test--inspect :is(.recognition-options, .recognition-method) { grid-template-columns: minmax(0, 1fr); }
+  .nw .recognition-method > div { display: flex; align-items: center; gap: 8px; border: 0; }
+  .nw .recognition-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .nw .recognition-test--inspect .recognition-header > div { display: contents; }
+  .nw .recognition-header h2 { grid-column: 1 / -1; grid-row: 2; }
+  .nw .recognition-header .icon-button { grid-column: 3; grid-row: 1; }
+}
+
+/* On wider screens give the column next to a photograph to the answers.
+   Panoramas still get the full row. */
+@media (min-width: 54rem) {
+  .nw .recognition-test--inspect:has(.photo-loupe[data-format]:not([data-format="panorama"])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(min(19rem, 43%), 1fr);
+    grid-auto-rows: max-content;
+    align-items: center;
+    column-gap: 22px;
+    > :not(.recognition-photo, .recognition-options) { grid-column: 1 / -1; }
+    .frame-subject { grid-row: 2; }
+    .recognition-photo { padding: 20px 0 12px 24px; }
+    .photo-loupe { --frame-height: clamp(300px, 56svh, 530px); }
+    .photo-loupe[data-format="portrait"] { --frame-height: clamp(320px, 60svh, 580px); }
+    .recognition-options { grid-template-columns: minmax(0, 1fr); padding: 16px 24px 16px 0; }
+    &:has(.photo-loupe[data-format="portrait"]) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  }
+  .nw .recognition-test--inspect .recognition-photo { padding: 18px 24px 0; }
+}
+
+/* These are unannotated originals. Keep the point overlays in .shape-frame
+   and .sky-original, as well as deliberately magnified details, separate. */
+.nw .felt-photo:not(.shape-sheet) > img,
+.nw .felt-photo-pair .felt-photo-zoom img,
+.nw .frame-pair figure img,
+.nw .sky-pair img,
+.nw :not(.sky-original) > img.sky-detail-photo,
+.nw img.sky-form-photo,
+#root .lab-photo > img,
+#root .lab-photo-comparison img,
+#root .transfer-evidence img {
+  display: block; width: auto; max-width: 100%; height: auto; min-height: 0;
+  margin-inline: auto; aspect-ratio: auto; background: transparent;
+}
+/* Divide the row in proportion to the two originals so their sky lines
+   start and finish together. Leave room for the credit on small screens. */
+.nw .felt-photo-pair { display: flex; }
+.nw .felt-photo-pair .felt-photo { flex: var(--shape, 1) 1 0; min-width: min(32%, 9rem); overflow-wrap: anywhere; }
+.nw .felt-photo-pair .felt-photo:only-child { flex-grow: 1; }
+.nw .felt-photo-pair .felt-photo-zoom { width: fit-content; max-width: 100%; margin-inline: auto; }
+.nw .felt-photo-pair .felt-photo-zoom img { max-height: min(46svh, 360px); }
+.nw .felt-photo-pair .felt-photo:only-child img { max-height: 74svh; }
+.nw .felt-art .felt-photo > img { max-height: 60svh; }
+.nw .frame-results li img, .nw .sky-recap img, .nw .tr-finish .tr-row img { aspect-ratio: auto; height: auto; }
+.nw .sky-pair > div img, .nw .frame-pair figure img { max-height: min(45svh, 340px); }
+.nw .cloud-comparison .comparison-cloud-strip > article > div:has(img:not([hidden])),
+.nw .observer-prints .observer-specimen .observer-print:has(img) {
+  aspect-ratio: auto; width: fit-content; max-width: 100%; place-self: center; background: transparent;
+}
+.nw .comparison-cloud-strip img, .nw .observer-print img {
+  position: static; width: auto; height: auto; max-width: 100%;
+  max-height: min(108cqi, clamp(180px, 43svh, 400px)); object-fit: contain;
+}
+/* Give the photo the spare height in each row, keeping captions together. */
+.nw .observer-specimen, .nw[data-pages] .comparison-cloud-strip > article {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+}
+.nw .observer-specimen {
+  height: 100%; grid-template-rows: 1fr auto auto; text-align: center; overflow-wrap: anywhere;
+}
+.nw .comparison-cloud-strip > article { grid-template-rows: auto 1fr; }
+.nw .comparison-cloud-strip article > small { min-height: 2lh; }
+@container (max-width: 13rem) {
+  .nw .observer-specimen > span:last-child, .nw .comparison-cloud-strip article > p { min-height: 2lh; }
+}
+@container (max-width: 14rem) {
+  .nw[data-pages] .comparison-cloud-strip .comparison-credit { min-height: max(44px, 3lh); line-height: 1.2; }
+}
+.nw .observer-print, .nw .comparison-cloud-strip > article > div { margin-inline: auto; }
+.nw .comparison-cloud-strip .cloud-code {
+  top: 6px; left: 6px; min-width: 28px; height: auto; padding: 5px;
+  font-size: .9rem; line-height: 1; border-radius: 20px;
+}
+
+/* The middle of the comparison slider deliberately shows two fragments.
+   At either end, the visible original sets the height instead. */
+.nw .pracownia .bench-photo .wipe-box[data-full=true] {
+  aspect-ratio: auto; background: transparent;
+}
+.nw .pracownia .wipe-box[data-full=true] > span { display: none; }
+.nw .pracownia .wipe-box[data-full=true] img {
+  position: static; width: auto; height: auto; max-width: 100%; max-height: 65svh;
+  margin-inline: auto; border-radius: inherit;
+}
+
+#root .lab-photo, .lab-photo .photo-loupe { background: transparent; }
+#root .lab-photo-comparison img { max-height: 240px; }

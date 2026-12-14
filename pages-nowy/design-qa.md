@@ -175,3 +175,35 @@ This pass only affects the separate `/nowy/` experience.
   and Pages builds succeeded. The clean preview contains 39 files;
   the optional offline inventory covers 244 items. No physical device,
   native build or production deployment was involved.
+
+## Real sky photographs, 14 December 2026
+
+Reference: the owner's Wyprawy screenshot at `25ea421`, showing frame 8
+of 30 (Famartin). At 1583 × 890 CSS px the image had about 28.5 px of
+coloured padding on **each** side. The same 1280 × 960 photograph now
+occupies 721.56 × 541.17 px. Its corners, pointer target, controls and
+credit align with the image. No part of the sky was added or cropped.
+
+- A local date selector cycled all 30 frames through the daily view and
+  into the actual quiz at 320 × 600 and 1583 × 890. Verified the same
+  image, natural aspect and no empty bands in each case. On desktop 28
+  photos sit beside the answers; both panoramas use the full row. Checked
+  answers, feedback, focus return and switching between personal and
+  atlas points. Tested four representative frames at 100–200% text size
+  on three widths. The date and text controls are not in the build.
+- Rechecked all 30 originals in the Atlas gallery at both widths. The
+  image and the loupe surface matched in every case. At 320 and 1583 px
+  opened the real photo for each of the 49 WMO terms and checked the 98
+  marker centres, image bounds and credit links. These are geometry
+  checks, not a new scientific evaluation of the markers.
+- Checked two- and three-cloud comparisons with three sets of photos at
+  17 widths from 320 to 1920 px. Also checked the Observer, zoom on a
+  portrait next to a landscape, the full views on the example comparison
+  slider and the observation lesson through its final case. The slider's
+  split view still intentionally compares two fragments. No camera used.
+- In the clean in-app browser preview, 209 destinations opened at 1280
+  and 390 px without a missing heading, route error or horizontal page
+  overflow. All 1,155 main tests, 13 earlier preview tests, 21 field
+  edition tests and 9 lesson modules passed. Production and Pages builds
+  passed. The root and earlier preview files matched their previous
+  builds byte for byte. Browser viewport checks, not physical devices.

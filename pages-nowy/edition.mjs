@@ -5,6 +5,12 @@ import { transformWithEsbuild } from "vite";
 // This is the only bridge to the distributed app. Do not change the main
 // reader, bundle, offline manifest or native entry points for an experiment.
 const adapters = {
+  "src/components/PhotoLoupe.jsx": [
+    ['className="photo-loupe"', 'className="photo-loupe" data-format={aspect && (aspect < 1 ? "portrait" : aspect >= 2 ? "panorama" : "landscape")}'],
+  ],
+  "src/sky-atlas/FieldPhoto.jsx": [
+    ['<figure className="felt-photo">', '<figure className="felt-photo" style={zoom ? { "--shape": photo.width / photo.height } : undefined}>'],
+  ],
   "src/components/ApplicationInfo.jsx": [
     ['"../data/app-information.js"', '"../../pages-nowy/information.js"'],
   ],

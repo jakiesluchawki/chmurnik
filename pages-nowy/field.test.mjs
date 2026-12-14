@@ -7,6 +7,7 @@ import { learningModules } from "../src/data/learning.js";
 import { lessons } from "../src/data/lessons.js";
 import { studyPlan } from "../src/laboratory/study-path.js";
 import { plates } from "../src/sky-atlas/plates.js";
+import { fieldExample } from "../src/sky-atlas/observations.js";
 import { illustratedTerms } from "../src/sky-atlas/cechy/studies.js";
 import { answeredFrames, completed, inspected, judge, nextTrip, restoreJournal, revisitFrame, revise, submit, summarize, tripState } from "../pages-proby/teren/notes.js";
 import { journeys, tripFor, tripForPlate } from "./journeys.js";
@@ -38,6 +39,13 @@ test("the five expeditions cover every genus, in a consistent navigation order",
   }
   assert.equal(tripFor("constructor"), undefined);
   assert.equal(tripForPlate("aurora"), undefined);
+});
+
+test("every comparison photo supplies its natural proportions before the pair loads", () => {
+  for (const plate of plates) {
+    const { width, height } = fieldExample(plate);
+    assert(Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0, plate.key);
+  }
 });
 
 test("original felt panoramas and 15 separate credited field examples have not been mixed", async () => {

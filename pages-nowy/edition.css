@@ -108,15 +108,11 @@
   display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: center;
   column-gap: 5%; row-gap: 20px; margin-block: clamp(30px, 4.25vw, 75px);
 }
-.nw-daily figure { min-width: 0; }
 .nw-daily > div, .nw-opening > div {
   display: grid; justify-items: start; gap: clamp(14px,1.6vw,27px); overflow-wrap: anywhere;
 }
 .nw-daily .tr-title, .nw-opening .tr-title { font-size: clamp(2.85rem, 4.95vw, 5.2rem); text-wrap: balance; }
 .nw-daily .tr-lead, .nw-opening .tr-lead { max-width: 41ch; }
-.nw-daily .photo-loupe { --frame-height: min(56svh,550px); background: transparent; }
-.nw-daily .photo-loupe-pad { border-radius: var(--arc); background: #e2cbd8; }
-.nw-daily .photo-loupe-bar { padding-inline: 0; }
 .nw-daily .atlas-evidence { width: 100%; }
 .nw-daily .atlas-evidence p { margin: 0; color: inherit; font: inherit; }
 .nw-daily .tr-actions :disabled { opacity: .6; }
@@ -262,7 +258,6 @@
   .nw-opening > .tr-image { grid-row: 1; width: min(100%, 53svh); margin: 0 auto; }
   .nw-daily > div, .nw-opening > div { gap: 12px; }
   .nw-daily .tr-title, .nw-opening .tr-title { font-size: clamp(2.32rem,9.3vw,3rem); }
-  .nw-daily .photo-loupe { --frame-height: 50svh; }
   .nw-lesson { grid-template-columns: min(24vw,130px) minmax(0,1fr) auto; gap: 12px; }
   .nw-lesson h3 { font-size: clamp(1.1rem,4.8vw,1.34rem); }
   .nw-lessons article { grid-template-columns: minmax(0,1fr); gap: 6px; padding-block: 15px 6px; }

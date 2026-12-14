@@ -44,6 +44,7 @@ import { Explore, Course, Review, Lab, Station } from "./Discover.jsx";
 import { Header, Footer, Search, destinations } from "./Navigation.jsx";
 import { readSketchbook, recordSketchbook } from "./sketchbook.js";
 import "./edition.css";
+import "./photos.css";
 
 const empty = () => {};
 const current = () => {
