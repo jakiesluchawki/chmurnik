@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useEffect, useRef, Component } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, ArrowsOut, BookmarkSimple, CaretDown, Check,
-  Columns, Copy, Info, ArrowCounterClockwise, X,
+  Columns, Compass, Copy, Info, ArrowCounterClockwise, X,
 } from "@phosphor-icons/react";
 import { link, root, screens, selection, views, preferences, readPicks, savePicks, summary } from "./cases.js";
 import atlas from "../src/sky-atlas/art/lab-plate-incus.webp";
@@ -90,6 +90,7 @@ function Home({ show, picks }) {
   return <div className="try-home">
     <header>
       <a href={app} className="try-logo" aria-label="Strona główna Chmurnika" />
+      <a className="try-trips" href={root + "teren/"}><Compass size={21} />Nowa makieta: Wyprawy <ArrowRight size={19} /></a>
       <button onClick={() => show("picks")}><BookmarkSimple weight={Object.keys(picks).length ? "fill" : "regular"} size={20} />Moje wybory</button>
     </header>
     <main>

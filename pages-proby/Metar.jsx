@@ -145,8 +145,7 @@ function Repair({ puzzle, draft, dispatch, view }) {
   </div>;
 }
 
-function Game({ view }) {
-  const [state, dispatch] = useReducer(caseUpdate, 0, newCases);
+function Game({ view, state, dispatch }) {
   const { index, entries, draft, series } = state;
   const entry = entries[index];
   const root = useRef(null);
@@ -167,9 +166,10 @@ function Game({ view }) {
   </div>;
 }
 
-export default function Metar({ view }) {
+export default function Metar({ view, game }) {
+  const [state, dispatch] = useReducer(caseUpdate, 0, newCases);
   return <>
-    {view === "przed" ? <Detective/> : <main className="lab met-station sheet"><Game view={view}/></main>}
+    {view === "przed" ? <Detective/> : <main className="lab met-station sheet"><Game view={view} {...(game || { state, dispatch })}/></main>}
     <aside className="references"><p>Depesze szkoleniowe, nie aktualna pogoda.</p>
       <details><summary>Źródła i ograniczenia</summary>
         <p>Ćwiczysz wybrane zapisy, nie wszystkie odmiany METAR. Wynik nie ocenia gotowości do lotu.</p>

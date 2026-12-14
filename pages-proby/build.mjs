@@ -31,11 +31,11 @@ const { output } = await build({
     copyPublicDir: false,
     reportCompressedSize: false,
     rollupOptions: {
-      input: resolve("pages-proby/index.html"),
+      input: [resolve("pages-proby/index.html"), resolve("pages-proby/teren/index.html")],
       output: {
         entryFileNames: "proby/ui/[name]-[hash].js",
         chunkFileNames: "proby/ui/[name]-[hash].js",
-        assetFileNames: asset => asset.names[0]?.endsWith(".css")
+        assetFileNames: asset => asset.names[0]?.endsWith(".css") || asset.originalFileNames.some(file => file.includes("pages-proby/teren/art/"))
           ? "proby/ui/[name]-[hash][extname]" : "assets/[name]-[hash][extname]",
       },
     },
@@ -50,6 +50,8 @@ for (const part of output) {
     for (const [id, screen] of Object.entries(screens)) {
       additions.set(id + "/index.html", part.source.replace("<title>", "<title>" + screen.name + " · "));
     }
+  } else if (name === "pages-proby/teren/index.html") {
+    additions.set("teren/index.html", part.source);
   } else if (name.startsWith("proby/ui/")) {
     if (part.type === "chunk") {
       assert(!Object.keys(part.modules).some(id => /native-cloud-recognizer|@capacitor|\/src\/App\.jsx/.test(id)));
@@ -63,7 +65,7 @@ for (const part of output) {
     assert((await readFile(resolve(dist, name))).equals(Buffer.from(part.source)), "Asset mismatch: " + name);
   }
 }
-assert(additions.has("index.html") && additions.size > Object.keys(screens).length + 1);
+assert(additions.has("index.html") && additions.has("teren/index.html") && additions.size > Object.keys(screens).length + 2);
 let size = 0;
 for (const [file, body] of additions) {
   const path = resolve(dist, "proby", file);

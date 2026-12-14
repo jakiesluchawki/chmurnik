@@ -26,6 +26,12 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- For the integrated Pages prototype under /chmurnik/proby/teren/, the
+  owner prefers the published 1.6 Atlas over the split Album experiment.
+  Keep the large felt plate and its interactive cues first. Offer a photo
+  or a comparison on request. Leave the old experiments available at their
+  existing addresses. This is a review surface, not a release approval.
+
 - For the design comparison, use a separate GitHub Pages testbed at
   /chmurnik/proby/. Compare interactions on the same exercises, not just
   colour palettes. Keep the existing app, learner data, Apple builds and

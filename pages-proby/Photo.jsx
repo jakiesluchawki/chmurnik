@@ -48,7 +48,7 @@ function Wipe({ own, photo, name }) {
   </div>;
 }
 
-function Compare({ view, own }) {
+function Compare({ view, own, integrated }) {
   const [choice, setChoice] = useState(candidates[0].id);
   const [step, setStep] = useState(0);
   const [manual, setManual] = useState("");
@@ -57,7 +57,9 @@ function Compare({ view, own }) {
   const [illustrated, show] = useState(false);
   const cloud = clouds.find(c => c.id === (manual || choice));
   const other = candidates.find(item => cloud.id !== item.id);
-  const picture = cloud.images[index];
+  // The field demo already shows a crop of the original. Offer independent references.
+  const examples = integrated ? cloud.images.filter(image => image.id !== original.id) : cloud.images;
+  const picture = examples[index];
   const cue = photoContrast(cloud.id, other.id);
   const album = view === "album";
   const bench = view === "pracownia";
@@ -85,8 +87,8 @@ function Compare({ view, own }) {
     {(!steps || !!step) && (!large || large === "ref") && <Proof label={"Atlas · " + cloud.name} src={url(picture.src)} enlarge={large === "ref"} toggle={() => zoom(large ? "" : "ref")}/>}
   </div>;
   const guide = <div className="actions">
-    {cloud.images.length > 1 && <button className="plain" onClick={() => { setIndex((index + 1) % cloud.images.length); zoom(""); }}>
-      <Images/>Inny przykład · {index + 1}/{cloud.images.length}
+    {examples.length > 1 && <button className="plain" onClick={() => { setIndex((index + 1) % examples.length); zoom(""); }}>
+      <Images/>Inny przykład · {index + 1}/{examples.length}
     </button>}
     <button className="plain" aria-expanded={illustrated} onClick={() => show(!illustrated)}>
       <PencilSimple/>{illustrated ? "Ukryj ilustrację" : "Pokaż ilustrację"}
@@ -154,15 +156,20 @@ function Compare({ view, own }) {
       <p>Model: {result.modelVersion}. Dane demonstracyjne. Wynik nie służy do podejmowania decyzji o bezpieczeństwie lotu ani żeglugi.</p>
     </details>
     <div className="actions">
-      {!manual && <a className="plain" href={atlasUrl} target="_blank" rel="noreferrer">Otwórz opisy w atlasie <ArrowUpRight/></a>}
-      <a className="plain" href={observerUrl} target="_blank" rel="noreferrer">Sprawdź cechy krok po kroku <ArrowUpRight/></a>
+      {integrated ? <>
+        <a className="plain" href={"#/atlas/plansza/" + cloud.id}>Otwórz w atlasie <ArrowRight/></a>
+        <a className="plain" href={"#/atlas/compare/" + cloud.id + "," + other.id}>Porównaj zdjęcia <ArrowRight/></a>
+      </> : <>
+        {!manual && <a className="plain" href={atlasUrl} target="_blank" rel="noreferrer">Otwórz opisy w atlasie <ArrowUpRight/></a>}
+        <a className="plain" href={observerUrl} target="_blank" rel="noreferrer">Sprawdź cechy krok po kroku <ArrowUpRight/></a>
+      </>}
     </div>
     <small className="credit">Podstawa opisu: {[cloud, other.cloud].map(c =>
       <a key={c.id} href={genusSource(c.id)} target="_blank" rel="noreferrer">WMO · {c.name}</a>)}</small>
   </section>;
 }
 
-export default function Photo({ view }) {
+export default function Photo({ view, integrated = false }) {
   const [image, setImage] = useState(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -181,7 +188,7 @@ export default function Photo({ view }) {
         <p className="photo-frame-note">Wynik dotyczy zaznaczonego fragmentu.</p>
         <PhotoRecognitionResult result={result} candidates={candidates} Atlas={Guide} ownPhoto={image}
           isRegion assetUrl={url} onExplore={() => openApp(atlasUrl)} onObserve={() => openApp(observerUrl)}/>
-      </div></div> : <Compare view={view} own={image}/>}
+      </div></div> : <Compare view={view} own={image} integrated={integrated}/>}
     <aside className="references"><p>Kadr pochodzi z pierwszego zdjęcia Cumulus w atlasie. To przykład działania ekranu, nie test trafności rozpoznawania.</p></aside>
   </main>;
 }

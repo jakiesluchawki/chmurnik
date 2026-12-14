@@ -418,3 +418,17 @@ and three alternative interactions for the atlas, height, METAR and photo
 result. The photo case is a labelled interface fixture, not a new inference.
 See `pages-proby/design-qa.md` for the checks and review paths. Selection of
 any changes for the main product remains an owner decision.
+
+### Owner follow-up: integrated field prototype, 14 December 2026
+
+The owner asked for a substantial, playable successor on the same Pages
+testbed and preferred the published Atlas to the split comparison. Wyprawy
+uses the original 1.6 interactive plates as its primary evidence. Each of
+three routes moves from a pair of drawings through a marked observation
+to two new frames where both the genus and a visible cue matter. Keep
+the first attempt separate from practice, with bookmarks and corrections
+in a dedicated tab-only notebook. See `pages-proby/teren/design-qa.md`.
+
+The preview lives at `/chmurnik/proby/teren/`. Previous comparison links
+remain in place. No production application, native target, model, customer
+data, Apple distribution or hosting change is part of this experiment.
