@@ -1,5 +1,7 @@
-// Both Pages editions run on the same origin. Never read or migrate the old books.
-export const keyFor = name => "chmurnik:nowy:v1:" + name;
+// In production only the brand-new field book and drawings need these
+// keys. The reader, journal, lessons and labs still use their 1.6 storage.
+const cloud = import.meta.env?.MODE === "cloud";
+export const keyFor = name => (cloud ? "chmurnik:wyprawy:v1:" : "chmurnik:nowy:v1:") + name;
 export function separate(getStorage) {
   return {
     getItem: key => getStorage().getItem(keyFor(key)),
@@ -22,6 +24,7 @@ export const changes = {
     const handle = ({ key }) => {
       if (key === null) listener({ key });
       else if (key.startsWith(keyFor(""))) listener({ key: key.slice(keyFor("").length) });
+      else if (cloud) listener({ key });
     };
     handlers.set(listener, handle);
     window.addEventListener("storage", handle);

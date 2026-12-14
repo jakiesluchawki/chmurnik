@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Binoculars, BookOpen, CaretDown, CheckCircle, CloudSun, Eye, Radio } from "@phosphor-icons/react";
 import { clouds, getCloud } from "../src/data/clouds.js";
 import { selectDailyPractice } from "../src/lib/daily-cloud.js";
+import { weatherWorkshopCatalog } from "../src/lib/weather-lesson-links.js";
 import { PhotoLoupe } from "../src/components/PhotoLoupe.jsx";
 import { useAtlasFocus } from "../src/laboratory/useAtlasFocus.jsx";
 import { galleryFeatures, photoSubjects } from "../src/laboratory/photo-clues.js";
@@ -264,7 +265,7 @@ export function Lab({ filter }) {
       <h2 className="tr-kicker">{w.title === "Do kursu" ? "Ćwiczenia do lekcji" : w.title}</h2>
       <Cards items={w.items} progress={w.id === "zjawiska" ? progress : null}/>
     </section>)}
-    <a className="tr-link" href="./pogoda.html#pracownia">Cała pracownia pogody <ArrowRight size={18}/></a>
+    <a className="tr-link" href={weatherWorkshopCatalog(import.meta.env.BASE_URL)}>Cała pracownia pogody <ArrowRight size={18}/></a>
   </>;
 }
 

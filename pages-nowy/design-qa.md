@@ -1,5 +1,18 @@
 # Chmurnik: the full Pages field edition
 
+## 2026-12-14: chmurnik.cloud
+
+The approved field edition now runs at the domain root. The Pages
+sandbox remains separate. Checked 213 local routes at phone and desktop
+widths, all 30 sky photos, a completed two-frame trip after reload,
+and offline navigation from a lesson to its workshop and back. A local
+1.6 upgrade preserved the journal photo, note and lesson chapter.
+On the public domain, 261 release files, 29 older cached files and two
+alternate entry points matched their expected SHA-256 contents.
+Checked the update action and search for volutus in a live browser.
+
+## Earlier Pages review
+
 **Final result: passed** for the web preview and the checks below. This is
 a working proposal for its owner to explore, not a usability study, native
 release, or change to the production domain.

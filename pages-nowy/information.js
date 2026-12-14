@@ -1,9 +1,10 @@
 import { applicationInformation as published } from "../src/data/app-information.js";
 
 const { support, privacy } = published.pages;
+const cloud = import.meta.env?.MODE === "cloud";
 export const applicationInformation = {
   ...published,
-  updated: "WWW · wersja próbna",
+  updated: cloud ? "WWW · 14 grudnia 2026" : "WWW · wersja próbna",
   pages: {
     support: {
       title: "Pomoc",
@@ -25,7 +26,10 @@ export const applicationInformation = {
         },
         {
           title: "Notes i dziennik",
-          paragraphs: [
+          paragraphs: cloud ? [
+            "Notes zbiera zakładki, wyniki i powtórki. W Dzienniku obserwacji znajdziesz też wpisy i zdjęcia zapisane wcześniej na chmurnik.cloud w tej samej przeglądarce.",
+            "Dane nie przechodzą na inne urządzenia. Przed wyczyszczeniem danych witryny wyeksportuj obserwacje. W trybie prywatnym albo przy braku miejsca możesz je utracić.",
+          ] : [
             "Notes zbiera zakładki, wyniki i powtórki. Otwórz w nim Dziennik obserwacji, żeby dodać własne zdjęcie lub notatkę. Wersja próbna nie wczytuje ani nie zmienia wpisów wydanego Chmurnika.",
             "Postępy nie przechodzą na inne urządzenia. W trybie prywatnym albo przy braku miejsca możesz je utracić. Przed wyczyszczeniem danych witryny wyeksportuj potrzebne obserwacje w każdej wersji osobno.",
           ],
@@ -34,7 +38,9 @@ export const applicationInformation = {
         {
           title: "Atlas bez internetu",
           paragraphs: [
-            "W Atlasie na liście rodzajów wybierz „Pobierz atlas”. Zostaw stronę otwartą do pojawienia się napisu „Gotowy offline”. Potrzebujesz około 44 MB wolnego miejsca i przeglądarki obsługującej zapis offline.",
+            cloud
+              ? "W przeglądarce obsługującej tryb offline lekcje i ilustracje zapisują się automatycznie. Żeby zachować też cały zestaw 30 fotografii, w Atlasie na liście rodzajów wybierz „Pobierz atlas”. Zaczekaj na napis „Gotowy offline”."
+              : "W Atlasie na liście rodzajów wybierz „Pobierz atlas”. Zostaw stronę otwartą do pojawienia się napisu „Gotowy offline”. Potrzebujesz około 44 MB wolnego miejsca i przeglądarki obsługującej zapis offline.",
             "Zewnętrzne źródła i mapy nadal wymagają połączenia. Przeglądarka może usunąć zapisane materiały, jeśli zabraknie miejsca.",
           ],
         },
@@ -45,9 +51,11 @@ export const applicationInformation = {
       ...privacy,
       sections: [
         {
-          title: "Wersja próbna w przeglądarce",
+          title: cloud ? "Chmurnik w przeglądarce" : "Wersja próbna w przeglądarce",
           paragraphs: [
-            "Wpisy, postępy, zakładki i pobrane materiały tej wersji mają osobne miejsce w przeglądarce. Wyczyszczenie danych całej witryny może usunąć dane wszystkich wersji pod tym samym adresem witryny.",
+            cloud
+              ? "Postępy, zakładki, wpisy i dodane do dziennika zdjęcia są zapisywane lokalnie w tej przeglądarce. Wyczyszczenie danych witryny może je usunąć. Przedtem wyeksportuj obserwacje z dziennika."
+              : "Wpisy, postępy, zakładki i pobrane materiały tej wersji mają osobne miejsce w przeglądarce. Wyczyszczenie danych całej witryny może usunąć dane wszystkich wersji pod tym samym adresem witryny.",
             "Na tej stronie rozpoznanie ze zdjęcia to wyłącznie demonstracja na przykładzie. Informacje o modelu i aparacie dotyczą aplikacji Apple. Poniżej znajdziesz wspólne zasady Chmurnika z dnia " + published.updated + ".",
           ],
         },

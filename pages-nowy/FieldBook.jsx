@@ -90,7 +90,7 @@ export function Logbook({ parts, navigate, sketchbook, reading }) {
       <Notebook {...props} navigate={navigate} sketchbook={sketchbook} durable={durable}
         routes={journeys} art={landscapes} integrated>
         <PageTitle title="Notes" tag="Zapisane w przeglądarce">
-          <p>Tu wrócisz do swoich odpowiedzi i zakładek. Własne obserwacje nieba zapisuj w dzienniku. Ta wersja ma osobne miejsce na Twoje wpisy.</p>
+          <p>Tu wrócisz do swoich odpowiedzi i zakładek. Własne obserwacje nieba zapisuj w dzienniku.{import.meta.env.MODE !== "cloud" && " Ta wersja ma osobne miejsce na Twoje wpisy."}</p>
         </PageTitle>
         <div className="nw-journal">
           <a className="tr-row" href="#/journal">

@@ -89,10 +89,12 @@ export function Search({ close, recognize }) {
 }
 
 export function Footer({ recognize, search }) {
+  const cloud = import.meta.env.MODE === "cloud";
   return <footer className="nw-foot">
     <div>
-      <p><strong>Chmurnik</strong> · Wersja próbna</p>
-      <p className="tr-hint">Postępy i wpisy zostają w tej przeglądarce, osobno od wydanego Chmurnika.</p>
+      <p><strong>Chmurnik</strong> · {cloud ? "Atlas chmur i atmosfery" : "Wersja próbna"}</p>
+      <p className="tr-hint">{cloud ? "Bez konta i reklam. Postępy i wpisy zostają w tej przeglądarce."
+        : "Postępy i wpisy zostają w tej przeglądarce, osobno od wydanego Chmurnika."}</p>
     </div>
     <nav aria-label="Na skróty">
       <button onClick={search}>Szukaj</button>
@@ -100,8 +102,13 @@ export function Footer({ recognize, search }) {
       <a href="#/sources">Źródła</a>
       <a href="#/support">Pomoc</a>
       <a href="#/privacy">Prywatność</a>
-      <a href="../proby/" target="_blank" rel="noreferrer">Próby <ArrowUpRight size={15}/></a>
-      <a href="../" target="_blank" rel="noreferrer">Chmurnik 1.6 <ArrowUpRight size={15}/></a>
+      {cloud ? <>
+        <a href="https://apps.apple.com/pl/app/chmurnik/id6782159027" target="_blank" rel="noreferrer">App Store <ArrowUpRight size={15}/></a>
+        <a href="https://github.com/jakiesluchawki/chmurnik" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15}/></a>
+      </> : <>
+        <a href="../proby/" target="_blank" rel="noreferrer">Próby <ArrowUpRight size={15}/></a>
+        <a href="../" target="_blank" rel="noreferrer">Chmurnik 1.6 <ArrowUpRight size={15}/></a>
+      </>}
     </nav>
   </footer>;
 }

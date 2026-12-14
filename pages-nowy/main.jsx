@@ -43,9 +43,11 @@ import { FieldBook, landscapes, useFieldBook, Logbook } from "./FieldBook.jsx";
 import { Explore, Course, Review, Lab, Station } from "./Discover.jsx";
 import { Header, Footer, Search, destinations } from "./Navigation.jsx";
 import { readSketchbook, recordSketchbook } from "./sketchbook.js";
+import { CloudUpdate } from "./CloudUpdate.jsx";
 import "./edition.css";
 import "./photos.css";
 
+const cloud = import.meta.env.MODE === "cloud";
 const empty = () => {};
 const current = () => {
   const path = location.hash.replace(/^#\/?/, "");
@@ -177,7 +179,7 @@ function App() {
     if (area === "atlas") return <Atlas {...shared} {...{ parts, reading, sketchbook, onSign }}/>;
     if (area === "pracownia") return experiment ? <Experiment key={view} name={view}/> : <Lab filter={view}/>;
     if (area === "laboratorium") return <Laboratory key={lab?.id || "catalog"} station={lab} from={payload} today={today}
-      previewLabel="Wersja próbna" resumeLesson={reading.order.includes(payload) || reading.positions[payload] > 0}/>;
+      previewLabel={cloud ? "" : "Wersja próbna"} resumeLesson={reading.order.includes(payload) || reading.positions[payload] > 0}/>;
     if (trials) return <SkyTrials key={payload} trial={payload} navigate={navigate}/>;
     if (study) return <LearnPage key={study.id} initialModule={study.id} onConsumeInitial={empty} completed={completed}
       reading={reading} jumpToReading={payload === "czytaj"} chapterNumber={frame} onToggleCompleted={toggleCompleted}
@@ -204,6 +206,7 @@ function App() {
       <a className="tr-skip" href="#main-content" onClick={event => {
         event.preventDefault(); content.current.focus();
       }}>Przejdź do treści</a>
+      {cloud && <CloudUpdate/>}
       {!standalone && <Header active={selected} search={lookup} recognize={recognize}/>}
       {!book.durable && <p className="tr-hint nw-warning" role="status">Zapis jest niedostępny. Po odświeżeniu możesz stracić ostatnie postępy w wyprawach i zakładki.</p>}
       <div id="main-content" tabIndex={-1} ref={content} className={original ? undefined : "tr-page"}
@@ -233,7 +236,7 @@ class Failure extends Component {
       <h1 className="tr-title">Widok się nie otworzył</h1>
       <button className="tr-btn" onClick={() => location.reload()}>Odśwież stronę</button>
       <a className="tr-link" href="./">Wróć do wypraw</a>
-      <a className="tr-link" href="../">Otwórz wersję 1.6</a>
+      {!cloud && <a className="tr-link" href="../">Otwórz wersję 1.6</a>}
     </div></main>;
   }
 }

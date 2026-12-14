@@ -15,6 +15,7 @@
     "check:links": "node scripts/check-links.mjs",
     "prebuild": "npm run weather:bundle",
     "build": "vite build",
+    "build:cloud": "node pages-nowy/cloud.mjs",
     "prebuild:pages": "npm run weather:bundle",
     "build:pages": "CHMURNIK_BASE_PATH=/chmurnik/ VITE_WEATHER_PREVIEW=true vite build",
     "release:web": "sh scripts/build-web-release.sh",

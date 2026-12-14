@@ -221,10 +221,12 @@ Prepare both web targets with one local command:
 npm run release:web
 ```
 
-This runs the automated checks and recreates the generated `release/`
-directory. The Cyber_Folks root build is in
-`release/chmurnik-cyberfolks.zip`; the final `dist/` is the Pages build
-with the `/chmurnik/` prefix. Do not copy that `dist/` to the domain root.
+This checks both editions and prepares `release/chmurnik-cyberfolks.zip`.
+The domain uses Wyprawy at the root (`npm run build:cloud`, output in
+`build/web-wyprawy/`). It retains the existing journal, progress keys,
+workshop URLs and service worker. The final `dist/` is the Pages build
+with the `/chmurnik/` prefix, including the isolated previews. Do not copy
+that `dist/` or the standalone `npm run build` output to the domain root.
 
 For an approved domain release, back up the existing site outside the
 public directory. Deploy only the root package contents to

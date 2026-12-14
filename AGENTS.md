@@ -26,6 +26,11 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-14, after reviewing Wyprawy on Pages, the owner requested
+  replacing chmurnik.cloud. This supersedes the preview hold for that
+  website only. Keep the existing web journal, progress, offline updates
+  and links. Keep /chmurnik/nowy/ isolated and Apple releases separate.
+
 - In /nowy/, size the viewing surface to each real sky photograph. Keep
   the whole photo, including portraits and panoramas, without coloured
   side bars, cropping or stretching. Keep the loupe and teaching marks in

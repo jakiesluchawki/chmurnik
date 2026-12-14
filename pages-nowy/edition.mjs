@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { resolve, relative } from "node:path";
 import { transformWithEsbuild } from "vite";
 
-// This is the only bridge to the distributed app. Do not change the main
-// reader, bundle, offline manifest or native entry points for an experiment.
-const adapters = {
+// Share the reader and its original data model. Only the Pages sandbox
+// redirects the workshop, worker and access to a learner's storage.
+const reader = {
   "src/components/PhotoLoupe.jsx": [
     ['className="photo-loupe"', 'className="photo-loupe" data-format={aspect && (aspect < 1 ? "portrait" : aspect >= 2 ? "panorama" : "landscape")}'],
   ],
@@ -23,6 +23,13 @@ const adapters = {
         const first = buildQuestion(cloudId, focus);
         return imageId ? { ...first, imageId } : first;
       }`],
+  ],
+};
+
+const preview = {
+  ...reader,
+  "src/App.jsx": [
+    ...reader["src/App.jsx"],
     ['import.meta.env.BASE_URL + "service-worker.js"', 'import.meta.env.BASE_URL + "nowy/offline.js"'],
     ["Zachowaj prawdziwe fotografie do oglądania bez internetu.", "Zapisz w przeglądarce 30 zdjęć i materiały tej wersji, żeby korzystać z nich bez internetu (ok. 44 MB)."],
   ],
@@ -44,6 +51,17 @@ const adapters = {
   ],
 };
 
+const published = {
+  ...reader,
+  "pages-proby/fixture.js": [
+    ['"/chmurnik/" + src', 'import.meta.env.BASE_URL + src'],
+  ],
+  "pages-proby/Photo.jsx": [
+    ['"/chmurnik/#/"', 'import.meta.env.BASE_URL + "#/"'],
+    ['"/chmurnik/#/atlas/observer"', 'import.meta.env.BASE_URL + "#/atlas/observer"'],
+  ],
+};
+
 const exportsForReader = [
   "useLocalDay", "AtlasPage", "AtlasStudio", "MapStudio", "LayersPage",
   "SkyTrials", "Laboratory", "MetarInvite", "LearnPage", "LessonSymbol", "PlacementModal",
@@ -54,7 +72,8 @@ const bindings = { localStorage: "previewLocal", sessionStorage: "previewSession
 const define = Object.fromEntries(Object.entries(bindings).flatMap(([name, value]) =>
   [name, "window." + name, "globalThis." + name].map(key => [key, value])));
 
-export function edition() {
+export function edition({ cloud = false } = {}) {
+  const adapters = cloud ? published : preview;
   const required = new Set(Object.keys(adapters));
   return {
     name: "chmurnik-independent-edition",
@@ -79,8 +98,9 @@ export function edition() {
       }
       if (file.startsWith("weather-preview/")) {
         // Relative media in the original workshop lives alongside its own document.
-        code = code.replace(/(["'`])\.\/(?=photos\/|covers\/|[\w-]+\.(?:webp|png))/g, "$1../pogoda-preview/");
+        code = code.replace(/(["'`])\.\/(?=photos\/|covers\/|[\w-]+\.(?:webp|png))/g, cloud ? "$1/pogoda-preview/" : "$1../pogoda-preview/");
       }
+      if (cloud) return code !== source ? { code, map: null } : undefined;
       if (code.includes('window.addEventListener("storage",')) {
         code = code.replaceAll('window.addEventListener("storage", ', 'previewChanges.add(')
           .replaceAll('window.removeEventListener("storage", ', 'previewChanges.remove(');

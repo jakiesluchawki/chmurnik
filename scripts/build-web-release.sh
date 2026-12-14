@@ -7,23 +7,29 @@ CYBERFOLKS_ZIP="$RELEASE_DIR/chmurnik-cyberfolks.zip"
 
 cd "$ROOT"
 npm test
+node --test pages-proby/*.test.mjs pages-nowy/*.test.mjs
 npm run check:lessons
 npm run check:links
 
-rm -rf "$RELEASE_DIR"
 mkdir -p "$RELEASE_DIR"
+STAGE=$(mktemp -d "$RELEASE_DIR/.web-XXXXXX")
+trap 'rm -f "$STAGE/cloud.zip"; rmdir "$STAGE"' EXIT
 
-npm run build
-test -s dist/pogoda-preview/index.html
-test -s dist/pogoda-preview/bundle-manifest.json
+npm run build:cloud
 (
-  cd dist
-  zip -q -r "$CYBERFOLKS_ZIP" .
+  cd build/web-wyprawy
+  test -s pogoda-preview/index.html
+  test -s pogoda-preview/bundle-manifest.json
+  test -s service-worker.js
+  zip -q -r "$STAGE/cloud.zip" .
 )
 
 npm run build:pages
 test -s dist/pogoda-preview/index.html
 test -s dist/pogoda-preview/bundle-manifest.json
+node pages-proby/build.mjs
+node pages-nowy/build.mjs
+mv "$STAGE/cloud.zip" "$CYBERFOLKS_ZIP"
 
 printf '\nReady:\n  Cyber_Folks: %s\n  GitHub Pages build: %s\n' \
   "$CYBERFOLKS_ZIP" \

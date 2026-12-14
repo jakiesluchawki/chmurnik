@@ -66,6 +66,29 @@ test("the reader bridge rewrites identifiers and workshop links, not Polish text
   assert.equal(await preview.transform(original, resolve("unrelated/src/widget.js")), undefined);
 });
 
+test("the cloud reader uses the existing 1.6 storage, links, photos and root worker", async () => {
+  const live = edition({ cloud: true });
+  const adapt = async file => {
+    const source = await readFile(file, "utf8");
+    const result = await live.transform(source, resolve(file));
+    return result?.code ?? source;
+  };
+  for (const file of ["src/lib/storage.js", "src/lib/observation-store.js", "src/lib/weather-lesson-links.js",
+    "src/laboratory/session.js", "src/laboratory/metar/detective.js"]) {
+    assert.equal(await adapt(file), await readFile(file, "utf8"));
+  }
+  const reader = await adapt("src/App.jsx");
+  assert.match(reader, /BASE_URL \+ "service-worker\.js"/);
+  assert.match(reader, /startWithPhoto\(recognitionSeries/);
+  assert.doesNotMatch(reader, /nowy\/offline|previewLocal|previewDB/);
+  for (const file of ["pages-proby/Photo.jsx", "pages-proby/fixture.js"]) {
+    const cloud = await adapt(file);
+    assert.match(cloud, /import\.meta\.env\.BASE_URL/);
+    assert.doesNotMatch(cloud, /"\/chmurnik\//);
+  }
+  assert.match(await adapt("weather-preview/learning/artwork.mjs"), /"\/pogoda-preview\/covers\/wind-v1\.webp"/);
+});
+
 async function install() {
   const location = new URL("https://example.test/chmurnik/nowy/offline.js");
   const root = "/chmurnik/nowy/", photo = "/chmurnik/assets/clouds/ci.jpg";
