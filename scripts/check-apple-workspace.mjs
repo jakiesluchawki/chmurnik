@@ -16,6 +16,7 @@ const browsers = await import(values["playwright-path"] ? pathToFileURL(values["
 const output = resolve(values.output);
 await mkdir(output, { recursive: true });
 const server = await createServer({ mode: values.testflight ? "testflight" : "native",
+  optimizeDeps: { entries: ["index.html"] },
   server: { host: "127.0.0.1", port: 4181 }, define: {
   "import.meta.env.VITE_QA_NATIVE_LAYOUT": '"1"', "import.meta.env.VITE_QA_NO_ONBOARDING": '"1"',
 } });
@@ -35,12 +36,15 @@ try {
     await page.locator("h1").first().waitFor();
     await page.evaluate(() => document.fonts.ready);
   };
+  let combinations = 0;
   for (const width of [390, 440, 760, 820, 1024, 1100, 1366, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const route of ["home", "atlas", "learn", "practice/metar", "practice/wind", "journal", "layers", "practice/maps"]) {
+    for (const route of ["home", "wyprawy", "atlas", "learn", "pracownia", "notes", "metar",
+      "practice/metar", "practice/wind", "journal", "layers", "layers/mapa/temperature", "layers/decoder/temperature",
+      "layers/lab", "practice/maps"]) {
       await navigate(route);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${width}: ${route} overflow`);
-      const clipped = await page.locator("main button, main input, main textarea, main select").evaluateAll((nodes) => nodes
+      const clipped = await page.locator(':is(main, [role="main"]) :is(button,input,textarea,select)').evaluateAll((nodes) => nodes
         .filter((node) => node.getClientRects().length)
         .filter((node) => {
           // Atlas tabs/filter chips intentionally scroll horizontally on compact screens.
@@ -57,7 +61,39 @@ try {
         assert.equal(await page.locator(".field-home .met-invite").count(), 1);
         assert.equal(await page.locator(".app-header .apple-search").count(), 1);
       }
-      if (route === "layers") {
+      if (route === "metar") {
+        const parts = await page.locator(".tr-tokens button").evaluateAll(items => items.map(button => ({
+          top: button.getBoundingClientRect().top, clipped: button.scrollWidth > button.clientWidth + 1,
+        })));
+        assert.equal(parts.length, 6);
+        assert.equal(new Set(parts.map(p => p.top)).size, 1, `${width}: split report`);
+        assert(!parts.some(p => p.clipped), `${width}: clipped report group`);
+        // Two icons share the nine-lesson sprite, the others are individual felt objects.
+        const icons = await page.locator(".nw-games .nw-felt > :is(img,.lesson-symbol)").evaluateAll(items =>
+          items.map(item => {
+            const style = getComputedStyle(item);
+            const { width, height } = item.getBoundingClientRect();
+            const fit = item.tagName === "IMG" ? style.objectFit === "contain"
+              : style.backgroundSize === "300% 300%" && style.backgroundImage !== "none";
+            return { fit, width, height };
+          }));
+        assert.equal(icons.length, 6);
+        assert(icons.every(({ fit, width, height }) => fit && width > 0 && width <= 105 && Math.abs(width - height) < 1),
+          `${width}: clipped or oversized METAR illustration`);
+      }
+      if (route === "layers" || route === "layers/mapa/temperature") {
+        const twin = page.getByRole("link", { name: "Jak czytać Windy", exact: true });
+        await twin.waitFor();
+        if (route === "layers/mapa/temperature") {
+          assert.equal(await twin.getAttribute("href"), "#/layers/decoder/temperature");
+          await twin.click();
+          await page.getByRole("link", { name: "Wróć do Warstw", exact: true }).waitFor();
+          assert.equal(await page.locator(".ws-twin").getAttribute("href"), "#/layers/mapa/temperature");
+          await page.locator(".ws-twin").click();
+          await twin.waitFor();
+        }
+      }
+      if (route === "layers/lab") {
         const overlaps = await page.locator(".workbench-heading").evaluate((heading) => {
           const source = heading.querySelector(":scope > .source-button").getBoundingClientRect();
           return [...heading.querySelectorAll("h1,p,.eyebrow")].filter((node) => {
@@ -71,6 +107,7 @@ try {
         assert.deepEqual(overlaps, [], `${width}: source button overlaps the workshop heading`);
       }
       if ([820, 1366].includes(width)) await page.screenshot({ path: resolve(output, `${width}-${route.replaceAll("/", "-")}.png`) });
+      combinations++;
     }
     assert.equal(await page.locator(".native-workspace-sidebar").isVisible(), width >= 1100);
   }
@@ -233,13 +270,18 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
   await daily.getByRole("button", { name: "Odsłoń odpowiedź" }).waitFor();
   await hidden();
-  for (const [label,route] of [["Rozczytaj depeszę","practice/metar"],["Oblicz składowe wiatru","practice/wind"],["Zrozum warstwy mapy","practice/maps"]]) {
+  const openReader = async () => {
     await bottom.getByRole("button", { name: "Warstwy", exact: true }).click();
+    await page.getByRole("link", { name: "Jak czytać Windy", exact: true }).click();
+    await page.locator(".native-layer-shortcuts").waitFor();
+  };
+  for (const [label,route] of [["Rozczytaj depeszę","practice/metar"],["Oblicz składowe wiatru","practice/wind"],["Zrozum warstwy mapy","practice/maps"]]) {
+    await openReader();
     await page.locator(".native-layer-shortcuts").getByRole("button", { name: new RegExp(label) }).click();
     await page.waitForURL(`**/#/${route}`);
     assert.equal(await bottom.locator('[aria-current="page"]').innerText(), "Warstwy");
   }
-  await bottom.getByRole("button", { name: "Warstwy", exact: true }).click();
+  await openReader();
   await page.screenshot({ path: resolve(output, "iphone-layers.png") });
   await page.locator(".native-layer-shortcuts").getByRole("button", { name: "Pełne lekcje", exact: true }).click();
   await page.waitForURL("**/#/learn");
@@ -259,12 +301,15 @@ try {
   await page.waitForURL("**/#/atlas");
   await page.locator(".native-workspace-sidebar").getByRole("button", { name: "Lekcje", exact: true }).click();
   await page.waitForURL("**/#/learn");
+  // Hash navigation commits before React closes the previous route's dialog.
+  await page.locator('.app-shell[data-area="learn"] h1').first().waitFor();
   await page.keyboard.press("Meta+k");
+  await page.getByRole("dialog", { name: "Szukaj w Chmurniku" }).waitFor();
   await page.getByRole("searchbox", { name: "Szukaj w materiałach" }).fill("volutus");
   await page.getByRole("link", { name: /Indeks WMO volutus/ }).click();
   await page.getByRole("dialog", { name: "Hasło volutus" }).waitFor();
   assert.deepEqual(errors, []);
-  console.log(`PASS (${values.browser}): 64 native-layout viewport/route combinations, iPhone resize navigation and lesson continuity, asymmetric safe areas, five mobile tabs, direct tools, daily conceal/reveal/date reset, search, sidebar and Mac shortcuts.`);
+  console.log(`PASS (${values.browser}): ${combinations} native-layout viewport/route combinations, iPhone resize navigation and lesson continuity, asymmetric safe areas, five mobile tabs, direct tools, daily conceal/reveal/date reset, METAR layout, temperature chart, search, sidebar and Mac shortcuts.`);
 } finally {
   await browser?.close();
   await server.close();

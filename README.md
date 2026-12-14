@@ -3,9 +3,21 @@
 Polish, source-backed education for learning to identify clouds and understand
 the weather from first observation through advanced aviation interpretation.
 
-## Try the next edition on GitHub Pages
+## Wyprawy and search
 
-[Pages](https://jakiesluchawki.github.io/chmurnik/) is the public preview.
+Open [Wyprawy](https://chmurnik.cloud/#/wyprawy) to compare a pair of felt
+illustrations and find the same details in real photographs. Choose the
+magnifying glass or press **Ctrl K / ⌘K**. Try **baranki**, **volutus** or
+**QNH**. Search runs locally over the learning materials, not private notes.
+On the Apple 1.7 build, **Moje niebo** keeps photographs and observations;
+**Notes** holds bookmarks and practice. See the [release checks](design-qa.md).
+
+## Compare the GitHub Pages previews
+
+[Wyprawy on Pages](https://jakiesluchawki.github.io/chmurnik/nowy/#/wyprawy)
+keeps its own progress, separate from the main preview and the public site.
+
+[The original Pages view](https://jakiesluchawki.github.io/chmurnik/) remains available.
 Check for **Podgląd 1.6** below the wordmark. If you have an older version
 open, use **Odśwież** in the update notice. Do not clear the site's storage.
 

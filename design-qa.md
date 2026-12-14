@@ -1,5 +1,49 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-14: Wyprawy, local search and Apple 1.7
+
+- The web release starts with Wyprawy. Apple retains the camera and library
+  actions on Dziś, the private Moje niebo collection and a dedicated Warstwy
+  tab. The magnifier searches the teaching catalogue, not personal data.
+  At compact widths, Więcej opens the extra destinations. At large widths
+  the sidebar keeps its shortcuts. The small felt objects in Stacja METAR
+  fit whole. The six report groups stay on one line at 390 px and on
+  larger screens, or form two rows of three in the narrow Duo safe area.
+  Real photographs take their own proportions, with the loupe and markers
+  relative to the image.
+- WebKit and Chromium each passed 120 route/width combinations, including
+  the temperature graph and its round trip to Windy. Additional checks
+  covered compact resizing, safe areas, hidden daily answers, keyboard
+  search and resuming a lesson. The packaged WebKit reader passed all
+  eight Windy topics at 390 and 1440 px, plus 28 guided METAR readings
+  at 390 px. The public website and the Pages preview use separate storage.
+- iPhone 17, iPhone Duo and iPad Pro simulators on 27.2: found volutus, saved it to
+  Notes, resumed a trip at the photograph after relaunch and decoded a
+  METAR before entering the duty. WebKit exposes some dialog openers to
+  XCTest as Other, so the test matches the exact accessible name.
+- The iPad's fixed Dziś link starts at y=44, outside the old test's
+  60-point cut-off for scrolling phone links. Check its actual frame and
+  tap it directly. One later simulator launch timed out in WebKit. With
+  the same saved duty and no data reset, help, search, three subsequent
+  relaunches at question two and all three return links passed. A final run
+  on a fresh iPad simulator also passed the full sequence from the first
+  answer through rotation, relaunch, resumption and return to Dziś.
+- In an isolated iPhone simulator, saved two example photos and chapter 2
+  on 1.6. Installed 1.7 without deleting the app. Verified both observations,
+  their selected regions and hypotheses, the chapter, the illustrated
+  volutus entry and the Windy route. Repeated the system photo picker
+  round trip on 1.7. No personal photographs were used.
+- Both signed archives matched 276 bundled files. The universal Mac build
+  contains arm64 and x86_64. The packaged Mac content in isolated WebKit
+  handled ⌘K, baranki, QNH, volutus, aparat, bookmarks and trip resumption
+  without external requests. This does not certify the physical camera,
+  an Intel machine, VoiceOver or public App Store availability.
+- Passed 1,156 project tests and 36 preview tests, all nine lesson audits
+  and 234 link checks. See [website QA](pages-nowy/design-qa.md). After the
+  support pages changed, all 292 website responses matched. A local
+  rollback reproduced all 260 prior public files. Reapplying the release
+  restored 261 current files while retaining 29 for old tabs.
+
 ## 2026-12-11: Windy and Warstwy 1.6 release candidate
 
 - The layer control names its action and current layer. Both views have

@@ -118,8 +118,15 @@ final class AppStoreUITests: XCTestCase {
         tapElement(element, label: label)
     }
 
+    // WebKit exposes aria-haspopup="dialog" as Other on some iOS versions.
+    private func dialogTrigger(_ label: String) -> XCUIElement {
+        app.webViews.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     private func openSection(_ label: String) {
-        if button("Więcej").exists { tap("Więcej") }
+        let more = dialogTrigger("Więcej")
+        if more.exists { tapElement(more, label: "Więcej") }
         tap(label)
     }
 
@@ -358,7 +365,12 @@ final class AppStoreUITests: XCTestCase {
         tapElement(invite, label: "Wróć do Stacji METAR")
         XCTAssertTrue(visibleText("Jak daleko widać?"))
         capture("beta-resume")
-        tapElement(app.links["Dziś"].firstMatch, label: "Wróć do Dziś")
+        // The fixed header is inside the iPad's safe area but above the
+        // 60-point cutoff used for scrolled links on phones.
+        let homeLink = app.links["Dziś"].firstMatch
+        XCTAssertTrue(homeLink.waitForExistence(timeout: 10), "Wróć do Dziś")
+        XCTAssertTrue(app.frame.contains(homeLink.frame), "Link poza ekranem: \(homeLink.frame)")
+        homeLink.tap()
         XCTAssertTrue(visibleText("Poznaj chmury nad sobą"))
         openSection("Laboratorium")
         XCTAssertTrue(visibleText("Laboratorium pogody"))
@@ -1283,7 +1295,7 @@ final class AppStoreUITests: XCTestCase {
 
     func test33SearchAtlasAndNotebook() {
         tap("Dziś")
-        tap("Szukaj w Chmurniku")
+        tapElement(dialogTrigger("Szukaj w Chmurniku"), label: "Szukaj w Chmurniku")
         let box = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Szukaj w materiałach")).firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 12))
         box.tap()
