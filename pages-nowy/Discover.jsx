@@ -23,28 +23,35 @@ import { catalogArtwork } from "../weather-preview/learning/artwork.mjs";
 import { ReportSample } from "../pages-proby/teren/Workshop.jsx";
 import { Back, PageTitle, ZoomImage } from "../pages-proby/teren/Shared.jsx";
 import { chapterLink, games, looks, readLink, tripReading, workshops } from "./catalog.js";
-import { FieldReview } from "./FieldBook.jsx";
+import { FieldReview, landscapes } from "./FieldBook.jsx";
+import FeltObject from "./FeltObject.jsx";
 import airport from "./art/metar.webp";
 import book from "./art/kurs.webp";
 import station from "./art/pracownia.webp";
 import frame from "../src/sky-trials/lab-kadr.webp";
 
 const covers = {
+  ...Object.fromEntries(stations.map(({ id }) => [id, labArt(id)])),
+  stacja: labArt("stacja"),
   kadr: frame, okno: mapArt.okno, deszcz: mapArt.deszcz, "warstwy-dolina": mapArt["warstwy-dolina"],
-  "plate-fib": mapArt["plate-fib"],
+  "plate-fib": mapArt["plate-fib"], zatoka: landscapes.zatoka,
   mediocris: imageFor("mediocris"), aurora: imageFor("aurora"), sail: imageFor("sail"),
+};
+const exerciseCovers = {
   obserwacja: imageFor("unc"), rodziny: imageFor("ac"), nazwy: imageFor("incus"),
 };
 const courseArt = {
   obserwacja: frame, rodziny: imageFor("mediocris"), procesy: labArt("virga"),
-  fronty: imageFor("ns"), wiatr: labArt("morze"), lotnictwo: airport,
+  fronty: imageFor("ns"), wiatr: catalogArtwork.wiatr.src, lotnictwo: airport,
   warstwy: mapArt["warstwy-przekroj"], zagrozenia: imageFor("incus"), ekspert: imageFor("lens"),
 };
 
 function Cards({ items, progress }) {
   return <div className="nw-cards">
     {items.map(({ href, title, caption, art, id, label }) => <a key={href} href={href}>
-      <img src={covers[art || id] || (art ? labArt(art) : catalogArtwork[id].src)} alt="" loading="lazy"/>
+      {art === "klif" ? <span className="nw-cover nw-cliff" aria-hidden="true"/> :
+        <img className="nw-cover" data-art={art} src={art ? covers[art] : exerciseCovers[id] || catalogArtwork[id].src}
+          alt="" loading="lazy"/>}
       {label && <span className="tr-kicker">{label}</span>}
       <h3>{title}<ArrowRight size={20} aria-hidden="true"/></h3>
       <p>{caption}</p>
@@ -284,8 +291,15 @@ export function Station({ group, onGroup }) {
       <a className="tr-link" href="#/learn/lotnictwo">Lekcja o depeszach <ArrowRight size={17}/></a>
     </div>
     <section className="nw-block">
-      <h2 className="tr-sub">Na co masz chwilę?</h2>
-      <Cards items={rows(games)}/>
+      <h2 className="tr-sub" id="nw-games-title">Na co masz chwilę?</h2>
+      <nav className="tr-shelf nw-games" aria-labelledby="nw-games-title">
+        {games.map(([path, title, caption, icon]) =>
+          <a key={path} className="tr-row" href={"#/" + path}>
+            <FeltObject {...icon}/>
+            <div className="nw-game-copy"><h3>{title}</h3><p>{caption}</p></div>
+            <ArrowRight size={21} aria-hidden="true"/>
+          </a>)}
+      </nav>
     </section>
     <details className="tr-info"><summary>Źródła i ograniczenia</summary>
       <p>Przykłady służą wyłącznie do nauki. Nie zastępują odprawy, prognoz, ostrzeżeń ani procedur lotniczych.</p>

@@ -26,10 +26,10 @@ export function Header({ active, search, recognize }) {
       {destinations.slice(5).map(item => <Section key={item[0]} item={item} active={active}/>)}
       <button className="tr-icon" onClick={search} title="Szukaj w Chmurniku (⌘ K lub Ctrl K)"
         aria-keyshortcuts="Meta+k Control+k" aria-label="Szukaj w Chmurniku" aria-haspopup="dialog">
-        <MagnifyingGlass size={23} weight="bold"/>
+        <MagnifyingGlass size={22}/>
       </button>
-      <button className="tr-icon nw-quiz" onClick={() => recognize()} title="Quiz zdjęciowy"
-        aria-label="Quiz zdjęciowy" aria-haspopup="dialog"><Eye size={23}/></button>
+      <button className="tr-icon" onClick={() => recognize()} title="Quiz zdjęciowy"
+        aria-label="Quiz zdjęciowy" aria-haspopup="dialog"><Eye size={22}/></button>
     </div>
   </header>;
 }

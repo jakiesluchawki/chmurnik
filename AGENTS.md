@@ -26,6 +26,15 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- Keep the /nowy/ desktop header as quiet and spacious as the published
+  navigation: regular text, generous gaps and a short underline, not a row
+  of bold icon buttons. Keep the five labelled tabs on phones. Distinguish
+  landscape covers from small felt objects throughout the review.
+
+- In the Pages METAR chooser, keep the landscape with the report. Show
+  the six exercises as compact links with complete, consistently sized
+  felt objects. Do not enlarge cutouts or crop them as landscape covers.
+
 - On 2026-12-14 the owner asked for a complete, clickable Chmurnik on
   GitHub Pages for a morning review. Keep it separate at /chmurnik/nowy/.
   Keep the released Atlas, the earlier comparisons and their data intact.

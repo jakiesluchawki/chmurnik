@@ -40,7 +40,7 @@ const adapters = {
 
 const exportsForReader = [
   "useLocalDay", "AtlasPage", "AtlasStudio", "MapStudio", "LayersPage",
-  "SkyTrials", "Laboratory", "MetarInvite", "LearnPage", "PlacementModal",
+  "SkyTrials", "Laboratory", "MetarInvite", "LearnPage", "LessonSymbol", "PlacementModal",
   "RecognitionTest", "SourceDrawer", "SourcesPage", "QuizModal",
 ];
 

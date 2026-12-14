@@ -135,3 +135,43 @@ No transfer of previous progress. No physical iPhone, separate Safari
 engine, VoiceOver or native build was tested. The research question for
 owner review is whether starting with the sky and returning to a specific
 missed observation makes it easier to learn than starting with a list.
+
+## Header and artwork follow-up, 14 December 2026
+
+References: the owner's two navigation crops, the METAR exercise grid
+at `8ee1cca`, and the lighter navigation in the released web edition.
+This pass only affects the separate `/nowy/` experience.
+
+- Kept the five section names, but removed the desktop icons and bold
+  selected label. At 1582 CSS px, gaps increased from about 25 to 40 px
+  and text went from 18.72 px to regular 16 px. The underline follows the
+  label. On phones the five labelled tabs remain at the bottom, with both
+  search and photo quiz available above. Tested Enter, Escape and focus
+  return for both tools. Checked 47 widths (320–1920 px) at default,
+  125%, 150% and 200% root text size. No overlapping navigation controls,
+  targets below 44 px or horizontal page overflow on the METAR screen.
+- The previous grid cropped square objects into 462 × 308 px scenes at
+  1582 px. The six exercises now use intact objects up to 104 px wide,
+  in two columns or one below 801 px. The section including its heading
+  dropped from 1009 to 524 px at 1582 px and from 896 to 695 px at 390 px.
+  Followed all six links to their actual activity headings and operated
+  all six report groups. At 360 px the default report still fits one row;
+  at 320 px it splits evenly. Larger text can occupy additional rows.
+- Checked the binoculars and badge in Notes, landscape framing in the
+  workshop and the full-width cloud plates in review thumbnails. The
+  cliff illustration uses the balloon, cliff and sea from the exercise.
+  A 320 px check at 200% exposed an overlong course label. Reflowed the
+  copy below its image and retested five listings across 15 widths and
+  four text sizes. No text-sizing fixtures enter the clean build.
+- Opened 191 linked destinations at both 1280 and 390 px in the in-app
+  browser, including all 52 chapter links, 16 plates and 49 term sheets.
+  Checked for missing headings, route errors and horizontal overflow.
+  This is a navigation check, not an assessment of every answer. Checked
+  the Cumulus illustration and credited photograph, the example-only
+  recognition screen, and the temperature profile and its sources.
+  The six sample heights and temperatures matched the released profile.
+- Local checks for this revision: 1,155 main tests, 13 earlier preview
+  tests, 20 field edition tests and 9 lesson modules passed. Production
+  and Pages builds succeeded. The clean preview contains 39 files;
+  the optional offline inventory covers 244 items. No physical device,
+  native build or production deployment was involved.

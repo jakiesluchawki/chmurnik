@@ -11,12 +11,12 @@ import { journeys } from "./journeys.js";
 import { fragments } from "../pages-proby/teren/fragments.js";
 
 export const games = [
-  ["metar/korekta", "Korekta depesz", "Znajdź jeden błąd w zapisie i popraw go. Do wyboru dwa sposoby gry.", "tropiciel"],
-  ["laboratorium/metar/dzis", "Depesze dnia", "Porównaj dwa raporty. Co zmieniło się na lotnisku?", "lotnisko"],
-  ["laboratorium/metar/pulap", "O jedną ósmą", "Sprawdź, która warstwa wyznacza pułap chmur.", "pulap"],
-  ["laboratorium/metar/stemple", "Co wiesz na pewno?", "Sprawdź, czy depesza potwierdza notatkę. Czasem danych jest za mało.", "stempel"],
-  ["laboratorium/metar/maszyna", "Maszyna depesz", "Spójrz na przyrządy i zapisz obserwację kodem METAR.", "maszyna"],
-  ["layers/metar", "METAR i TAF", "Odróżnij prognozę od obserwacji. Przećwicz odczytywanie obu w swoim tempie lub na czas.", "stacja"],
+  ["metar/korekta", "Korekta depesz", "Popraw jeden błąd w depeszy. Do wyboru dwa tryby gry.", { art: "tropiciel" }],
+  ["laboratorium/metar/dzis", "Depesze dnia", "Porównaj dwa raporty. Co zmieniło się na lotnisku?", { art: "notes" }],
+  ["laboratorium/metar/pulap", "O jedną ósmą", "Sprawdź, która warstwa wyznacza pułap chmur.", { lesson: "rodziny" }],
+  ["laboratorium/metar/stemple", "Co wiesz na pewno?", "Czy depesza potwierdza notatkę, przeczy jej czy brakuje danych?", { art: "stempel" }],
+  ["laboratorium/metar/maszyna", "Maszyna depesz", "Spójrz na przyrządy i zapisz obserwację kodem METAR.", { art: "maszyna" }],
+  ["layers/metar", "METAR i TAF", "Odróżnij obserwację od prognozy. Ćwicz we własnym tempie lub na czas.", { lesson: "lotnictwo" }],
 ];
 
 export const looks = [
@@ -30,9 +30,9 @@ const field = [
   ["atlas/noc", "Po zmroku", "Odróżnij obłoki srebrzyste od zorzy polarnej.", "aurora"],
   ["atlas/loty", "Pogoda dla pilotów", "Sytuacje do przećwiczenia dla SPL, PPL i ATPL.", "sail"],
   ["pracownia/kadr", "Rozpoznanie ze zdjęcia", "Przejrzyj przykładowy wynik. To demonstracja bez aparatu.", "kadr"],
-  ["pracownia/balon", "Klif w ruchu", "Przesuń klif, a potem balon. Który odczyt zmieni się pod koszem?", "balon"],
+  ["pracownia/balon", "Klif w ruchu", "Przesuń klif, a potem balon. Który odczyt zmieni się pod koszem?", "klif"],
   ["layers/wind", "Wiatr z nieba", "Porównaj ruch chmur z kierunkiem, z którego wieje wiatr.", "plate-fib"],
-  ["practice/wind", "Składowe wiatru", "Zmień kurs jachtu albo kierunek pasa. Sprawdź wiatr pozorny na pokładzie lub boczny na lotnisku.", "morze"],
+  ["practice/wind", "Składowe wiatru", "Zmień kurs jachtu albo kierunek pasa. Sprawdź wiatr pozorny na pokładzie lub boczny na lotnisku.", "zatoka"],
   ["layers/decoder", "Jak czytać Windy", "Przyjrzyj się mapie od poziomu doliny aż po szczyty.", "warstwy-dolina"],
   ["metar", "Stacja METAR", "Przeczytaj pierwszą depeszę. Wybierz dyżur lub krótką grę.", "stacja"],
 ];

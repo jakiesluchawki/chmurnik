@@ -213,6 +213,22 @@ test("quick search handles common Polish spellings, shortcuts and the in-place p
   assert.deepEqual(findMaterials("javascript:alert()"), []);
 });
 
+test("the METAR chooser uses six distinct felt objects, not landscape covers", async () => {
+  const symbols = new Set();
+  for (const [path, title, , { art, lesson }] of games) {
+    assert.notEqual(Boolean(art), Boolean(lesson), title);
+    if (lesson) assert(learningModules.some(m => m.id === lesson), lesson);
+    const file = new URL("../src/laboratory/art/lab-" + (art || "lekcje") + ".webp", import.meta.url);
+    const { width, height, hasAlpha } = await sharp(await readFile(file)).metadata();
+    assert(hasAlpha && width === height, title);
+    // The lesson sheet is a 3 x 3 grid. Each symbol must cover a 104px slot at 2x.
+    assert(width / (lesson ? 3 : 1) >= 208, title);
+    symbols.add(art || lesson);
+    assert(findMaterials(title).some(item => item.href === "#/" + path), title);
+  }
+  assert.equal(symbols.size, 6);
+});
+
 test("the airport sample opens on the group that matched the search", () => {
   assert.deepEqual(fragments.map(f => f.code), ["290845Z", "07007G18KT", "1500", "SCT003", "23/17", "Q0988"]);
   for (const fragment of fragments) {

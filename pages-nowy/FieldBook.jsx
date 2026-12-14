@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Notebook as JournalIcon } from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react";
 import { usePractice, unsavedPractice } from "../src/laboratory/metar/usePractice.js";
 import { caseKey, caseUpdate, getCases, keepCases } from "../src/laboratory/metar/detective.js";
-import { labArt } from "../src/laboratory/art.js";
+import FeltObject from "./FeltObject.jsx";
 import { answeredFrames, judge, restoreJournal, revisitFrame, tripState } from "../pages-proby/teren/notes.js";
 import { covers, PageTitle } from "../pages-proby/teren/Shared.jsx";
 import Notebook from "../pages-proby/teren/Notebook.jsx";
@@ -94,12 +94,12 @@ export function Logbook({ parts, navigate, sketchbook, reading }) {
         </PageTitle>
         <div className="nw-journal">
           <a className="tr-row" href="#/journal">
-            <img src={labArt("notes")} alt=""/>
-            <span><strong><JournalIcon size={20}/> Dziennik obserwacji</strong><small>Dodaj wpis lub wróć do zapisanych zdjęć.</small></span><ArrowRight size={22}/>
+            <FeltObject lesson="obserwacja"/>
+            <span><strong>Dziennik obserwacji</strong><small>Dodaj wpis lub wróć do zapisanych zdjęć.</small></span><ArrowRight size={22}/>
           </a>
           <a className="tr-row" href="#/learn/powtorki">
-            <img src={labArt("lekcje")} alt=""/>
-            <span><strong><BookOpen size={20}/> Postępy w nauce</strong>
+            <FeltObject art="naszywka"/>
+            <span><strong>Postępy w nauce</strong>
               <small>Ukończone lekcje: {reading.completed.length}. Zobacz, co warto powtórzyć.</small></span><ArrowRight size={22}/>
           </a>
         </div>
