@@ -51,6 +51,7 @@ function About({ close }) {
       <p>Możesz też przeglądać Atlas samodzielnie. Filcowe ilustracje pomagają zobaczyć różnicę. Rzeczywiste fotografie mają podpisy i źródła.</p>
       <p>To osobna próba na GitHub Pages. Notes zostaje w tej karcie. Nie ma połączenia z dziennikiem ani aparatem. Dane pogodowe służą wyłącznie do nauki.</p>
       <div className="tr-actions">
+        <a className="tr-link" href="../../nowy/">Nowy Chmurnik <ArrowRight size={17}/></a>
         <a className="tr-link" href="../" target="_blank" rel="noreferrer">Poprzednie próby <ArrowUpRight size={17}/></a>
         <a className="tr-link" href="https://chmurnik.cloud/#/atlas" target="_blank" rel="noreferrer">Wydany Atlas <ArrowUpRight size={17}/></a>
       </div>

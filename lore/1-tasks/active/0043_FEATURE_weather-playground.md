@@ -432,3 +432,19 @@ in a dedicated tab-only notebook. See `pages-proby/teren/design-qa.md`.
 The preview lives at `/chmurnik/proby/teren/`. Previous comparison links
 remain in place. No production application, native target, model, customer
 data, Apple distribution or hosting change is part of this experiment.
+
+### Owner follow-up: full web-only field edition, 14 December 2026
+
+The owner asked for a complete site to try on Pages before considering
+iOS, with a second review pass, single-line METAR example where it fits
+and felt illustrations. The new `/chmurnik/nowy/` combines five field
+journeys with the existing interactive Atlas, course, sky journal, maps,
+weather workshops and METAR station. Keep the primary website, both
+earlier experiments and their existing learner records separate. Field
+results keep the first attempt even after practice. Do not infer cloud
+types from uploads on the web.
+
+The new Pages build follows the existing builds and is not part of the
+production bundle. See `pages-nowy/design-qa.md` for the owner walkthrough,
+before/after checks, installation scope and test limits. No native release
+or production-domain rollout is included. Await owner review.

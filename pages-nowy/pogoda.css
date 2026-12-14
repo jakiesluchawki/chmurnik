@@ -1,0 +1,9 @@
+.learning-studio a:focus-visible, #root button:focus-visible {
+  outline: 3px solid #5826ab;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+/* The origin lies across both the sky and the dark ground. */
+.storm-profile-label + .storm-altitude {
+  color: #443d25; background: var(--white); border-radius: 6px; padding: 1px 3px; margin-left: -3px;
+}

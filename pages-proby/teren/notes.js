@@ -1,7 +1,7 @@
 import { plates } from "../../src/sky-atlas/plates.js";
 import { illustratedTerms } from "../../src/sky-atlas/cechy/studies.js";
 import { restoreCases } from "../../src/laboratory/metar/detective.js";
-import { journeys, findTrip } from "./routes.js";
+import { journeys } from "./routes.js";
 
 export const storageKey = "proby.chmurnik.teren.v1";
 const allowed = new Set([
@@ -34,8 +34,8 @@ export function completed(state) {
   return next < 0 ? 4 : 2 + next;
 }
 
-export function nextTrip(trip, trips) {
-  const sequence = [...journeys.slice(trip.index + 1), ...journeys.slice(0, trip.index)];
+export function nextTrip(trip, trips, routes = journeys) {
+  const sequence = [...routes.slice(trip.index + 1), ...routes.slice(0, trip.index)];
   return sequence.find(t => !trips[t.id] || completed(trips[t.id]) < 4);
 }
 
@@ -59,6 +59,22 @@ export function summarize(trip, state) {
     rows, first: rows.filter(row => row.first).length,
     repeat: rows.filter(row => row.seen && !row.last),
   };
+}
+
+export function answeredFrames(trips, routes = journeys) {
+  return routes.flatMap(trip => trips[trip.id] ? summarize(trip, trips[trip.id]).rows
+    .filter(row => row.seen).map(row => ({ ...row, trip })) : []);
+}
+
+export function revisitFrame(journal, trip, index, retry) {
+  const state = journal.trips[trip.id];
+  const answer = state?.answers[index];
+  if (!answer?.first) return journal;
+  const answers = [...state.answers];
+  answers[index] = retry ? (answer.retry ? answer : revise(answer)) :
+    { ...answer, draft: answer.last, retry: false, choosingClue: false };
+  const next = { ...state, stage: index + 2, answers };
+  return { ...journal, active: trip.id, trips: { ...journal.trips, [trip.id]: next } };
 }
 
 function restoreAnswer(trip, check, saved) {
@@ -92,16 +108,16 @@ export function tripState(trip, saved) {
   return state;
 }
 
-export function restoreJournal(raw) {
+export function restoreJournal(raw, routes = journeys) {
   let saved;
   try { saved = JSON.parse(raw); } catch { saved = null; }
   const valid = Array.isArray(saved?.saved) ? saved.saved.filter(item => allowed.has(item)) : [];
   return {
     saved: [...new Set(valid)],
-    active: findTrip(saved?.active)?.id || journeys[0].id,
+    active: routes.find(trip => trip.id === saved?.active)?.id || routes[0].id,
     metar: restoreCases(saved?.metar),
     bench: saved?.bench === true,
-    trips: Object.fromEntries(journeys.filter(t => saved?.trips?.[t.id])
+    trips: Object.fromEntries(routes.filter(t => saved?.trips?.[t.id])
       .map(t => [t.id, tripState(t, saved.trips[t.id])])),
   };
 }

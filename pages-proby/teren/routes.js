@@ -89,7 +89,7 @@ const routes = [
   },
 ];
 
-export const journeys = routes.map((route, index) => {
+export function prepareRoute(route, index) {
   const sheets = route.pair.map(key => studyPlate(plateFor(key)));
   return {
     ...route, index, sheets,
@@ -99,7 +99,8 @@ export const journeys = routes.map((route, index) => {
       return { ...check, sheet, photo: sheet.cloud.images.find(image => image.id === check.id) };
     }),
   };
-});
+}
 
+export const journeys = routes.map(prepareRoute);
 export const findTrip = id => journeys.find(trip => trip.id === id);
 export const stages = ["Ilustracje", "Na zdjęciu", "Kadr 1", "Kadr 2", "Wnioski"];

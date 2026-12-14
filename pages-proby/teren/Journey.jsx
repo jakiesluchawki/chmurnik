@@ -250,16 +250,22 @@ function Identify({ trip, progress, change, jump, ...props }) {
   </>;
 }
 
-function Findings({ trip, progress, jump, retry, journal }) {
+function Findings({ trip, progress, jump, retry, journal, routes, reading }) {
   const { first, rows, repeat } = summarize(trip, progress);
-  const next = nextTrip(trip, journal.trips);
+  const next = nextTrip(trip, journal.trips, routes);
   return <div className="tr-finish">
     <div>
       <span className="tr-kicker">Wnioski z wyprawy</span>
       <h1 className="tr-title">{trip.title}</h1>
       <p className="tr-lead">{trip.contrast}</p>
       <p className="tr-finding">{trip.limit}</p>
+      {trip.source && <p><a className="tr-link" href={trip.source} target="_blank" rel="noreferrer">Porównanie w atlasie WMO <ArrowRight size={17}/></a></p>}
       <a className="tr-link" href={"#/atlas/zestaw/" + trip.pair.join(",")}>Porównaj plansze suwakiem <ArrowRight size={17}/></a>
+      {reading && <a className="tr-row" href={reading.href}>
+        <span><span className="tr-kicker">Z kursu · {reading.module.number}.{reading.chapter.number}</span>
+          <strong>{reading.chapter.title}</strong></span>
+        <ArrowRight size={20}/>
+      </a>}
     </div>
     <div>
       <h2 className="tr-caption">Za pierwszym razem: {first} z 2</h2>
@@ -279,7 +285,7 @@ function Findings({ trip, progress, jump, retry, journal }) {
   </div>;
 }
 
-export default function Journey({ trip, journal, update }) {
+export default function Journey({ trip, journal, update, routes, reading }) {
   const progress = journal.trips[trip.id] || tripState(trip);
   const { stage } = progress;
   const section = useRef(null);
@@ -294,7 +300,7 @@ export default function Journey({ trip, journal, update }) {
   return <div className="tr-journey">
     <Trail trip={trip} progress={progress} jump={jump}/>
     <section ref={section} tabIndex={-1} aria-label={stages[stage]}>
-      <Step key={stage} {...{ trip, progress, change, jump, retry, journal, update }}/>
+      <Step key={stage} {...{ trip, progress, change, jump, retry, journal, update, routes, reading }}/>
     </section>
   </div>;
 }

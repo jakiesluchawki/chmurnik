@@ -1,0 +1,123 @@
+# Chmurnik: the full Pages field edition
+
+**Final result: passed** for the web preview and the checks below. This is
+a working proposal for its owner to explore, not a usability study, native
+release, or change to the production domain.
+
+## Walkthrough
+
+- [Start](https://jakiesluchawki.github.io/chmurnik/nowy/):
+  try the cable car or the rainy city. Find the indicated detail in both
+  drawings, mark a real photograph, then identify two other photographs.
+  A correct guess without supporting evidence is not a complete answer.
+- [Field notes](https://jakiesluchawki.github.io/chmurnik/nowy/#/notes):
+  return to an unfinished observation, a saved term or an incorrect frame.
+  [Review](https://jakiesluchawki.github.io/chmurnik/nowy/#/learn/powtorki)
+  distinguishes missing evidence from a mistaken name. Retry does not
+  revise the original score. The personal sky journal is a separate action.
+- [Atlas](https://jakiesluchawki.github.io/chmurnik/nowy/#/atlas):
+  try illustration, real photograph, both, and comparison. Follow a plate
+  to its expedition. Use the index for a specific term such as volutus.
+- [Course](https://jakiesluchawki.github.io/chmurnik/nowy/#/learn):
+  open a chapter, return to its saved position, or try a photo test.
+  From the expedition findings, go to the corresponding chapter and back.
+- [METAR](https://jakiesluchawki.github.io/chmurnik/nowy/#/metar):
+  inspect the pressure group, change views during a correction, start a
+  shift and resume it. All data are teaching examples.
+- [Workshop](https://jakiesluchawki.github.io/chmurnik/nowy/#/pracownia):
+  predict, change the rainbow's height, leave and return via the progress
+  link. Try the other workshops and the interactive
+  [map](https://jakiesluchawki.github.io/chmurnik/nowy/#/layers).
+
+## Visual comparison
+
+The reference was the [earlier field test](https://jakiesluchawki.github.io/chmurnik/proby/teren/)
+at commit `666e9db`, the released interactive Atlas and the owner's METAR
+crop. Inspected full in-app browser captures of the old and new home at
+1280 x 720 CSS pixels and focused pairs of METAR controls. These were live
+browser comparisons, not exported snapshots. The older test route now
+receives the same METAR repair. Use the parent commit to reproduce the bug.
+
+- Keep the warm pink paper, olive ink, generous serif questions and tactile
+  panoramas. The larger site still opens on an observation, with the
+  drawing, next action and destination visible together at laptop width.
+  Five new felt scenes: alpine pass, city in the rain, study desk, airfield,
+  mountain weather station. Real photographs are not felt illustrations.
+- Before: the first five groups shared y=247 and Q0988 fell to y=300.
+  After: all six shared y=297. Sizing now follows the available *column*.
+  Rechecked the same control in both editions. At 375 and 390 px with
+  default text, all six groups fit. At 320 px they split 3 + 3. Larger text
+  reflows into even rows instead of shrinking indefinitely or clipping.
+  Measured 40 widths from 320 to 1600 px at 100%, 125%, 150% and 200%
+  text settings in the test build. No page overflow or orphaned group;
+  buttons remain at least 44 px. No text-sizing fixtures ship.
+- At 375 x 812 a long credit originally pushed the action behind the bottom
+  bar. Retained the author and licence, changed their layout and verified
+  the action ended at y=720, with navigation starting at y=748. Adjusted
+  the Atlas title and drawing shortcut at 320 px, the contrast of the
+  altitude label in the storm workshop, and the focus outline in search.
+- At laptop widths long destination labels broke mid-word. Adjusted their
+  layout and reserved the checkmark for completed trips, separate from
+  selection. Rechecked the trip strip at different text sizes.
+
+## Interaction evidence and fixes
+
+- Completed both new routes with keyboard and pointer, including a partial
+  answer and two correct answers. Moved the photo marker, zoomed, compared
+  and restored the learner's own point. Marking is visual practice, not a
+  pixel score. Interrupted a retry, reloaded and resumed the right frame;
+  resolving it removed the review prompt without changing the first 1/2.
+  All five routes are covered by state and evidence tests.
+- Opened all 16 plates and all 49 terms on a phone-sized viewport, including
+  the photograph and paired views. Checked attribution and the comparison
+  slider. Saved a plate and a term, reloaded, reopened both. Tested the
+  cloud builder, a signed drawing, a drawing puzzle and a journal draft
+  from the observer. Confirmed a synthetic journal entry survived reload.
+- Followed 52 chapter links and checked reader headings, resume, placement,
+  recommendations and the three sky exercises. Fixed a mismatch between
+  the photo of the day and the opening quiz frame. Compared a selected
+  point with the Atlas marker and restored the original one.
+- Checked search by short code, Polish name and QNH. Short cloud codes
+  now rank the matching plates first. Tested keyboard selection, Escape
+  and focus return. The pressure result opens Q0988 directly (988 hPa).
+- Opened all six sample groups and checked reload. Switched correction
+  views after choosing EPKT, corrected 4500 to 6000 and confirmed the same
+  progress in both. Left an active guided shift and resumed question two.
+- Checked 8 layers x 3 modes x 2 maps, related tools and Windy links.
+  Separated movement of clouds from wind components in the workshop.
+  Tested the rainbow return action at the slider, all five station routes,
+  the 14 weather workshops and the return to a lesson. The result screen
+  for a camera photo is explicitly a demonstration; it performs no
+  classification or camera access.
+- After the explicit Atlas download reported 30 of 30, stopped the local
+  server, reloaded the page and opened an Atlas photo, the five landscapes
+  and all 14 workshop views. Only packaged public resources belong to the
+  offline inventory. Learner photos do not. This checks a local outage,
+  not storage eviction or network behaviour on every device.
+
+## Reproduction and limits
+
+Run `npm test`, `npm run check:lessons`, `npm run build`, then, in this order:
+
+```sh
+npm run build:pages
+node --test pages-proby/*.test.mjs
+node pages-proby/build.mjs
+node --test pages-nowy/*.test.mjs
+node pages-nowy/build.mjs
+```
+
+Serve dist at the /chmurnik/ base path. Local main suite: 1,154 passed,
+1 skipped. Lesson checks: 9 modules. Earlier preview suite: 13 passed.
+Field edition: 19 passed. The main 261 files outside /nowy/ and /proby/
+compared byte-for-byte identical with the previous Pages build. The new
+edition adds about 4.84 MB, reusing verified identical artwork. Its build
+checks asset identities, storage access, adapter targets and offline size.
+
+Progress, photos, workshop state and bookmarks use separate browser keys
+and databases from the existing site. The sketchbook is tab-scoped.
+Tested the worker's own scope and cache family and storage notifications.
+No transfer of previous progress. No physical iPhone, separate Safari
+engine, VoiceOver or native build was tested. The research question for
+owner review is whether starting with the sky and returning to a specific
+missed observation makes it easier to learn than starting with a list.

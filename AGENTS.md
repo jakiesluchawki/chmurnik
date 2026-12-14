@@ -26,6 +26,15 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 2026-12-14 the owner asked for a complete, clickable Chmurnik on
+  GitHub Pages for a morning review. Keep it separate at /chmurnik/nowy/.
+  Keep the released Atlas, the earlier comparisons and their data intact.
+  Do not promote this review to chmurnik.cloud, iOS or macOS. Use tactile
+  felt landscapes and audit real interactions and small screens after building.
+  In the METAR introduction, keep the six selectable examples together on
+  one line when readable. On very narrow screens prefer balanced groups to
+  an orphaned last code, cut-off text or tiny touch targets.
+
 - For the integrated Pages prototype under /chmurnik/proby/teren/, the
   owner prefers the published 1.6 Atlas over the split Album experiment.
   Keep the large felt plate and its interactive cues first. Offer a photo

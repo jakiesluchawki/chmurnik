@@ -21,7 +21,7 @@ export function savedEntry(path) {
   return { title: term.name, caption: term.polish, image: <Thumbnail id={term.id}/> };
 }
 
-function Index({ query, search }) {
+export function Index({ query, search, integrated = false }) {
   const q = normalizeCloudSearch(query);
   const hits = searchCloudAtlas(clouds, { query });
   const matches = matchingSheets(query);
@@ -57,7 +57,7 @@ function Index({ query, search }) {
     {terms.length > 0 && <section>
       <h2 className="tr-sub" id="tr-terms" tabIndex={-1}>Indeks WMO</h2>
       <div className="tr-terms">
-        {terms.map(t => <a className="tr-row" key={t.id} href={"#/atlas/encyclopedia/" + t.id}>
+        {terms.map(t => <a className="tr-row" key={t.id} href={"#/atlas/encyclopedia/" + t.id + (integrated ? "/pokaz" : "")}>
           <Thumbnail id={t.id}/><span><strong>{t.name}</strong><small>{t.polish}</small></span><ArrowRight size={18}/>
         </a>)}
       </div>

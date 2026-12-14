@@ -1,16 +1,18 @@
 import { ArrowRight, ArrowUpRight, Check, CheckCircle, Compass } from "@phosphor-icons/react";
-import { findTrip, journeys, stages } from "./routes.js";
+import { journeys, stages } from "./routes.js";
 import { completed } from "./notes.js";
 import { covers, ZoomImage } from "./Shared.jsx";
 
-function State({ progress }) {
+function State({ progress, compact }) {
   if (!progress) return null;
+  if (compact) return <small>{completed(progress) === 4 ? "Ukończona" : "Etap " + (progress.stage + 1) + " z 4"}</small>;
   if (completed(progress) === 4) return <small><CheckCircle weight="fill" size={16}/> Ukończona</small>;
   return <small>W toku · {stages[progress.stage]}</small>;
 }
 
-export default function Home({ journal, update }) {
-  const trip = findTrip(journal.active);
+export default function Home({ journal, update, routes = journeys, art = covers, children }) {
+  const compact = routes.length > 3;
+  const trip = routes.find(t => t.id === journal.active) || routes[0];
   const state = journal.trips[trip.id];
   const finished = state && state.stage === 4;
   const reviewing = state && completed(state) === 4 && !finished;
@@ -31,25 +33,26 @@ export default function Home({ journal, update }) {
           : "Dwie ilustracje i trzy zdjęcia z terenu."}</p>
       </div>
       <div className="tr-panorama">
-        <ZoomImage key={trip.id} src={covers[trip.id]} alt={trip.alt} label={"Powiększ panoramę: " + trip.place} title={trip.place} />
+        <ZoomImage key={trip.id} src={art[trip.id]} alt={trip.alt} label={"Powiększ panoramę: " + trip.place} title={trip.place} />
       </div>
     </section>
     <section className="tr-destinations" aria-labelledby="tr-where">
       <h2 id="tr-where">Dokąd teraz?</h2>
       <div role="group" aria-labelledby="tr-where">
-        {journeys.map(t => <button key={t.id} aria-pressed={t.id === trip.id}
+        {routes.map(t => <button key={t.id} aria-pressed={t.id === trip.id}
           onClick={() => select(t.id)}>
           <span className="tr-thumb">
-            <img src={covers[t.id]} alt=""/>
-            {t.id === trip.id && <i><Check weight="bold" size={16} /></i>}
+            <img src={art[t.id]} alt=""/>
+            {(compact ? journal.trips[t.id] && completed(journal.trips[t.id]) === 4 : t.id === trip.id) &&
+              <i aria-hidden="true"><Check weight="bold" size={16} /></i>}
           </span>
-          <span><strong>{t.place}</strong><State progress={journal.trips[t.id]}/></span>
+          <span><strong>{t.place}</strong><State progress={journal.trips[t.id]} compact={compact}/></span>
         </button>)}
       </div>
     </section>
-    <div className="tr-home-end">
+    {children || <div className="tr-home-end">
       <a className="tr-link" href="#/atlas">Wolę samodzielnie przeglądać Atlas <ArrowRight size={18}/></a>
       <a className="tr-link" href="../" target="_blank" rel="noreferrer">Poprzednie próby <ArrowUpRight size={17}/></a>
-    </div>
+    </div>}
   </div>;
 }

@@ -90,7 +90,7 @@ function Home({ show, picks }) {
   return <div className="try-home">
     <header>
       <a href={app} className="try-logo" aria-label="Strona główna Chmurnika" />
-      <a className="try-trips" href={root + "teren/"}><Compass size={21} />Nowa makieta: Wyprawy <ArrowRight size={19} /></a>
+      <a className="try-trips" href={app + "nowy/"}><Compass size={21} />Nowy Chmurnik <ArrowRight size={19} /></a>
       <button onClick={() => show("picks")}><BookmarkSimple weight={Object.keys(picks).length ? "fill" : "regular"} size={20} />Moje wybory</button>
     </header>
     <main>
@@ -115,6 +115,7 @@ function Home({ show, picks }) {
     </main>
     <footer>
       <button onClick={() => show("about")}><Info size={20}/>Czym różnią się widoki?</button>
+      <a href={root + "teren/"}>Makieta 02: Wyprawy <ArrowRight size={18}/></a>
       <a href={app}>Chmurnik 1.6 <ArrowUpRight size={18}/></a>
     </footer>
   </div>;

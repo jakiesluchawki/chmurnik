@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Radio, ArrowUpRight } from "@phosphor-icons/react";
 import { imageFor } from "../../src/sky-atlas/Illustration.jsx";
 import { labArt } from "../../src/laboratory/art.js";
-import { examples } from "../../src/laboratory/metar/examples.js";
+import { fragments, selectedFragment } from "./fragments.js";
 import { caseCount, caseUpdate } from "../../src/laboratory/metar/detective.js";
 import { references } from "../../src/laboratory/metar/reports.js";
 import { localDateKey } from "../../src/lib/daily-cloud.js";
@@ -46,15 +46,25 @@ export function Workshop() {
   </>;
 }
 
-const fragments = [
-  ["time", "Dzień i godzina"], ["wind", "Wiatr"], ["visibility", "Widzialność"],
-  ["layer", "Zachmurzenie"], ["air", "Temperatura powietrza"], ["pressure", "Ciśnienie QNH"],
-];
+export function ReportSample({ group, onGroup }) {
+  const [picked, pick] = useState("wind");
+  const example = selectedFragment(onGroup ? group : picked);
+  return <div className="tr-report">
+    <div className="tr-tokens" role="group" aria-label="Przykładowe fragmenty depesz">
+      {fragments.map(({ id, label, code }) => <button key={id} aria-pressed={id === example.id}
+        aria-label={label + ": " + code} onClick={() => (onGroup || pick)(id)}>
+        {code}
+      </button>)}
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <span className="tr-kicker"><Radio size={19}/>{example.label}</span>
+      <h2 className="tr-caption">{example.reading}</h2>
+      <p>{example.how}</p>
+    </div>
+  </div>;
+}
 
 function Station({ journal }) {
-  const [picked, pick] = useState(1);
-  const [id, label] = fragments[picked];
-  const example = examples[id];
   const { index, entries, draft } = journal.metar;
   return <div className="tr-station">
     <PageTitle title="Stacja METAR" tag="Depesze szkoleniowe">
@@ -63,17 +73,7 @@ function Station({ journal }) {
     <section className="tr-poster">
       <img src={labArt("stacja")} alt="Filcowa wieża na lotnisku, obok rękaw wiatrowy."/>
       <div>
-        <div className="tr-tokens" role="group" aria-label="Przykładowe fragmenty depesz">
-          {fragments.map(([code, name], i) => <button key={code} aria-pressed={i === picked}
-            aria-label={name + ": " + examples[code].code.join("")} onClick={() => pick(i)}>
-            {examples[code].code.join("")}
-          </button>)}
-        </div>
-        <div aria-live="polite">
-          <span className="tr-kicker"><Radio size={19}/>{label}</span>
-          <h2 className="tr-caption">{example.reading}</h2>
-          <p>{example.how}</p>
-        </div>
+        <ReportSample/>
         <div className="tr-actions">
           <a className="tr-btn" href="#/metar/korekta">
             {index === caseCount ? "Wynik serii" : entries.length || draft.given ? "Dokończ korektę" : "Popraw depeszę"}<ArrowRight size={19}/>
@@ -96,13 +96,13 @@ function Station({ journal }) {
   </div>;
 }
 
-export function Weather({ parts, journal, update }) {
+export function Weather({ parts, journal, update, onCase }) {
   const [, view] = parts;
   if (["na-probe", "dzis", "pulap", "stemple", "maszyna"].includes(view)) {
     return <MetarStation from={view} today={localDateKey()} key={view}/>;
   }
   if (view !== "korekta") return <Station journal={journal}/>;
-  const dispatch = action => update(prev => ({ ...prev, metar: caseUpdate(prev.metar, action) }));
+  const dispatch = onCase || (action => update(prev => ({ ...prev, metar: caseUpdate(prev.metar, action) })));
   const mode = journal.bench ? "pracownia" : "kroki";
   return <>
     <div className="tr-bar"><Back to="metar">Stacja METAR</Back>

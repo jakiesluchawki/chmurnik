@@ -41,15 +41,35 @@
 .tr-totals strong { white-space: nowrap; }
 .tr-totals .tr-link { font-weight: 700; }
 .tr-page .tr-reset { margin-top: 24px; }
-.tr-tokens { display: flex; gap: 7px; flex-wrap: wrap; }
+.tr-station .tr-poster > div { grid-template-columns: minmax(0, 1fr); }
+.tr-report { width: 100%; min-width: 0; container: report / inline-size; }
+.tr-tokens {
+  display: grid; grid-template-columns: 7fr 10fr 6fr;
+  gap: 5px; margin-bottom: clamp(14px, 1.65vw, 26px);
+}
 .tr-tokens button {
-  background: #fffaf6; font: 600 clamp(.92rem,1.25vw,1.19rem)/1.12 var(--ui); font-variant-numeric: tabular-nums;
-  letter-spacing: .028em; border: 1px solid #79476a66; min-height: 46px; border-radius: 11px; padding: 6px 12px;
+  flex: 1 0 auto; min-width: 44px; min-height: 46px; white-space: nowrap;
+  background: #fffaf6; font: 600 1rem/1.12 var(--ui); font-variant-numeric: tabular-nums;
+  letter-spacing: 0; border: 1px solid #79476a66; border-radius: 9px; padding: 6px 2px;
+}
+/* Size for the width of the actual report, including side-by-side layouts. */
+@container report (min-width: 21.25rem) {
+  .tr-tokens { display: flex; gap: clamp(2px, calc(2.5cqi - 6px), 8px); }
+  .tr-tokens button {
+    font-size: clamp(.8rem, 3.4cqi, 1.19rem); letter-spacing: -.02em; padding-inline: 1px;
+  }
+}
+@container report (max-width: 16.25rem) {
+  .tr-tokens { grid-template-columns: 1fr 1.3fr; }
+  .tr-tokens button { font-size: .88rem; }
+}
+@container report (max-width: 11.6rem) {
+  .tr-tokens { grid-template-columns: 1fr; }
 }
 .tr-tokens button:hover { border-color: var(--action); }
 .tr-tokens button[aria-pressed=true] { background: #51479d; color: white; border-color: #51479d; }
 .tr-station .tr-actions { gap: 8px 18px; }
-.tr-station .tr-poster > div > div[aria-live] { min-height: 9em; }
+.tr-report > div[aria-live] { min-height: 9em; }
 
 .tr-search {
   display: flex; align-items: center; gap: 10px; width: min(100%,26rem); padding-inline: 16px 5px;
@@ -109,7 +129,7 @@
   .tr-poster, .tr-station .tr-poster { grid-template-columns: minmax(0,1fr); gap: 17px; }
   .tr-poster img { max-height: 32svh; object-fit: cover; }
   .tr-poster > div { gap: 12px; }
-  .tr-station .tr-poster > div > div[aria-live] { min-height: 8.2em; }
+  .tr-report > div[aria-live] { min-height: 8.2em; }
   .tr-station .tr-poster > img { max-height: 24svh; }
   .tr-index { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .tr-shelf .tr-row img { aspect-ratio: 1.23; }
@@ -125,6 +145,5 @@
   .tr-poster .tr-actions { column-gap: 12px; }
   .tr-station .tr-poster .tr-btn { padding-inline: 16px; }
   .tr-poster .tr-link { font-size: .95rem; }
-  .tr-tokens button { padding: 6px 10px; }
   .tr-book .tr-info { font-size: .95rem; }
 }
