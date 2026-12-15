@@ -75,3 +75,38 @@ test("weather terms retain their meaning in short labels and longer answers", ()
   assert.equal(messages["tęcza"], "rainbow");
   assert.equal(messages["Wznów"], "Resume");
 });
+
+async function englishModule(file) {
+  const source = readFileSync(file, "utf8");
+  const code = englishPreview().transform(source, process.cwd()+"/"+file);
+  return import("data:text/javascript;base64,"+Buffer.from(translate(code, messages)).toString("base64"));
+}
+test("weather codes have English meanings without changing the report", async () => {
+  const {decodeMetar}=await englishModule("src/lib/metar-reader.js");
+  for (const [code,meaning] of [["BR","mist"],["HZ","haze"],["-SHRA","light rain showers"],["FZRA","freezing rain"]]) {
+    const report=decodeMetar("METAR EPWA 151200Z 09003KT 0350 "+code+" OVC025 03/03 Q1020");
+    assert.deepEqual(report.weather,[meaning]);
+    assert.ok(JSON.stringify(report).includes("8/8 of the sky"));
+  }
+});
+test("Polish and English journals exchange all confidence levels and recover the former English draft", async () => {
+  const pl=await import("../src/lib/journal.js");
+  const en=await englishModule("src/lib/journal.js");
+  for (const confidence of ["niska","średnia","wysoka"]) {
+    const sample={id:"manual",createdAt:1700000000000,cloud:"Cirrus",date:"2026-12-15",evidence:"Test",location:"Kraków",confidence};
+    const backup=pl.serializeJournalBackup([sample]);
+    const entries=en.parseJournalBackup(backup);
+    assert.deepEqual(entries,pl.parseJournalBackup(backup));
+    assert.deepEqual(pl.parseJournalBackup(en.serializeJournalBackup(entries)),entries);
+    assert.deepEqual(en.parseJournalBackup(backup.replace("średnia","average")),entries);
+  }
+});
+
+test("classification distinguishes the genus from optional species and varieties",()=>{
+  assert.match(messages["Rodzaj jest obowiązkowy, reszta opisuje szczegóły"],/genus/i);
+  assert.match(messages["Odmiana mówi o układzie lub przejrzystości"],/varieties/i);
+  for(const [pl,en] of Object.entries(messages)) {
+    if (/\brodzaj/i.test(pl) && !/gatun/i.test(pl)) assert.doesNotMatch(en,/\bspecies\b/i,pl);
+    if (/odmian/i.test(pl) && !/METAR/i.test(pl)) assert.match(en,/variet/i,pl);
+  }
+});

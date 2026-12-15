@@ -26,6 +26,13 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 15 December 2026 the owner requested illustrated genus and species
+  combinations in Polish and English, searchable by full Latin name.
+  Explain species versus varieties in the atlas itself. Show the difference
+  between a cloud's form, the arrangement of its parts and transparency.
+  Follow the WMO classification table and keep illustrations distinct from
+  real field photographs.
+
 - On 15 December 2026 the owner requested an English edition alongside
   Polish. Publish the English review on GitHub Pages only. Wait for the
   owner's acceptance before rolling out English to chmurnik.cloud,

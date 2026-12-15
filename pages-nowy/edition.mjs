@@ -35,7 +35,7 @@ const preview = {
   "src/App.jsx": [
     ...reader["src/App.jsx"],
     ['import.meta.env.BASE_URL + "service-worker.js"', 'import.meta.env.BASE_URL + "nowy/offline.js"'],
-    ["Zachowaj prawdziwe fotografie do oglądania bez internetu.", "Zapisz w przeglądarce 30 zdjęć i materiały tej wersji, żeby korzystać z nich bez internetu (ok. 44 MB)."],
+    ["Zachowaj prawdziwe fotografie do oglądania bez internetu.", "Zapisz w przeglądarce 30 zdjęć i materiały tej wersji, żeby korzystać z nich bez internetu (ok. 45 MB)."],
   ],
   "src/lib/weather-lesson-links.js": [
     ["pogoda-preview/index.html", "nowy/pogoda.html"],

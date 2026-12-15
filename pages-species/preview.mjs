@@ -1,0 +1,53 @@
+import { relative } from "node:path";
+import assert from "node:assert/strict";
+
+// Attach the study only to the two Pages builds. Do not inject extra assets,
+// routes or code in the public site, Apple or the 1.6 archive.
+export function speciesPreview(english) {
+  const files = {
+    "pages-nowy/main.jsx": [
+      ['const [, view, ids, frame] = parts;', '$&\n  if (view === "gatunki") return <SpeciesPage ids={ids} frame={frame}/>;'],
+    ],
+    "pages-nowy/Navigation.jsx": [
+      ['const results = findMaterials(query);', 'const results = pairResults(query, findMaterials(query));'],
+      ['<a href="#/atlas/spis"', '<a href="#/atlas/gatunki" onClick={close}>Gatunki chmur · 29 <ArrowRight size={18}/></a>$&'],
+      ...english ? [] : [['<a href="../proby/"','<a href={"../en/" + location.hash} lang="en" hrefLang="en">English</a>$&']],
+    ],
+    "pages-proby/teren/Atlas.jsx": [
+      ['<div className="tr-categories"', '<SpeciesStrip query={query}/>$&'],
+      ['!results.length && !terms.length &&', '!asksGuide(query) && !matchPairs(query).length && $&'],
+    ],
+    "src/App.jsx": [
+      ['<p className="term-definition">{term.definition}</p>', '$&{!AtlasStudio && <SpeciesStrip term={term.id}/>}'],
+      ['const selectCloud = (id, imageId, options) => setSelection({ id, imageId, ...options });',
+       'const selectCloud = (id, imageId, options) => {const pair=byName(id,options?.fromTerm); if(pair) location.hash=speciesLink(pair); else setSelection({id,imageId,...options});};'],
+      ['setSelection({ id, fromTerm: termId });', 'selectCloud(id, undefined, {fromTerm:termId});'],
+      ['{studio && <Suspense fallback={<p role="status">Rozkładam plansze…</p>}>', '{(tab==="atlas" || tab==="encyclopedia") && <SpeciesStrip/>}$&'],
+      ['{hasAtlasQuery ? (\n            <AtlasSearchResults','{hasAtlasQuery && <SpeciesStrip query={query}/>}\n          $&'],
+      ['const hasResults = cloudResults.length', 'const hasResults = asksGuide(query) || matchPairs(query).length > 0 || cloudResults.length'],
+      ['? `${formatPolishCount(filtered.length, "rodzaj"', '? matchPairs(query).length ? "Rodzaj i gatunek · " + matchPairs(query).length : `${formatPolishCount(filtered.length, "rodzaj"'],
+    ],
+    "src/sky-atlas/AtlasStudio.jsx": [
+      ['<div className="felt-note">', '<SpeciesStrip genus={cloud.id}/>$&'],
+    ],
+    "src/sky-atlas/cechy/Study.jsx": [
+      ['<div className="shape-contrast">', '<SpeciesStrip term={term.id}/>$&'],
+    ],
+  };
+  return {
+    name: "species-pages",
+    enforce:"pre",
+    transform(source,id) {
+      const file = relative(process.cwd(),id);
+      if (file === "pages-nowy/information.js") return source.replace("44 MB","45 MB");
+      if (!Object.hasOwn(files,file)) return;
+      const path = "../".repeat(file.split("/").length-1)+"pages-species/";
+      for (const [needle,replacement] of files[file]) {
+        assert.equal(source.split(needle).length,2,"Review species integration in "+file+" at "+needle);
+        source=source.replace(needle,replacement);
+      }
+      return 'import { SpeciesPage, SpeciesStrip, pairResults, asksGuide } from "' + path + 'Species.jsx";\n'
+        + 'import { byName, matchPairs, speciesLink } from "' + path + 'pairs.js";\n' + source;
+    },
+  };
+}

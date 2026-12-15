@@ -460,3 +460,21 @@ interactions with /nowy/. It has separate browser storage and offline
 scope. Local machine translation is supplemented by edited English
 copy, terminology and invariant checks. Full editorial and scientific
 sign-off remains open. See pages-en/README.md for the review procedure.
+
+### 2026-12-15 · Atlas terminology and English review on Pages
+
+The owner requested all valid genus and species pairs, starting with
+Stratocumulus castellanus. A field tester needed to learn how a species
+differs from a variety. The two preview builds now share a WMO Table 1
+index, 29 sheets, two-way comparisons and a short illustrated lesson with
+feedback at #/atlas/gatunki/abc. Keep the 15 generated study plates out
+of field-photo assessment and the native classifier. The Pages plugin
+does not modify the shipping client or the 1.6 archive.
+
+English review addressed taxonomy, wind, icing, terrain, METAR wording,
+search and journal confidence compatibility. Local checks covered the
+1,156 app tests, nine modules, the production build and 48 Pages tests.
+Keep the English draft separate until accepted. Before production,
+review the full English course, separate aviation conventions for ceiling
+and vertical visibility, and check language changes with saved work and
+native Apple features. No decision yet on the final language selector.

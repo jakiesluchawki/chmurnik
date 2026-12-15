@@ -1049,3 +1049,17 @@ photography, typography and navigation are retained. Full browser checks pass
 without horizontal overflow or candidate runtime/CSP errors. Physical-device
 accessibility limits remain unchanged. Details: active Lore0042,
 `offline-upgrade-preservation.md`.
+
+## 2026-12-15 · Pages atlas in Polish and English
+
+The felt plates remain separate from observation photos. For WMO Table 1,
+14 existing plates and 15 new AI-assisted illustrations cover 29 pairs.
+Examples of arrangement and transparency reuse the atlas detail panels.
+On the local preview at 390 px, all 29 sheets per language opened with
+loaded main images, nonempty alternative text and no horizontal document
+overflow. Checked the Polish Sc cas marker, term dialog, comparison and
+language links, plus the two versions of the introductory exercise.
+Added a compact side-by-side reference above the mobile comparison and
+moved the guide link above the main atlas plate after the first pass.
+Expert review of drawings, physical-device VoiceOver and review of all
+English learning material remain open. No Apple or public-site update.

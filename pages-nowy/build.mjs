@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import { pagesIllustrations } from "../vite.config.mjs";
+import { speciesPreview } from "../pages-species/preview.mjs";
 import { edition } from "./edition.mjs";
 
 const english = process.argv.includes("--english");
@@ -19,7 +20,8 @@ const { output } = await build({
   envFile: false,
   base,
   mode: "nowy",
-  plugins: [edition(), pagesIllustrations(), react(), locale],
+  define: { __SPECIES_EN__: JSON.stringify(english) },
+  plugins: [speciesPreview(english), edition(), pagesIllustrations(), react(), locale],
   resolve: { alias: {
     "@capacitor/core": resolve("pages-nowy/web.js"),
     "@capacitor/camera": resolve("pages-nowy/web.js"),
@@ -37,7 +39,7 @@ const { output } = await build({
           const mask = "[name]-[hash][extname]";
           const belongsTo = folder => asset.originalFileNames.some(name => name.includes(folder));
           if (asset.names[0]?.endsWith(".css")) return folder + "/ui/" + mask;
-          if (belongsTo("pages-nowy/art/")) return "nowy/ui/" + mask;
+          if (belongsTo("pages-nowy/art/") || belongsTo("pages-species/art/")) return "nowy/ui/" + mask;
           if (belongsTo("pages-proby/teren/art/")) return "proby/ui/" + mask;
           if (asset.names[0]?.endsWith(".woff2")) return "pogoda-preview/assets/" + mask;
           return "assets/" + mask;
@@ -76,7 +78,7 @@ for (const part of output) {
   }
 }
 assert(additions.has(folder + "/index.html") && additions.has(folder + "/pogoda.html"));
-assert.equal([...additions.keys()].filter(file => file.endsWith(".webp")).length, english ? 0 : 5);
+assert.equal([...additions.keys()].filter(file => file.endsWith(".webp")).length, english ? 0 : 20);
 if (english) {
   const bundle = [...additions].filter(([name]) => name.endsWith(".js")).map(([,code]) => code).join("\n");
   for (const needle of ["chmurnik:en:v1:", "en/offline.js", "en/pogoda.html", "Search Chmurnik", "Threads or a veil?"])

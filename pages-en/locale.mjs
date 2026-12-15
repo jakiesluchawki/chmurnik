@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseAst } from "rollup/parseAst";
+import { weatherReader } from "./weather.mjs";
 import { relative } from "node:path";
 
 // Compile exact messages while the UI and study data are still JS literals.
@@ -46,6 +47,16 @@ export function englishPreview() {
     enforce: "pre",
     transform(source, id) {
       const file = relative(process.cwd(), id);
+      if (file === "src/lib/metar-reader.js") return weatherReader(source).replaceAll("Z ${", "From ${");
+      if (file === "src/components/TafForecast.jsx") return source.replaceAll("Z ${", "From ${");
+      // The first English draft stored "average" instead of the canonical
+      // confidence value. Accept that draft without rewriting saved files.
+      if (file === "src/lib/journal.js") return source.replace(
+        'if (!["niska", "średnia", "wysoka"].includes(entry.confidence))',
+        'if (entry.confidence === "average") entry={...entry,confidence:"średnia"};\n  $&');
+      if (file === "pages-nowy/catalog.js") return source
+        .replace('["PPL", "SPL", "ATPL"]', '["PPL", "SPL", "ATPL", "glider", "gliding", "sailplane", "soaring"]')
+        .replace('["practice/metar", "Czytnik depesz", "METAR TAF wiatr"]', '["practice/metar", "Czytnik depesz", "METAR TAF wind light rain mist haze snow showers hail"]');
       if (file === "pages-nowy/edition.css") {
         return source + `
           @media (max-width: 355px) {
