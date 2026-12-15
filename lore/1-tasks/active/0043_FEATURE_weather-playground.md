@@ -478,3 +478,14 @@ Keep the English draft separate until accepted. Before production,
 review the full English course, separate aviation conventions for ceiling
 and vertical visibility, and check language changes with saved work and
 native Apple features. No decision yet on the final language selector.
+
+### 2026-12-15 · Field observations and weather exercises for air and water
+
+Keep the name short. The illustrated sheets now show practical differences
+between easily confused forms. The optional Nimbostratus example connects
+observed evolution to a parent cloud and links to the precipitation radar
+exercise. At #/atlas/loty the original pilot cases are joined by eight new
+interactive exercises in four tracks. The tab stores only completed IDs,
+separately for each preview. The 53 Pages tests include coverage, wind,
+TAF windows and storage fallback. Use fictional data for study only.
+Await the requested field review and owner acceptance for other platforms.

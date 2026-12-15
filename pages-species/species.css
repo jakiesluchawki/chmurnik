@@ -54,3 +54,15 @@
 .sp-mini-pair {display:none;}
 @media(max-width:760px){.sp-mini-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:.95rem;margin-bottom:22px;}.sp-mini-pair img{display:block;width:100%;border-radius:16px;margin-bottom:6px;}}
 .nw .sp-intro {display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;margin-block:8px 12px;}
+.nw .sp-field,.nw .sp-more {font:400 1rem/1.45 var(--ui);background:#fff8ee;border-radius:20px;padding:17px 20px;margin-block:16px 22px;color:#504829;}
+.sp-field strong,.sp-field b,.sp-more summary {color:#5621ab;font-weight:700;}
+.sp-more summary {cursor:pointer;min-height:44px;align-content:center;}
+.sp-page .sp-field p {margin:5px 0;}
+.sp-field>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-block:10px;}
+.sp-field small {font-size:.95rem;}
+.sp-field b {display:block;}
+.sp-page aside .sp-field {margin:0;padding:0;}
+.sp-page aside .sp-field>div {display:block;}
+.sp-page aside .sp-field p {border:0;padding:0;}
+.sp-page aside .sp-field small {display:none;}
+@media(max-width:570px){.sp-field>div {display:block;}.sp-page .sp-field>div p+p{margin-top:10px;}.nw .sp-field {padding:14px;}}

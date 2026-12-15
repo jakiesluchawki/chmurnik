@@ -1063,3 +1063,13 @@ Added a compact side-by-side reference above the mobile comparison and
 moved the guide link above the main atlas plate after the first pass.
 Expert review of drawings, physical-device VoiceOver and review of all
 English learning material remain open. No Apple or public-site update.
+
+## 2026-12-15 · Field clues and interactive weather
+
+The two previews use the original felt images, shared charts and labelled
+controls. Checked default answers on all eight routes in Polish (390 px)
+and English (335 px). Changing a slider cleared feedback and no document
+overflow was observed. Rechecked the radar follow-up, Polish and English
+session separation, a following wind, changes to the lower cloud layer,
+a TAF boundary and search links. Nimbostratus origin selection is optional.
+The radar frames are schematic training data. No live reports or navigation.

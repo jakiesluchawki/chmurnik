@@ -26,6 +26,12 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 15 December 2026 the owner requested practical comparisons where
+  features overlap. Keep the primary name short and make the origin
+  optional. Include hands-on weather exercises for SPL, PPL, ATPL and
+  sailors in both Polish and English on Pages. Wait for the tester's
+  audit and owner acceptance before release on other platforms.
+
 - On 15 December 2026 the owner requested illustrated genus and species
   combinations in Polish and English, searchable by full Latin name.
   Explain species versus varieties in the atlas itself. Show the difference

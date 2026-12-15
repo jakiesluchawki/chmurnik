@@ -5,6 +5,9 @@ import { clouds } from "../src/data/clouds.js";
 import { matchPairs, pairs, sheet, speciesLink } from "./pairs.js";
 import { details } from "./details.js";
 import { Basics, GuideLink, guideTitle, guideHref } from "./Basics.jsx";
+import { Contrast, Origin, OriginLink, originHref, originLabel } from "./Field.jsx";
+import { alternatives } from "./field.js";
+import { trainingResults } from "./Training.jsx";
 import "./species.css";
 
 const art = import.meta.glob("./art/*.webp", {eager:true, import:"default", query:"?url"});
@@ -17,6 +20,10 @@ const codeName = en ? "Genus and species" : "Rodzaj i gatunek";
 
 export const asksGuide = query => /^(?:rodzaj|gatun|odmian|genus|genera|specie|variet|klasyfikac|classific)/i.test(query?.trim() || "");
 export function pairResults(query, regular) {
+  if (/^(?:nimbostratus|ns|genitus|mutatus|pochodzenie|chmura macierzysta|mother cloud|parent cloud|origin|altostratomutatus|cumulogenitus|altocumulomutatus)$/i.test(query.trim()))
+    return [{title:originLabel+" · Nimbostratus",href:originHref,kind:"Atlas"},...regular];
+  const training=trainingResults(query);
+  if (training.length) return [...training,...regular];
   const matches = matchPairs(query);
   const added = matches.map(p => ({title:p.name, href:speciesLink(p), kind:codeName + " · " + p.code}));
   if (matches.length===1 && query.trim().split(/[.·\s-]+/).length>=2) return added;
@@ -36,6 +43,7 @@ function Tiles({list, current}) {
 }
 
 export function SpeciesStrip({query, genus, term}) {
+  if (genus==="nimbostratus" || genus==="altostratus" || ["genitus","mutatus"].includes(term)) return <OriginLink/>;
   const list = genus ? pairs.filter(p=>p.cloud.id===genus) : term ? pairs.filter(p=>p.species===term)
     : query?.trim() ? matchPairs(query) : [];
   if (!list.length && term) return clouds.some(c=>c.varieties.includes(term)) ? <GuideLink/> : null;
@@ -101,14 +109,16 @@ export function SpeciesPage({ids, frame}) {
   const p=sheet(ids);
   const other=sheet(frame);
   const comparing=p && other && p!==other;
-  const mate=p && group(p).find(x=>x!==p);
+  const mates=p && alternatives(p);
+  const mate=mates && mates[0];
   return <main className="sp-page">
     <nav><a className="sp-link" href={comparing?speciesLink(p):"#/atlas"}><ArrowLeft size={18}/>{comparing?p.name:"Atlas"}</a>
-      {(p || ids==="abc") && <a className="sp-link" href={speciesLink()}>{title} · 29 <ArrowRight size={18}/></a>}</nav>
-    {ids==="abc" ? <Basics layer={src(sheet("sc-str"))} towers={src(sheet("sc-cas"))}/> : !p ? <Overview/> : comparing ? <>
+      {(p || ids==="abc" || ids==="pochodzenie") && <a className="sp-link" href={speciesLink()}>{title} · 29 <ArrowRight size={18}/></a>}</nav>
+    {ids==="pochodzenie" ? <Origin image={imageFor("ns")}/> : ids==="abc" ? <Basics layer={src(sheet("sc-str"))} towers={src(sheet("sc-cas"))}/> : !p ? <Overview/> : comparing ? <>
       <h1>{en?"Compare species":"Porównaj gatunki"}</h1>
       <div className="sp-mini-pair" aria-hidden="true">{[p,other].map(x=>
         <span key={x.number}><img src={src(x)} alt=""/>{x.code} · {x.species}</span>)}</div>
+      <Contrast a={p} b={other}/>
       <div className="sp-duo">{[p,other].map((x,i)=><section key={x.number}>
         <Picker chosen={x} other={i?p:other} first={!i}/><PointImage p={x}/>
         <a className="sp-link" href={speciesLink(x)}>{x.name} <ArrowRight size={18}/></a>
@@ -118,8 +128,11 @@ export function SpeciesPage({ids, frame}) {
       <div className="sp-single">
         <PointImage key={p.number} p={p}/>
         <aside>
-          <GuideLink/><strong>{p.code} · {en?"WMO species":"Gatunek WMO"}</strong>
+          <strong>{p.code} · {en?"WMO species":"Gatunek WMO"}</strong>
+          <Contrast a={p} b={mate}/>
           <a className="sp-compare" href={speciesLink(p)+"/"+mate.number}><ArrowsLeftRight size={21}/>{(en?"Compare with ":mate.name.startsWith("St")?"Porównaj ze ":"Porównaj z ")+mate.name}</a>
+          {mates.slice(1).map(x=><a key={x.number} className="sp-link" href={speciesLink(p)+"/"+x.number}><ArrowsLeftRight size={18}/>{x.name}</a>)}
+          <GuideLink/>
           <a className="sp-link" href={"#/atlas/encyclopedia/"+p.species+"/pokaz"}>{(en?"Species":"Gatunek")+" · "+p.species} <ArrowRight size={18}/></a>
           <a className="sp-link" href={"#/atlas/plansza/"+(p.plate?.key || p.cloud.id)}>{(en?"Genus":"Rodzaj")+" · "+p.cloud.name} <ArrowRight size={18}/></a>
           <p>{en?"Illustration for study. In the field, check cloud height, apparent size and how the cloud changes.":"Rysunek do nauki. W terenie sprawdź wysokość, pozorną wielkość elementów i zmiany w czasie."}</p>

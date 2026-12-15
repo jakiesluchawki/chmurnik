@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
+import { OriginLink } from "./Field.jsx";
 import { Thumbnail } from "../src/sky-atlas/cechy/Picture.jsx";
 
 const en = __SPECIES_EN__;
@@ -64,6 +65,10 @@ export function Basics({layer, towers}) {
       <div className="sp-points">{answers.map(([label],i)=><button key={i} aria-pressed={i===answer} onClick={()=>setAnswer(i)}>{label}</button>)}</div>
       <p role="status">{answers[answer]?.[1]}</p>
     </section>
+    <details className="sp-more"><summary>{en?"How much of the name do I need?":"Ile słów potrzeba do opisania chmury?"}</summary>
+      <p>{en?"Start with the genus. Add a species or variety if it helps someone see what you saw. A separate note can describe how the cloud formed.":"Zacznij od rodzaju. Dodaj gatunek lub odmianę, jeśli dzięki temu ktoś lepiej wyobrazi sobie tę chmurę. Historię jej powstania możesz opisać osobno."}</p>
+      <OriginLink/>
+    </details>
     <a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" className="sp-link" target="_blank" rel="noreferrer">{en?"WMO classification table":"Tabela klasyfikacji WMO"} <ArrowRight size={18}/></a>
   </article>;
 }

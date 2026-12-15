@@ -4,9 +4,19 @@ import assert from "node:assert/strict";
 // Attach the study only to the two Pages builds. Do not inject extra assets,
 // routes or code in the public site, Apple or the 1.6 archive.
 export function speciesPreview(english) {
+  const hub = english ? "Weather for pilots and sailors" : "Pogoda dla pilotów i żeglarzy";
+  const caption = english ? "Explore clouds, wind, radar and TAF time windows in eight exercises." : "Osiem ćwiczeń z chmurami, wiatrem, radarem i prognozą TAF.";
   const files = {
+    "src/sky-atlas/FlightDeck.jsx": [
+      ['>Pogoda dla pilotów</h1>', '>'+hub+'</h1><TrainingMenu/>'],
+      ['<References links={deck.sources} />', '<TrainingMenu deck={deck.id}/>$&'],
+    ],
+    "pages-nowy/catalog.js":[
+      ['"Pogoda dla pilotów"', JSON.stringify(hub)],
+      ['"Sytuacje do przećwiczenia dla SPL, PPL i ATPL."', JSON.stringify(caption)],
+    ],
     "pages-nowy/main.jsx": [
-      ['const [, view, ids, frame] = parts;', '$&\n  if (view === "gatunki") return <SpeciesPage ids={ids} frame={frame}/>;'],
+      ['const [, view, ids, frame] = parts;', '$&\n  if (view === "trening") return <WeatherPractice id={ids}/>;\n  if (view === "gatunki") return <SpeciesPage ids={ids} frame={frame}/>;'],
     ],
     "pages-nowy/Navigation.jsx": [
       ['const results = findMaterials(query);', 'const results = pairResults(query, findMaterials(query));'],
@@ -28,6 +38,8 @@ export function speciesPreview(english) {
       ['? `${formatPolishCount(filtered.length, "rodzaj"', '? matchPairs(query).length ? "Rodzaj i gatunek · " + matchPairs(query).length : `${formatPolishCount(filtered.length, "rodzaj"'],
     ],
     "src/sky-atlas/AtlasStudio.jsx": [
+      ['Pogoda dla pilotów <ArrowRight', hub+' <ArrowRight'],
+      ['SPL, PPL i ATPL. Sprawdź, co da się wywnioskować z nieba i depesz.',caption],
       ['<div className="felt-note">', '<SpeciesStrip genus={cloud.id}/>$&'],
     ],
     "src/sky-atlas/cechy/Study.jsx": [
@@ -46,7 +58,8 @@ export function speciesPreview(english) {
         assert.equal(source.split(needle).length,2,"Review species integration in "+file+" at "+needle);
         source=source.replace(needle,replacement);
       }
-      return 'import { SpeciesPage, SpeciesStrip, pairResults, asksGuide } from "' + path + 'Species.jsx";\n'
+      return 'import { Training as WeatherPractice, TrainingMenu } from "' + path + 'Training.jsx";\n'
+        + 'import { SpeciesPage, SpeciesStrip, pairResults, asksGuide } from "' + path + 'Species.jsx";\n'
         + 'import { byName, matchPairs, speciesLink } from "' + path + 'pairs.js";\n' + source;
     },
   };
