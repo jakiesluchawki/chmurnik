@@ -1,5 +1,19 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-15 · English Pages preview
+
+- Retained the 1.7 illustrations, photographic proportions, navigation and
+  mobile density. At 320 px a narrower logo and reduced spacing keep the
+  Notebook label and four toolbar controls on one row.
+- Checked 256 local English URLs at both 390 and 1440 px. No page-level
+  horizontal overflow detected. This does not cover every interaction.
+- Completed the mountain trip, checked reload and Notebook, searched for
+  English terms, opened all six METAR groups and checked the WMO link in
+  the source dialog. See pages-en/README.md for the remaining review.
+- The separate build adds no camera, speech or external translation API.
+  The original Polish reader and offline manifest matched the previous
+  local build byte for byte. Production and Apple remain out of scope.
+
 ## 2026-12-14: Wyprawy, local search and Apple 1.7
 
 - The web release starts with Wyprawy. Apple retains the camera and library

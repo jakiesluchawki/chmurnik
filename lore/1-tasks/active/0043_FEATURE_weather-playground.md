@@ -448,3 +448,15 @@ The new Pages build follows the existing builds and is not part of the
 production bundle. See `pages-nowy/design-qa.md` for the owner walkthrough,
 before/after checks, installation scope and test limits. No native release
 or production-domain rollout is included. Await owner review.
+
+## English field edition, 15 December 2026
+
+Owner requested a review on GitHub Pages before any wider rollout.
+The 1.7 web release matches the deployed entry point, main script,
+help and privacy documents. App Store Connect reports distribution
+of 1.7 on iOS and macOS with Polish listing metadata on both.
+The English preview shares illustrations, photographs, the course and
+interactions with /nowy/. It has separate browser storage and offline
+scope. Local machine translation is supplemented by edited English
+copy, terminology and invariant checks. Full editorial and scientific
+sign-off remains open. See pages-en/README.md for the review procedure.

@@ -26,6 +26,12 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 15 December 2026 the owner requested an English edition alongside
+  Polish. Publish the English review on GitHub Pages only. Wait for the
+  owner's acceptance before rolling out English to chmurnik.cloud,
+  iPhone, iPad and Mac. Keep the Chmurnik brand, WMO terminology,
+  METAR codes, attribution, scientific values and learner data intact.
+
 - On 2026-12-14, after the web rollout, the owner requested the same
   update on every shipping app platform. Ship Wyprawy and local search
   to iPhone, iPad and Mac Catalyst. Keep Dziś, Moje niebo, the real

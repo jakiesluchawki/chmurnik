@@ -7,6 +7,9 @@ import react from "@vitejs/plugin-react";
 import { pagesIllustrations } from "../vite.config.mjs";
 import { edition } from "./edition.mjs";
 
+const english = process.argv.includes("--english");
+const folder = english ? "en" : "nowy";
+const locale = english ? (await import("../pages-en/locale.mjs")).englishPreview() : null;
 const dist = resolve("dist");
 const base = "/chmurnik/";
 assert((await readFile(resolve(dist, "index.html"), "utf8")).includes('src="/chmurnik/assets/'),
@@ -16,7 +19,7 @@ const { output } = await build({
   envFile: false,
   base,
   mode: "nowy",
-  plugins: [edition(), pagesIllustrations(), react()],
+  plugins: [edition(), pagesIllustrations(), react(), locale],
   resolve: { alias: {
     "@capacitor/core": resolve("pages-nowy/web.js"),
     "@capacitor/camera": resolve("pages-nowy/web.js"),
@@ -28,12 +31,13 @@ const { output } = await build({
     rollupOptions: {
       input: [resolve("pages-nowy/index.html"), resolve("pages-nowy/pogoda.html")],
       output: {
-        entryFileNames: "nowy/ui/[name]-[hash].js",
-        chunkFileNames: "nowy/ui/[name]-[hash].js",
+        entryFileNames: folder + "/ui/[name]-[hash].js",
+        chunkFileNames: folder + "/ui/[name]-[hash].js",
         assetFileNames(asset) {
           const mask = "[name]-[hash][extname]";
           const belongsTo = folder => asset.originalFileNames.some(name => name.includes(folder));
-          if (asset.names[0]?.endsWith(".css") || belongsTo("pages-nowy/art/")) return "nowy/ui/" + mask;
+          if (asset.names[0]?.endsWith(".css")) return folder + "/ui/" + mask;
+          if (belongsTo("pages-nowy/art/")) return "nowy/ui/" + mask;
           if (belongsTo("pages-proby/teren/art/")) return "proby/ui/" + mask;
           if (asset.names[0]?.endsWith(".woff2")) return "pogoda-preview/assets/" + mask;
           return "assets/" + mask;
@@ -50,8 +54,8 @@ const { output } = await build({
 
 const additions = new Map(), common = new Set(), storage = [];
 for (const part of output) {
-  const name = part.fileName.replace(/^pages-nowy\//, "nowy/");
-  if (name.startsWith("nowy/")) {
+  const name = part.fileName.replace(/^pages-nowy\//, folder + "/");
+  if (name.startsWith(folder + "/")) {
     if (part.type === "chunk") {
       assert(!Object.keys(part.modules).some(id => id.includes("/node_modules/@capacitor/")));
       assert(!/getUserMedia|\bcaches\.|\.serviceWorker\.register\(/.test(part.code), name);
@@ -65,20 +69,30 @@ for (const part of output) {
     }
     additions.set(name, part.type === "chunk" ? part.code : part.source);
   } else {
-    assert(part.type === "asset" && /^(?:assets|proby\/ui|pogoda-preview\/assets)\//.test(name), name);
+    assert(part.type === "asset" && /^(?:assets|nowy\/ui|proby\/ui|pogoda-preview\/assets)\//.test(name), name);
     assert((await readFile(resolve(dist, name))).equals(Buffer.from(part.source)),
       "Cannot share a non-identical asset: " + name);
     common.add(name);
   }
 }
-assert(additions.has("nowy/index.html") && additions.has("nowy/pogoda.html"));
-assert.equal([...additions.keys()].filter(file => file.endsWith(".webp")).length, 5);
+assert(additions.has(folder + "/index.html") && additions.has(folder + "/pogoda.html"));
+assert.equal([...additions.keys()].filter(file => file.endsWith(".webp")).length, english ? 0 : 5);
+if (english) {
+  const bundle = [...additions].filter(([name]) => name.endsWith(".js")).map(([,code]) => code).join("\n");
+  for (const needle of ["chmurnik:en:v1:", "en/offline.js", "en/pogoda.html", "Search Chmurnik", "Threads or a veil?"])
+    assert(bundle.includes(needle), "Missing English preview binding: " + needle);
+  assert(!/chmurnik:nowy:|nowy\/(?:offline\.js|pogoda\.html)|speechSynthesis/.test(bundle));
+  for (const name of ["en/index.html", "en/pogoda.html"]) {
+    assert.match(String(additions.get(name)), /<html lang="en">/);
+    assert.match(String(additions.get(name)), /src="\/chmurnik\/en\/ui\//);
+  }
+}
 assert.deepEqual(storage.sort(), ["indexedDB", "localStorage", "sessionStorage"]);
 
 // Only an explicit Atlas download installs this edition offline. Enumerate
 // packaged, public resources; never cache journal photos, URLs or API replies.
 const digest = data => createHash("sha256").update(data).digest("base64");
-const worker = await readFile("pages-nowy/offline.js", "utf8");
+const worker = (await readFile("pages-nowy/offline.js", "utf8")).replace("nowy-chmurnik:", folder + "-chmurnik:");
 const manifest = {};
 let download = 0;
 for (const prefix of ["assets/", "fonts/", "pogoda-preview/"]) {
@@ -101,17 +115,17 @@ assert(!encoded.includes("/assetySM/") && !encoded.includes("/premiera/"));
 assert.equal(Object.keys(manifest).filter(path => path.includes("/assets/clouds/") && path.endsWith(".jpg")).length, 30);
 assert(download < 46_000_000, "Review the offline download size and label");
 console.log("Optional offline inventory:", Object.keys(manifest).length, "files,", download, "bytes.");
-additions.set("nowy/offline.js", worker
+additions.set(folder + "/offline.js", worker
   .replace("/* PREVIEW_ASSETS */ {}", encoded)
   .replace("__REVISION__", digest(worker + encoded).slice(0, 20)));
 
 let total = 0;
 for (const [file, body] of additions) {
   const path = resolve(dist, file);
-  assert(path.startsWith(resolve(dist, "nowy") + "/"), path);
+  assert(path.startsWith(resolve(dist, folder) + "/"), path);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, body);
   total += Buffer.byteLength(body);
 }
 assert(total < 10_000_000, "Keep margin for the complete Pages site.");
-console.log("Added", additions.size, "files under /chmurnik/nowy/ only:", total, "bytes.");
+console.log("Added", additions.size, "files under /chmurnik/" + folder + "/ only:", total, "bytes.");

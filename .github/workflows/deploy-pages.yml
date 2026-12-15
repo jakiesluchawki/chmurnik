@@ -50,6 +50,10 @@ jobs:
         run: |
           node --test pages-nowy/*.test.mjs
           node pages-nowy/build.mjs
+      - name: Build the isolated English preview
+        run: |
+          node --test pages-en/*.test.mjs
+          node pages-nowy/build.mjs --english
       - name: Add the separate launch media gallery (not bundled in iOS)
         run: cp -R social/2026-08-30/site dist/premiera
       - name: Add the origin-story media gallery (not bundled in iOS)
