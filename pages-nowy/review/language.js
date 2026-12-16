@@ -1,9 +1,10 @@
 import { lastChapter, workshopChapter } from "./chapters.js";
 
-// The only preference shared between the two independent Pages previews.
-// Direct /nowy/ and /en/ URLs always win on entry. Only /start/ redirects.
-export const preferenceKey = "chmurnik:pages:language:v1";
-const readerKey = "chmurnik:pages:reader-once:v1";
+// The two Pages previews share a preference for /start/ only. Published
+// readers keep their own preference on the device, separate from Pages.
+const release = typeof __CHMURNIK_RELEASE__ !== "undefined" && __CHMURNIK_RELEASE__;
+export const preferenceKey = release ? "chmurnik:language:v1" : "chmurnik:pages:language:v1";
+const readerKey = release ? "chmurnik:reader-once:v1" : "chmurnik:pages:reader-once:v1";
 const allowed = value => value === "pl" || value === "en";
 export const isReader = hash => /^#\/?practice(?:\/metar)?\/?$/.test(hash || "");
 
@@ -16,6 +17,7 @@ export function preferredLanguage(getLocal) {
 
 export function languageFor(choice, browser) {
   if (allowed(choice)) return choice;
+  if (release && allowed(globalThis.__CHMURNIK_APP_LANGUAGE__)) return globalThis.__CHMURNIK_APP_LANGUAGE__;
   for (const language of [...(browser?.languages || []), browser?.language]) {
     const base = String(language || "").trim().split(/[-_]/)[0].toLowerCase();
     if (allowed(base)) return base;
@@ -38,10 +40,13 @@ export function languageHref(locale, { hash = "", pathname = "", search = "" } =
   // edition. The explicit return link in the workshop has a module ID.
   const path = /^#\/?journal(?:\/|$)/.test(hash) ? "#/journal" :
     hash.startsWith("#") && hash.length <= 2048 ? readingHash(hash, chapter) : "";
-  if (!pathname.endsWith("/pogoda.html")) return parent + path;
+  const workshop = release ? /\/pogoda-preview\/(?:index\.html)?$/.test(pathname) : pathname.endsWith("/pogoda.html");
+  if (!workshop) return release ? "/?lang=" + locale + path : parent + path;
   const modules = new URLSearchParams(search).getAll("from");
   const from = modules.length === 1 && Object.hasOwn(lastChapter, modules[0]) ? modules[0] : null;
   const number = workshopChapter(search, from);
+  if (release) return "/pogoda-preview/index.html?lang=" + locale +
+    (from ? "&from=" + from : "") + (number ? "&chapter=" + number : "") + path;
   return parent + "pogoda.html" + (from ? "?from=" + from : "") +
     (number ? "&chapter=" + number : "") + path;
 }
@@ -66,7 +71,8 @@ export function languageStorage(getLocal, getSession) {
     preference: () => preferredLanguage(getLocal),
     select(choice) {
       try {
-        if (choice === "auto") getLocal().removeItem(preferenceKey);
+        if (choice === "auto" && release) getLocal().setItem(preferenceKey, choice);
+        else if (choice === "auto") getLocal().removeItem(preferenceKey);
         else if (allowed(choice)) getLocal().setItem(preferenceKey, choice);
         else return false;
         return preferredLanguage(getLocal) === choice;

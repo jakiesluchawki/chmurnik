@@ -50,9 +50,11 @@ final class BridgeViewController: CAPBridgeViewController {
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
         webView?.configuration.userContentController.add(FrameFocusHandler(self), name: "chmurnikFrameFocus")
         #endif
+        // Follow the app-specific language selected in iOS or macOS in Automatic mode.
+        let language = Bundle.main.preferredLocalizations.first == "pl" ? "pl" : "en"
         // Installed before the initial navigation, so React gets the native idiom immediately.
         webView?.configuration.userContentController.addUserScript(WKUserScript(
-            source: "window.__CHMURNIK_NATIVE_DEVICE__ = '\(device)';",
+            source: "window.__CHMURNIK_NATIVE_DEVICE__ = '\(device)'; window.__CHMURNIK_APP_LANGUAGE__ = '\(language)';",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))

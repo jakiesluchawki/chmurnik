@@ -513,3 +513,20 @@ language can retain a chapter, exercise controls or a report open in this
 tab. The new route back from each exercise identifies the exact chapter
 without copying a learner's history. Consult pages-en/README.md and the
 16 December entries in both QA records for checks and limitations.
+
+### 2026-12-16 · Owner approved the bilingual web and Apple release
+
+The owner authorised the domain and the existing Apple listings while
+the field reviewer was unavailable. The release keeps one learning record
+per installation. New learners start with the device language. Known older
+profiles keep Polish. A PL / EN control saves a preference and a direct
+language link applies to the visit. The two Pages previews retain their
+own journals and downloads.
+
+Released the same 29 illustrated pairs, practical comparisons and eight
+weather exercises in both languages. The training cases use fictional
+data. Apple photo recognition remains local with the same four models.
+The domain passed file verification and the upgrade checks on both
+engines. Apple accepted both builds for internal testing and received
+both 1.8 review submissions with automatic release after approval. No
+external tester group was added. See design-qa.md for evidence and limits.

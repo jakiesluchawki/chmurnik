@@ -1,7 +1,30 @@
 # CHMURNIK
 
-Polish, source-backed education for learning to identify clouds and understand
-the weather from first observation through advanced aviation interpretation.
+A field guide to clouds and weather in Polish and English, from first
+observations to aviation and sailing exercises.
+
+## Language in version 1.8
+
+Open [Chmurnik](https://chmurnik.cloud/) or follow a direct link in
+[Polish](https://chmurnik.cloud/?lang=pl) or [English](https://chmurnik.cloud/?lang=en).
+New installations use the first supported language on the device, with
+English as fallback. The website and app keep Polish when they find the
+earlier learner profile. **PL / EN** opens Automatic, Polski and English.
+A direct link applies to that visit. Selecting a preference saves it.
+
+The two languages use the same illustrations, photographs, observations
+and progress within an installation. Save open notes before switching.
+User text stays as written. The setting does not change units, reporting
+conventions or airspace rules. The reader can pass an open report to
+the new language once in the same tab, without adding the text to a URL.
+
+- [Compare Stratocumulus castellanus and stratiformis](https://chmurnik.cloud/?lang=en#/atlas/gatunki/sc-cas/sc-str).
+  The atlas illustrates 29 genus and species pairs. Compare outlines,
+  arrangement and transparency. Keep origin optional.
+- [Weather for pilots and sailors](https://chmurnik.cloud/?lang=en#/atlas/loty)
+  includes eight exercises with two new cases each. There are two more
+  cases about cloud classification in the atlas. Radar frames, gusts and
+  reports are examples for practice. Use official sources for a real trip.
 
 ## Wyprawy and search
 
@@ -9,13 +32,16 @@ Open [Wyprawy](https://chmurnik.cloud/#/wyprawy) to compare a pair of felt
 illustrations and find the same details in real photographs. Choose the
 magnifying glass or press **Ctrl K / ⌘K**. Try **baranki**, **volutus** or
 **QNH**. Search runs locally over the learning materials, not private notes.
-On the Apple 1.7 build, **Moje niebo** keeps photographs and observations;
-**Notes** holds bookmarks and practice. See the [release checks](design-qa.md).
+In the Apple app, **My Sky** keeps photographs and observations.
+**Notebook** holds bookmarks and practice. See the [release checks](design-qa.md).
 
 ## Compare the GitHub Pages previews
 
-[Wyprawy on Pages](https://jakiesluchawki.github.io/chmurnik/nowy/#/wyprawy)
-keeps its own progress, separate from the main preview and the public site.
+[Choose a language](https://jakiesluchawki.github.io/chmurnik/start/) or open
+[Wyprawy](https://jakiesluchawki.github.io/chmurnik/nowy/#/wyprawy) and
+[Field trips](https://jakiesluchawki.github.io/chmurnik/en/#/wyprawy).
+These two previews keep independent progress, journals and offline files.
+See the [preview guide](pages-en/README.md).
 
 [The original Pages view](https://jakiesluchawki.github.io/chmurnik/) remains available.
 Check for **Podgląd 1.6** below the wordmark. If you have an older version
@@ -227,7 +253,16 @@ The Pages workflow does not deploy to the domain or to Apple:
 
 <https://jakiesluchawki.github.io/chmurnik/>
 
-Prepare both web targets with one local command:
+On a clean checkout, first rebuild the three sets of generated media used
+by the tests. This matches the Pages workflow.
+
+```sh
+node social/2026-09-04-astra/rebuild-downloads.mjs
+node social/2026-09-15-dwie-opowiesci/build.mjs
+node social/2026-12-10-laboratorium/build.mjs
+```
+
+Build and check both web targets with the following command.
 
 ```sh
 npm run release:web

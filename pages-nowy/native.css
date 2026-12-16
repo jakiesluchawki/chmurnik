@@ -138,3 +138,12 @@ html.native-ios #teren {
   #teren .native-field-layout[data-full=true] #main-content { margin: 0; }
   #teren .native-field-layout .nw-warning { margin-left: calc(var(--side) + var(--shell)); }
 }
+
+/* Keep all four actions touchable at 320 px, including Polish “Więcej”. */
+#teren .apple-header .brand { min-width: 0; flex: 0 1 164px; }
+#teren .apple-header .brand-wordmark-mark { width: 100%; }
+@media (max-width: 660px) {
+  #teren .nw.native-field-layout .apple-header { gap: 4px; padding-inline: 12px; }
+  #teren .apple-header button.nw-language { flex-direction: column; font-size: .79rem; gap: 4px; }
+  #teren .apple-header :is(.apple-search, .apple-more) { flex-shrink: 0; }
+}

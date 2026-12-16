@@ -264,7 +264,9 @@ function ObservationDetail({ entry, onBack, onChange, navigate, notebook }) {
           </details>
         </section>
       )}
-      <form className="sky-edit-form" onSubmit={save}>
+      <form className="sky-edit-form" onSubmit={save}
+        data-pending-observation={busy ||
+          ["date", "confirmedCloudId", "location", "evidence", "favorite"].some(key => form[key] !== entry[key]) || undefined}>
         <h2>Twoje rozpoznanie i notatki</h2>
         <p>
           Wybierz nazwę, jeśli potrafisz rozpoznać chmurę. Możesz też zostawić
@@ -427,10 +429,12 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
     check();
     return watchObservationDraft(check);
   }, [notebook]);
-  if (collapsed) return null;
   const hasText = Boolean(form.evidence.trim() || form.location.trim() ||
     form.confirmedCloudId || (form.cloud && form.cloud !== "Nierozpoznana"));
   const hasContent = Boolean(form.photo || hasText);
+  // A parked draft can still contain a photo held only in memory.
+  const pending = busy || (hasContent && (!draftOk || conflict || Boolean(form.photo)));
+  if (collapsed) return pending ? <span hidden data-pending-observation /> : null;
   const edit = (changes) => {
     const next = { ...form, ...changes };
     setForm(next);
@@ -498,7 +502,7 @@ function ObservationForm({ onSaved, onCancel, collapsed, notebook }) {
     }
   };
   return (
-    <form className="sky-edit-form" onSubmit={save}>
+    <form className="sky-edit-form" onSubmit={save} data-pending-observation={pending || undefined}>
       <div className="field-section-label">
         <h2>Nowa obserwacja</h2>
         <button

@@ -1,5 +1,14 @@
 # Chmurnik: the full Pages field edition
 
+## 2026-12-16 · Production and preview boundaries
+
+The same illustrated pairs and exercises ship in both languages on the
+domain and Apple targets. Only the two Pages previews keep separate local
+journals and offline downloads. Their launcher and both readers compile
+out the production links and storage preference. Checked all 614 preview
+destinations locally in Chromium. The production round trip, narrow phone,
+tablet and hosted Mac checks are in [the release QA record](../design-qa.md).
+
 ## 2026-12-16 · Two languages, one review
 
 - The [shared entry](https://jakiesluchawki.github.io/chmurnik/start/)

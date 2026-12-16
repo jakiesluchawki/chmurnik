@@ -43,7 +43,7 @@ export const notebook = {
     sources: [
       ["NWS · Śnieg i marznący deszcz", "https://www.weather.gov/iwx/sleetvsfreezingrain"],
       ["WMO · Ziarna lodu", "https://cloudatlas.wmo.int/en/ice-pellets.html"],
-      ["IMGW · Słownik prognoz (PDF, s. 6)", "https://www.imgw.pl/sites/default/files/inline-files/slownik-dla-mediow_cmok_0.pdf#page=7"],
+      ["IMGW · Słownik prognoz (PDF, s. 6)", "https://imgw.pl/wp-content/uploads/2024/10/slownik-dla-mediow_cmok_0.pdf#page=7"],
     ],
   },
   halo: {

@@ -4,7 +4,7 @@ const { support, privacy } = published.pages;
 const cloud = import.meta.env?.MODE === "cloud";
 export const applicationInformation = {
   ...published,
-  updated: cloud ? "WWW · 14 grudnia 2026" : "WWW · wersja próbna",
+  updated: cloud ? "WWW · 16 grudnia 2026" : "WWW · wersja próbna",
   pages: {
     support: {
       title: "Pomoc",
@@ -56,7 +56,8 @@ export const applicationInformation = {
             cloud
               ? "Postępy, zakładki, wpisy i dodane do dziennika zdjęcia są zapisywane lokalnie w tej przeglądarce. Wyczyszczenie danych witryny może je usunąć. Przedtem wyeksportuj obserwacje z dziennika."
               : "Wpisy, postępy, zakładki i pobrane materiały tej wersji mają osobne miejsce w przeglądarce. Wyczyszczenie danych całej witryny może usunąć dane wszystkich wersji pod tym samym adresem witryny.",
-            "Na tej stronie rozpoznanie ze zdjęcia to wyłącznie demonstracja na przykładzie. Informacje o modelu i aparacie dotyczą aplikacji Apple. Poniżej znajdziesz wspólne zasady Chmurnika z dnia " + published.updated + ".",
+            cloud ? "Na stronie rozpoznanie ze zdjęcia to demonstracja. Informacje o modelu i aparacie dotyczą aplikacji Apple."
+              : "Na tej stronie rozpoznanie ze zdjęcia to wyłącznie demonstracja na przykładzie. Informacje o modelu i aparacie dotyczą aplikacji Apple. Poniżej znajdziesz wspólne zasady Chmurnika z dnia " + published.updated + ".",
           ],
         },
         ...privacy.sections,

@@ -26,6 +26,13 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- On 16 December 2026 the owner approved the bilingual release on
+  chmurnik.cloud and in the apps for iPhone, iPad and Mac. This supersedes
+  the 15 December Pages-only hold. Do not imply that an independent audit
+  took place. Keep existing learner data available in both languages on
+  the same installation. Keep the two Pages previews isolated. Continue
+  using the same store listing and on-device recognition models.
+
 - The owner asked for the English editorial pass and the bilingual
   weather corrections to proceed on Pages while the field reviewer is
   unavailable. This does not authorise a release on other platforms.
@@ -193,7 +200,7 @@ Writing production code without an active Lore task is forbidden.
   motion, retain keyboard controls, and keep saved trials deterministic.
   Use meaningful illustrated slider handles (cloud, sun, moon, water) while
   preserving labelled native range semantics, numerical values and a clear track.
-- The product interface and educational content are in Polish.
+- The product interface and educational content are available in Polish and English.
 - Version 1 teaches people to recognize clouds. Its experimental iOS photo
   assistant runs entirely on-device and presents uncertain, evidence-led
   hypotheses instead of authoritative diagnoses.

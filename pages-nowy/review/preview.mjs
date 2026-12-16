@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { relative } from "node:path";
 import { copy } from "./edits.mjs";
 import { chapterLinks } from "./chapter-links.mjs";
-import { sera, met, faa, imgw } from "./links.js";
+import { sera, met, faa, wmo782 } from "./links.js";
 
-// Apply to /nowy/ and /en/ only. A changed teaching example must be reviewed
+// Used by both review editions and the production readers. A change must be reviewed
 // before it can silently bypass a correction. Keep all stored question IDs.
 function once(code, before, after) {
   const pattern = typeof before === "string" ? before : new RegExp(before.source, "g");
@@ -15,7 +15,7 @@ function once(code, before, after) {
 
 const skyImport = 'import { SkyReading, SkyComparison, SkyRule, ReadingExample } from "../../pages-nowy/review/SkyReading.jsx";\n';
 
-export function bilingualReview(english = false) {
+export function bilingualReview(english = false, { published = false } = {}) {
   const local = (pl, en) => english ? en : pl;
   const references = {
     metviewLcl: {
@@ -62,12 +62,12 @@ export function bilingualReview(english = false) {
     },
     imgwMetar: {
       id: "imgwMetar", organization: "WMO", title: "Aerodrome Reports and Forecasts",
-      label: local("WMO · kod METAR (PDF po angielsku)", "WMO · METAR codes (PDF)"),
-      url: imgw,
+      label: local("WMO · kod METAR (po angielsku)", "WMO · METAR codes"),
+      url: wmo782,
       kind: local("Objaśnienia kodu", "Code reference"),
-      trust: local("Podręcznik WMO nr 782 udostępniony przez IMGW-PIB.", "WMO handbook No. 782 hosted by IMGW-PIB."),
+      trust: local("Podręcznik WMO nr 782, wydanie z 2025 r.", "WMO handbook No. 782, 2025 edition."),
       scope: local("Grupy chmur i widzialność pionowa.", "Cloud groups and vertical visibility."),
-      checkText: "VV", retrieved: local("15 grudnia 2026", "15 December 2026"),
+      checkText: "Aerodrome reports and forecasts", retrieved: local("16 grudnia 2026", "16 December 2026"),
     },
   };
   return {
@@ -77,25 +77,25 @@ export function bilingualReview(english = false) {
       const file = relative(process.cwd(), id);
       let code = chapterLinks(file, source, once);
       const swap = (before, after) => { code = once(code, before, after); };
-      if (file === "pages-nowy/vault.js") {
-        code = 'import { languageStorage } from "./review/language.js";\n' + code;
-        swap('export const local = separate(() => window.localStorage);\nexport const session = separate(() => window.sessionStorage);',
-          'const device = () => window.localStorage;\nconst tab = () => window.sessionStorage;\n' +
-          'export const local = separate(device);\nexport const session = separate(tab);\n' +
-          'export const languageStore = languageStorage(device, tab);');
-      } else if (file === "pages-nowy/Navigation.jsx") {
+      if (file === "pages-nowy/Navigation.jsx") {
         code = 'import { Language } from "./review/Language.jsx";\n' + code;
         swap(' : "Wersja próbna"}</p>', ' : "Wersja próbna"}</p>\n      <p className="tr-hint">' +
           local("Materiały do nauki. Przed lotem lub rejsem sprawdź oficjalne prognozy i ostrzeżenia.",
             "For study only. Check official forecasts and warnings before flying or sailing.") + '</p>');
         swap('className="nw-top tr-top"', 'className="nw-top tr-top nw-bilingual"');
         swap('<Eye size={22}/></button>', '<Eye size={22}/></button>\n      <Language/>');
-        swap('<a href="../proby/"', '<Language direct/>\n        <a href="../proby/"');
+        if (published) swap('<a href="https://apps.apple.com/', '<Language direct/>\n        <a href="https://apps.apple.com/');
+        else swap('<a href="../proby/"', '<Language direct/>\n        <a href="../proby/"');
       } else if (file === "pages-nowy/main.jsx") {
         code = 'import { Language } from "./review/Language.jsx";\n' + code;
         swap('{!standalone && <Footer search={lookup} recognize={recognize}/>}',
           '{!standalone ? <Footer search={lookup} recognize={recognize}/> : <div className="nw-language-foot"><Language direct/></div>}');
-      } else if (file === "pages-nowy/information.js") {
+      } else if (published && file === "src/components/ApplicationInfo.jsx") {
+        code = 'import { releaseInformation } from "../../bilingual/information.js";\n' + code;
+        swap('import { applicationInformation }', 'import { applicationInformation as originalInfo }');
+        swap('export function ApplicationInfo', 'const applicationInformation = releaseInformation(originalInfo, ' +
+          english + ', import.meta.env.MODE === "cloud");\n\nexport function ApplicationInfo');
+      } else if (file === "pages-nowy/information.js" && !published) {
         const info = {
           title: local("Język tej wersji", "Language in this preview"),
           paragraphs: [
@@ -115,6 +115,13 @@ export function bilingualReview(english = false) {
         swap('        ...privacy.sections,', '        ' + JSON.stringify({ title: info.title, paragraphs: [privacy] }) + ',\n        ...privacy.sections,');
       } else if (file === "src/App.jsx") {
         code = 'import { offerChapter } from "../pages-nowy/review/handoff.js";\n' + code;
+        if (published) {
+          code = 'import { afterExercise } from "../pages-nowy/review/chapters.js";\n' + code;
+          swap('lessonHref={atlasLessonHref(routeDetail, routePayload, routeFrame, reading)}',
+            'lessonHref={afterExercise(atlasLessonHref(routeDetail, routePayload, routeFrame, reading))}');
+          swap('{!fullScreen && <BottomNav route={validRoute} navigate={navigate} />}',
+            '{field && fullScreen && <div className="nw-language-foot"><field.Language direct/></div>}\n      {!fullScreen && <BottomNav route={validRoute} navigate={navigate} />}');
+        }
         swap('const scrollingIntoLesson = useRef(false);', [
           'const scrollingIntoLesson = useRef(false);',
           '  useLayoutEffect(() => {',

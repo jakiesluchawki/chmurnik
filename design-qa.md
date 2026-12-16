@@ -1,5 +1,45 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-16 · Bilingual field guide, version 1.8
+
+The owner approved the production website and both Apple platforms.
+The existing field companion layout, colours, controls and photograph
+proportions remain. The compact language control opens a choice of
+Automatic, Polski and English. The first launch goes straight to the
+guide. Device preferences and explicit web links were checked separately.
+
+- On Chromium at 375 × 812 and WebKit at 1024 × 768, opened 307 local
+  production destinations per language. No script errors, missing image
+  responses, wrong document languages or horizontal page overflow were
+  observed. The two Pages readers passed the same route list in Chromium.
+- On both engines at 390 × 844, followed chapter 2 into the icing workshop,
+  switched languages and returned to chapter 2. Compared both forms of
+  Stratocumulus, retained the radar frame at 14:10 UTC and took a METAR
+  through PL, EN and PL without putting its contents in the URL.
+- Replayed the domain upgrade with the 261 files recorded from the old
+  site. Both local persistent profiles kept the observation, image, note,
+  favourite and saved state. An unsaved change blocked the language switch.
+  Both versions worked offline, including 30 atlas photographs. WebKit
+  used a disconnected loopback server and omitted HTTP to HTTPS upgrading
+  only in the local fixture. No live server settings changed.
+- Xcode UI tests exercised two languages, search, trips, species comparison,
+  METAR, radar and gusts on an iPhone 17 Pro Max, iPhone Duo and iPad Pro
+  13-inch simulator. Selecting Polish survived a restart. A separate
+  iPhone 16e simulator preserved two real sample photos, their selected
+  areas and chapter 2 of 6 across an in-place 1.7 to 1.8 upgrade.
+- The Mac system UI test timed out while enabling automation. Hosted
+  XCTest on Mac Catalyst passed on a Mac Studio in both launch languages.
+  It ran in an isolated signed test host with the submitted web resources.
+  It opened the native observation vault, ran classification and region
+  proposals on a bundled image, checked the language setting and captured
+  15 views per run. It did not exercise the system file picker or menus.
+- 1,161 app tests and 128 preview tests passed with no skips after staging
+  the built packages. All nine lessons and 234 external links passed their
+  checks. The 297 published files matched the production build over HTTPS.
+  Hardware camera use, VoiceOver and independent field review remain
+  outside this verification. No recognition accuracy claim follows from
+  running a model on a fixture.
+
 ## 2026-12-16 · Polish and English review on Pages
 
 The approved 1.7 field design, pink paper, olive navigation, type,

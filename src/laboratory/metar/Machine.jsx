@@ -105,8 +105,8 @@ function Meaning({ step, entry }) {
     {result.code && <p>{text}</p>}
     {step.change && <p>{changeLabel}: <b>{step.change}</b>.</p>}
     <p>{step.rule}</p>
-    {step.id === "pressure" && <a className="lab-text" href={wmoGuide + "#page=29"} target="_blank" rel="noopener noreferrer">
-      WMO · zapis QNH (PDF) <ArrowUpRight aria-label="Otwiera się w nowej karcie" />
+    {step.id === "pressure" && <a className="lab-text" href={wmoGuide} target="_blank" rel="noopener noreferrer">
+      WMO · zapis QNH <ArrowUpRight aria-label="Otwiera się w nowej karcie" />
     </a>}
     {!!step.extra?.length && <p>Wyższe warstwy dopisane przez maszynę: <b>{step.extra.join(" ")}</b>.</p>}
   </div>;

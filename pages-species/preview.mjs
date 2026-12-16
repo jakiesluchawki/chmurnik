@@ -1,8 +1,8 @@
 import { relative } from "node:path";
 import assert from "node:assert/strict";
 
-// Attach the study only to the two Pages builds. Do not inject extra assets,
-// routes or code in the public site, Apple or the 1.6 archive.
+// Shared by the two Pages previews, chmurnik.cloud and the Apple readers.
+// The 1.6 archive keeps the previous routes and resources.
 export function speciesPreview(english) {
   const hub = english ? "Weather for pilots and sailors" : "Pogoda dla pilotów i żeglarzy";
   const caption = english ? "Explore clouds, wind, radar and TAF time windows in eight exercises." : "Osiem ćwiczeń z chmurami, wiatrem, radarem i prognozą TAF.";

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { applicationInformation } from "../src/data/app-information.js";
+import { releaseInformation } from "../bilingual/information.js";
+import { copy } from "../pages-nowy/review/edits.mjs";
 
 const escape = (text) =>
   String(text).replace(
@@ -13,12 +16,29 @@ const escape = (text) =>
       })[character],
   );
 
-export function renderInformationPage(page) {
-  const info = applicationInformation.pages[page];
+function publishedCopy(english) {
+  const messages = english ? JSON.parse(readFileSync(new URL("../pages-en/en.json", import.meta.url))) : {};
+  const replacements = copy["src/data/app-information.js"];
+  const original = JSON.parse(JSON.stringify(applicationInformation), (key, value) => {
+    if (typeof value !== "string" || ["publisher", "supportUrl"].includes(key)) return value;
+    if (Object.hasOwn(replacements, value)) return replacements[value][english ? 1 : 0];
+    if (!english) return value;
+    if (!messages[value]) throw new Error("Missing information page translation for " + value);
+    return messages[value];
+  });
+  return releaseInformation(original, english);
+}
+
+export function renderInformationPage(page, locale) {
+  const english = locale === "en";
+  const content = locale ? publishedCopy(english) : applicationInformation;
+  const local = (pl, en) => english ? en : pl;
+  const suffix = english ? "-en.html" : ".html";
+  const info = content.pages[page];
   if (!info) throw new Error("Unknown information page");
   // Relative links work both at the domain root and under GitHub Pages /chmurnik/.
   return `<!doctype html>
-<html lang="pl">
+<html lang="${locale || "pl"}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,24 +58,32 @@ export function renderInformationPage(page) {
   </style>
 </head>
 <body><main>
-  <a href="./">CHMURNIK · wróć do aplikacji</a>
-  <header><small>CHMURNIK · Aktualizacja: ${escape(applicationInformation.updated)}</small><h1>${escape(info.title)}</h1><p>${escape(info.intro)}</p></header>
-  <nav aria-label="Informacje o aplikacji"><a href="support.html"${page === "support" ? ' aria-current="page"' : ""}>Pomoc</a><a href="privacy.html"${page === "privacy" ? ' aria-current="page"' : ""}>Prywatność</a></nav>
+  <a href="./${locale ? "?lang=" + locale : ""}">CHMURNIK · ${local("wróć do aplikacji", "back to the app")}</a>
+  ${locale ? '<a style="float:right;padding:0 6px" lang="' + local("en", "pl") + '" href="' + page + local("-en.html", ".html") + '">' + local("English", "Polski") + '</a>' : ""}
+  <header><small>CHMURNIK · ${local("Aktualizacja", "Updated")} · ${escape(content.updated)}</small><h1>${escape(info.title)}</h1><p>${escape(info.intro)}</p></header>
+  <nav aria-label="${local("Informacje o aplikacji", "About the app")}"><a href="support${suffix}"${page === "support" ? ' aria-current="page"' : ""}>${local("Pomoc", "Help")}</a><a href="privacy${suffix}"${page === "privacy" ? ' aria-current="page"' : ""}>${local("Prywatność", "Privacy")}</a></nav>
   ${info.sections.map((section) => `<section><h2>${escape(section.title)}</h2>${section.paragraphs.map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}</section>`).join("\n")}
-  <footer><p>${escape(applicationInformation.publisher)} · CHMURNIK</p><a href="${escape(applicationInformation.supportUrl)}" rel="noreferrer">${escape(applicationInformation.supportLabel)}</a></footer>
+  <footer><p>${escape(applicationInformation.publisher)} · CHMURNIK</p><a href="${escape(applicationInformation.supportUrl)}" rel="noreferrer">${escape(content.supportLabel)}</a></footer>
 </main></body></html>
 `;
 }
 
 export function publicInformationPages() {
+  let published = false;
   return {
     name: "chmurnik-public-information",
+    configResolved(config) {
+      published = ["native", "testflight", "cloud"].includes(config.mode);
+    },
     generateBundle() {
       for (const page of Object.keys(applicationInformation.pages)) {
         this.emitFile({
           type: "asset",
           fileName: `${page}.html`,
-          source: renderInformationPage(page),
+          source: renderInformationPage(page, published ? "pl" : undefined),
+        });
+        if (published) this.emitFile({
+          type: "asset", fileName: page + "-en.html", source: renderInformationPage(page, "en"),
         });
       }
     },

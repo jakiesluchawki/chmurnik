@@ -6,10 +6,10 @@ export const skillNames = {
   time: "Godzina", speed: "Prędkość wiatru", temperature: "Termometr", pressure: "Ciśnienie",
 };
 export const skills = Object.keys(skillNames);
-export const wmoGuide = "https://www.imgw.pl/sites/default/files/2021-06/aerodromereportsandforecasts.pdf";
+export const wmoGuide = "https://library.wmo.int/records/item/30224-aerodrome-reports-and-forecasts";
 export const references = [
   ["Met Office · grupy METAR", "https://docs.mavis.metoffice.gov.uk/guidance/metar-decode/"],
-  ["WMO · odczytywanie depesz lotniskowych, część A (PDF)", wmoGuide],
+  ["WMO · odczytywanie depesz lotniskowych", wmoGuide],
   ["EASA · definicja pułapu, SERA art. 2 pkt 50", "https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-standardised-european?erules-id=ERULES-1963177438-9812"],
   ["National Weather Service · punkt rosy", "https://www.weather.gov/crp/weather_education"],
   ["NIST · przeliczanie stóp i węzłów na jednostki metryczne", "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9"],

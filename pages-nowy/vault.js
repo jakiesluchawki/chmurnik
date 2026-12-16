@@ -1,6 +1,7 @@
 // In production only the brand-new field book and drawings need these
 // keys. The reader, journal, lessons and labs still use their 1.6 storage.
 import { published } from "./platform.js";
+import { languageStorage } from "./review/language.js";
 
 export const keyFor = name => (published ? "chmurnik:wyprawy:v1:" : "chmurnik:nowy:v1:") + name;
 export function separate(getStorage) {
@@ -11,8 +12,11 @@ export function separate(getStorage) {
   };
 }
 
-export const local = separate(() => window.localStorage);
-export const session = separate(() => window.sessionStorage);
+const device = () => window.localStorage;
+const tab = () => window.sessionStorage;
+export const local = separate(device);
+export const session = separate(tab);
+export const languageStore = languageStorage(device, tab);
 export const journalDB = {
   open(name, version) { return window.indexedDB.open(keyFor(name), version); },
 };

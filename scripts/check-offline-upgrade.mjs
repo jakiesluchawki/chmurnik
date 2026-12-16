@@ -227,12 +227,15 @@ try {
   const originalStorage = await stored();
   report.originalStorageSha256 = hash(JSON.stringify(originalStorage));
   assert.equal(originalStorage.stores.photos.length, 1);
-  await page.waitForFunction(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return registration?.active?.state === "activated" && navigator.serviceWorker.controller;
-  }, undefined, { timeout: 45000 });
+  // A persistent profile can finish saving the observation while the
+  // offline package is still installing. Wait for the worker controlling
+  // this document before sending it the first atlas request.
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated",
+    undefined, { timeout: 45000 });
   await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
+    const registration = await navigator.serviceWorker.ready;
+    if (registration.active !== navigator.serviceWorker.controller)
+      throw new Error("Unexpected worker controlling the baseline document");
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error("Atlas cache timed out")), 45000);
       const receive = event => {
@@ -289,7 +292,22 @@ try {
   assert.equal(hash(await page.evaluate(async key => (await caches.match(key)).text(), prefix)), report.after.html,
     "Offline navigation is backed by the exact new release HTML");
   await page.getByRole("button", { name: "Zapisz zmiany", exact: true }).waitFor();
-  assert.equal(hash(JSON.stringify(await stored())), report.originalStorageSha256, "Storage survives update exactly");
+  // 1.8 adds one language marker at first launch. Compare *all* prior
+  // entries, image bytes, metadata and local keys, including bookmarks.
+  const snapshot = async (choice) => {
+    const current = await stored();
+    const key = "chmurnik:language:v1";
+    if (!Object.hasOwn(originalStorage.localStorage, key) && Object.hasOwn(current.localStorage, key)) {
+      const language = current.localStorage[key];
+      if (!choice) assert(["pl", "auto"].includes(language));
+      report.initialPreference ??= language;
+      assert.equal(language, choice ?? report.initialPreference);
+      delete current.localStorage[key];
+    }
+    return current;
+  };
+  assert.deepEqual(await snapshot(), originalStorage, "Previous storage survives update exactly");
+  assert.equal(hash(JSON.stringify(await snapshot())), report.originalStorageSha256, "Existing data digest");
   report.checks.storageAfterUpdate = true;
   report.checks.activationOffline = true;
   report.afterCaches = await page.evaluate(() => caches.keys());
@@ -298,8 +316,35 @@ try {
   await ready();
   await page.getByRole("button", { name: "Zapisz zmiany", exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector("img.sky-detail-photo")?.naturalWidth > 0);
-  assert.equal(hash(JSON.stringify(await stored())), report.originalStorageSha256);
+  assert.equal(hash(JSON.stringify(await snapshot())), report.originalStorageSha256);
   report.checks.photoAndStorageOffline = true;
+  if (report.initialPreference) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const polish = "Język / Language · Polski";
+    const favorite = page.getByLabel("Ulubiona obserwacja");
+    await favorite.uncheck();
+    await button(polish).click();
+    await button("English").click();
+    await page.getByRole("dialog").getByRole("alert").getByText(/niezapisane/).waitFor();
+    await button("Zamknij").click();
+    await favorite.check();
+    await button(polish).click();
+    await button("English").click();
+    await button("Save changes").waitFor();
+    await page.waitForFunction(() => document.querySelector("img.sky-detail-photo")?.naturalWidth > 0);
+    assert.equal(new URL(page.url()).hash, observationRoute);
+    assert.deepEqual(await snapshot("en"), originalStorage);
+    await page.reload();
+    await button("Save changes").waitFor();
+    await button("Language / Język · English").click();
+    const back = report.initialPreference === "auto" ? /^Automatic/ : /^Polski$/;
+    await page.getByRole("dialog").getByRole("button", { name: back }).click();
+    await button("Zapisz zmiany").waitFor();
+    assert.equal(new URL(page.url()).hash, observationRoute);
+    assert.deepEqual(await snapshot(), originalStorage);
+    report.checks.unsavedEditProtected = true;
+    report.checks.languageRoundTripOffline = true;
+  }
   report.atlas = await page.evaluate(async expected => {
     const results = [];
     for (const [url, sha256] of Object.entries(expected)) {

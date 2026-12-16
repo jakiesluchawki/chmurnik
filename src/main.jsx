@@ -38,11 +38,11 @@ createRoot(document.getElementById("root")).render(
 );
 
 if (isNative) {
-  window.addEventListener("load", () => {
-    requestAnimationFrame(() => {
-      SplashScreen.hide({ fadeOutDuration: 320 }).catch(() => {});
-    });
+  const dismiss = () => requestAnimationFrame(() => {
+    SplashScreen.hide({ fadeOutDuration: 320 }).catch(() => {});
   });
+  if (document.readyState === "complete") dismiss();
+  else window.addEventListener("load", dismiss, { once: true });
 } else if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`)

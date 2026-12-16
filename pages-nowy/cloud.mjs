@@ -4,8 +4,7 @@ import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import { bundledWorkshops, completeOfflineManifest, pagesIllustrations } from "../vite.config.mjs";
 import { publicInformationPages } from "../scripts/public-info-pages.mjs";
-import weather from "../weather-preview/vite.config.mjs";
-import { edition } from "./edition.mjs";
+import { buildWorkshops, productionLanguages } from "../bilingual/build.mjs";
 
 // Build for the domain root separately from both Pages and Capacitor.
 // The existing workshop URL, its manifest and its relative media stay intact.
@@ -17,34 +16,8 @@ const once = (code, needle, replacement) => {
   return code.replace(needle, replacement);
 };
 
-await build({
-  ...weather, ...config,
-  plugins: [...weather.plugins, {
-    name: "chmurnik-cloud-workshops",
-    enforce: "pre",
-    transform(code, id) {
-      if (id === resolve("weather-preview/main.jsx")) {
-        return once(code, "https://jakiesluchawki.github.io/chmurnik/", "https://chmurnik.cloud/") +
-          '\nimport "../pages-nowy/pogoda.css";\nimport "../pages-nowy/photos.css";\n';
-      }
-      if (id === resolve("weather-preview/learning/LearningStudio.jsx")) {
-        return once(once(code, "${mainSite}#/laboratorium", "${mainSite}#/pracownia"),
-          ">Laboratorium <ArrowRight", ">Wszystkie ćwiczenia <ArrowRight");
-      }
-    },
-  }],
-  build: { ...weather.build, outDir: directory, reportCompressedSize: false },
-});
-
-const { output } = await build({
-  ...config,
-  base: "/",
-  resolve: { alias: {
-    "@capacitor/core": resolve("pages-nowy/web.js"),
-    "@capacitor/camera": resolve("pages-nowy/web.js"),
-  } },
-  plugins: [
-    { name: "chmurnik-cloud-entry",
+await buildWorkshops(config.mode, directory);
+const entry = { name: "chmurnik-cloud-entry",
       transformIndexHtml: {
         order: "pre",
         handler(html) {
@@ -58,18 +31,20 @@ const { output } = await build({
           };
         },
       },
-    },
-    edition({ cloud: true }), react(), publicInformationPages(),
-    pagesIllustrations(), bundledWorkshops({ directory }), completeOfflineManifest(),
-  ],
-  build: {
+    };
+const aliases = { alias: {
+    "@capacitor/core": resolve("pages-nowy/web.js"),
+    "@capacitor/camera": resolve("pages-nowy/web.js"),
+  } };
+const options = {
     outDir, emptyOutDir: true, reportCompressedSize: false,
     rollupOptions: {
       output: {
         assetFileNames(asset) {
           // Include all eight new illustrations in the normal offline shell.
+          const pair = asset.originalFileNames.some(name => name.includes("pages-species/art/"));
           const field = asset.originalFileNames.some(name => /pages-(nowy|proby\/teren)\/art\//.test(name));
-          return "assets/" + (field ? "lab-wyprawy-" : "") + "[name]-[hash][extname]";
+          return "assets/" + (pair ? "lab-species-" : field ? "lab-wyprawy-" : "") + "[name]-[hash][extname]";
         },
         manualChunks(id) {
           if (id.includes("node_modules/@phosphor-icons/")) return "symbols";
@@ -78,7 +53,13 @@ const { output } = await build({
         },
       },
     },
-  },
+  };
+const { output } = await build({
+  ...config, base: "/", resolve: aliases, build: options,
+  plugins: [
+    entry, ...productionLanguages({ entry, resolve: aliases, build: options, art: pagesIllustrations }),
+    react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops({ directory }), completeOfflineManifest(),
+  ],
 });
 
 const scripts = output.filter(file => file.fileName.endsWith(".js"));
@@ -90,7 +71,8 @@ for (const marker of ["getUserMedia", "speechSynthesis", "chmurnik:nowy:", "nowy
 for (const file of scripts.filter(file => file.type === "chunk")) {
   assert(!file.code.includes('"/chmurnik/'), "Pages path in " + file.fileName);
 }
-for (const marker of ["Ruszaj na wyprawę", "cloud-recognition:progress", "chmurnik-observations",
+for (const marker of ["Search Chmurnik", "Weather for pilots", "chmurnik:language:v1",
+  "chmurnik:reader-once:v1", "Ruszaj na wyprawę", "cloud-recognition:progress", "chmurnik-observations",
   "chmurnik:wyprawy:v1:", "pogoda-preview/index.html", "/service-worker.js", "SKIP_WAITING"]) {
   assert(code.includes(marker), "Missing production integration: " + marker);
 }

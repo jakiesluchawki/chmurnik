@@ -10,6 +10,9 @@ import { nextTrip } from "../pages-proby/teren/notes.js";
 import { FieldBook, landscapes } from "./FieldBook.jsx";
 import { useFieldRoutes } from "./FieldRoutes.jsx";
 import { Search } from "./Navigation.jsx";
+import { Language } from "./review/Language.jsx";
+import { SpeciesPage } from "../pages-species/Species.jsx";
+import { Training } from "../pages-species/Training.jsx";
 import { journeys, tripFor } from "./journeys.js";
 import "../pages-proby/panels.css";
 import "../pages-proby/teren/teren.css";
@@ -73,6 +76,7 @@ function Navigation({ route, navigate, workspaceItems, nativeNavigation, recogni
         aria-haspopup="dialog" aria-keyshortcuts="Meta+k" title="Szukaj w Chmurniku (⌘ K)">
         <MagnifyingGlass size={22} aria-hidden="true"/><span>Szukaj</span><kbd aria-hidden="true">⌘K</kbd>
       </button>
+      <Language/>
       <button type="button" className="apple-more" onClick={() => open("more")} aria-haspopup="dialog"
         aria-expanded={dialog === "more"} data-selected={inMore}>Więcej <CaretDown size={16} aria-hidden="true"/></button>
     </header>
@@ -116,12 +120,20 @@ function Photo(props) {
 export default function NativeField({ Reader, route, navigate }) {
   const field = useFieldRoutes(route);
   const [dialog, open] = useState(null);
-  const [section] = field.parts;
+  const [section, view, id, frame, detail] = field.parts;
+  const page = props => {
+    if (section === "atlas" && view === "gatunki")
+      return <SpeciesPage ids={id} frame={frame} caseNumber={detail} navigate={navigate}/>;
+    if (section === "atlas" && view === "trening")
+      return <Training id={id} assessment={frame === "sprawdz"} caseNumber={detail}
+        settings={frame === "ustaw" ? detail : undefined} navigate={navigate}/>;
+    return field.page(props);
+  };
   const area = (field.trip || ["wyprawy", "pracownia", "notes", "metar"].includes(section)) ? section : null;
   useLayoutEffect(() => { open(null); }, [route]);
   return <div id="teren">
     <FieldBook.Provider value={field.book}>
-      <Reader route={route} navigate={navigate} field={{ ...field, area, Navigation, Photo, Expedition, dialog, open }}/>
+      <Reader route={route} navigate={navigate} field={{ ...field, area, page, Navigation, Photo, Expedition, Language, dialog, open }}/>
     </FieldBook.Provider>
   </div>;
 }

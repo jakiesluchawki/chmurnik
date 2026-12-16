@@ -251,7 +251,8 @@ test("npm build orchestration stages workshops once without recursion and reache
   assert.doesNotMatch(pkg.scripts["weather:bundle"], /npm run build/);
   assert.equal(pkg.scripts["ios:sync"], "CHMURNIK_BASE_PATH=/ npm run build -- --mode native && cap sync ios");
   const release = await read("scripts/build-web-release.sh");
-  assert.match(release, /npm run build:cloud\s+\(\s+cd build\/web-wyprawy\s+test -s pogoda-preview\/index.html\s+test -s pogoda-preview\/bundle-manifest.json\s+test -s service-worker.js\s+zip -q -r/);
+  assert.match(release, /npm run build:cloud\s+\(\s+cd build\/web-wyprawy\s+test -s pogoda-preview\/index.html\s+test -s pogoda-preview\/bundle-manifest.json\s+test -s service-worker.js\s+test -s support-en.html\s+test -s privacy-en.html\s+zip -q -r/);
   assert.match(release, /npm run build:pages\ntest -s dist\/pogoda-preview\/index.html/);
-  assert.match(release, /node pages-proby\/build.mjs\nnode pages-nowy\/build.mjs\nmv /);
+  assert.match(release, /node --test .*pages-en\/\*\.test\.mjs/);
+  assert.match(release, /node pages-proby\/build.mjs\nnode pages-nowy\/build.mjs\nnode pages-nowy\/build.mjs --english\ntest -s dist\/en\/index.html\ntest -s dist\/start\/index.html\nmv /);
 });

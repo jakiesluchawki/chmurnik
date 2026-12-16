@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { sera, met, faa, imgw } from "./links.js";
+import { sera, met, faa, wmo782 } from "./links.js";
 import { feet, usComparison } from "./sky.js";
 import { recentContext } from "./runway.js";
 import "./sky.css";
@@ -16,7 +16,7 @@ function Recent({context}) {
       "RA means moderate rain at the time of observation. RERA can indicate heavier rain earlier. It does not mean the rain has stopped.")}</p>}
     {context==="eased" && <p>{tr("RETSRA oznacza wcześniejszą burzę z deszczem. W chwili obserwacji pada słaby deszcz (-RA). W zapisie +TSRA plus odnosi się do natężenia opadu.",
         "RETSRA indicates an earlier thunderstorm with rain. Light rain (-RA) is falling at the time of observation. In +TSRA the plus sign describes the intensity of the precipitation.")}</p>}
-    <a href={imgw.replace("#page=24", "#page=31")} target="_blank" rel="noreferrer">WMO · RE (PDF)</a>
+    <a href={wmo782} target="_blank" rel="noreferrer">WMO · RE</a>
   </details>;
 }
 
@@ -89,7 +89,7 @@ export function ReadingExample({reading, synthetic}) {
         "U indicates an increase, D a decrease and N no clear trend over the previous 10 minutes. A missing letter does not mean conditions were steady.")}</p>}
       {runwayRanges.some(row=>row.high!=null) && <p>{tr("V rozdziela dolną i górną wartość zmiennego zasięgu. Kolejność liczb nie wskazuje kierunku zmiany.",
         "V separates the lower and upper values of a variable range. Their order gives no direction of change.")}</p>}
-      <p><a href={imgw.replace("#page=24","#page=17")} target="_blank" rel="noreferrer">WMO · RVR (PDF)</a>
+      <p><a href={wmo782} target="_blank" rel="noreferrer">WMO · RVR</a>
         {" · "}<a href={met} target="_blank" rel="noreferrer">EASA · MET.TR.205(c)</a>
         {" · "}<a href="https://www.faa.gov/sites/faa.gov/files/FAA-H-8083-28B.pdf#page=295" target="_blank" rel="noreferrer">FAA · RVR (PDF)</a></p>
     </details>}
@@ -97,7 +97,7 @@ export function ReadingExample({reading, synthetic}) {
       <strong>{tr("Zgłoszony uskok wiatru", "Reported wind shear")}</strong>
       {windShear.map((row,i)=><p key={i}><code>{row.code}</code>{" · "}{row.detail}</p>)}
       <p>{tr("Same składowe wiatru przy powierzchni nie opisują uskoku.", "Surface wind components alone do not describe the shear.")}</p>
-      <a href={imgw.replace("#page=24","#page=32")} target="_blank" rel="noreferrer">WMO · WS (PDF)</a>
+      <a href={wmo782} target="_blank" rel="noreferrer">WMO · WS</a>
     </div>}
     <Recent context={recentContext(reading.groups)}/>
   </>;
@@ -164,7 +164,7 @@ export function SkyRule() {
       "A report can omit layers. A European METAR reports clouds of operational significance. These include CB and TCU at any height and clouds with a base below 5,000 ft or the highest minimum sector altitude, whichever is higher. The ceiling has a separate definition.")}</p>
     <p><a href={sera} target="_blank" rel="noreferrer">{tr("SERA, art. 2 pkt 50 i 53", "SERA, Article 2(50) and (53)")}</a>
       {" · "}<a href={met} target="_blank" rel="noreferrer">Part-MET · MET.TR.205</a>
-      {" · "}<a href={imgw} target="_blank" rel="noreferrer">WMO · METAR (PDF)</a>
+      {" · "}<a href={wmo782} target="_blank" rel="noreferrer">WMO · METAR</a>
       {" · "}<a href={faa} target="_blank" rel="noreferrer">FAA / ICAO · Ceiling</a>
       {" · "}<a href="https://www.faa.gov/sites/faa.gov/files/FAA-H-8083-28B.pdf#page=301" target="_blank" rel="noreferrer">FAA · OVC250, VV001 (PDF)</a></p>
   </details>;

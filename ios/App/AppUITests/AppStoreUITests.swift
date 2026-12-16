@@ -15,7 +15,14 @@ final class AppStoreUITests: XCTestCase {
         // A failed rotation test must not change the next test's starting layout.
         XCUIDevice.shared.orientation = .portrait
         #endif
-        app.launchArguments = ["-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL"]
+        let bilingual = name.contains("BilingualStore")
+        if bilingual {
+            try XCTSkipUnless(ProcessInfo.processInfo.environment["CHMURNIK_QA_BILINGUAL"] == "1",
+                              "Only for isolated bilingual QA devices")
+        }
+        app.launchArguments = bilingual
+            ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            : ["-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL"]
         app.launch()
         #if targetEnvironment(macCatalyst)
         app.activate()
@@ -25,10 +32,10 @@ final class AppStoreUITests: XCTestCase {
         #if !targetEnvironment(macCatalyst)
         rotateTablet(landscape: false)
         #endif
-        let skip = app.buttons["Pomiń"].firstMatch
+        let skip = app.buttons[bilingual ? "Skip" : "Pomiń"].firstMatch
         if skip.exists {
             #if targetEnvironment(macCatalyst)
-            tap("Pomiń")
+            tap(bilingual ? "Skip" : "Pomiń")
             #else
             skip.tap()
             #endif
@@ -38,7 +45,8 @@ final class AppStoreUITests: XCTestCase {
     private func waitForBundledUI() {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 45))
         // On every cold start the WKWebView exists before the bundled interface is interactive.
-        let initialControl = app.buttons.matching(NSPredicate(format: "label IN %@", ["Pomiń", "Dziś"])).firstMatch
+        let labels = name.contains("BilingualStore") ? ["Skip", "Today", "Pomiń", "Dziś"] : ["Pomiń", "Dziś"]
+        let initialControl = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
         XCTAssertTrue(initialControl.waitForExistence(timeout: 45), "The bundled interface did not render")
     }
 
@@ -1346,6 +1354,93 @@ final class AppStoreUITests: XCTestCase {
         capture("17-depesza")
         tapElement(app.links["Otwórz dyżur"].firstMatch, label: "Dyżur")
         XCTAssertTrue(visibleText("Dyżur na lotnisku"))
+    }
+
+    private func englishSearch(_ phrase: String, result: String) {
+        tapElement(dialogTrigger("Search Chmurnik"), label: "Search Chmurnik")
+        let input = dialogTrigger("Search all materials")
+        XCTAssertTrue(input.waitForExistence(timeout: 12))
+        input.tap()
+        input.typeText(phrase)
+        let hit = app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", result)).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 12))
+        #if !targetEnvironment(macCatalyst)
+        // The narrow outer display can show only the code breakdown above
+        // the keyboard. Submit the exact match instead of tapping behind it.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists && hit.frame.maxY >= keyboard.frame.minY - 40 {
+            input.typeText("\n")
+            XCTAssertTrue(input.waitForNonExistence(timeout: 12))
+            return
+        }
+        #endif
+        tapElement(hit, label: result)
+        XCTAssertTrue(input.waitForNonExistence(timeout: 12))
+    }
+
+    private func edition(_ language: String, to selection: String) {
+        tapElement(dialogTrigger(language), label: language)
+        tapElement(dialogTrigger(selection), label: selection)
+        XCTAssertTrue(dialogTrigger(selection == "English" ? "Language / Język · English" : "Język / Language · Polski")
+            .waitForExistence(timeout: 18))
+    }
+
+    func test36BilingualStoreScreens() {
+        if dialogTrigger("Język / Language · Polski").exists {
+            edition("Język / Language · Polski", to: "English")
+        }
+        tap("Today")
+        XCTAssertTrue(dialogTrigger("Language / Język · English").waitForExistence(timeout: 12))
+        capture("18-en-home", fullScreen: true)
+        tap("Layers")
+        XCTAssertTrue(button("Layers").waitForExistence(timeout: 10))
+        capture("18-en-layers", fullScreen: true)
+        tap("Field trips")
+        let trip = app.links.matching(NSPredicate(format: "label IN %@", ["Start a field trip", "Resume field trip"])).firstMatch
+        XCTAssertTrue(trip.waitForExistence(timeout: 12))
+        capture("18-en-trips", fullScreen: true)
+        tapElement(trip, label: trip.label)
+        capture("18-en-field", fullScreen: true)
+        tap("Today")
+        let more = dialogTrigger("More")
+        if more.exists { tapElement(more, label: "More") }
+        tap("METAR station")
+        capture("18-en-metar", fullScreen: true)
+        tap("Today")
+        englishSearch("sc cas", result: "Stratocumulus castellanus")
+        XCTAssertTrue(visibleText("Stratocumulus castellanus"))
+        capture("18-en-sc-cas", fullScreen: true)
+        let compare = app.links["Compare with Stratocumulus stratiformis"].firstMatch
+        tapElement(compare, label: "Compare with stratiformis")
+        XCTAssertTrue(visibleText("Compare species"))
+        capture("18-en-comparison", fullScreen: true)
+        edition("Language / Język · English", to: "Polski")
+        XCTAssertTrue(visibleText("Porównaj gatunki"))
+        capture("18-pl-comparison", fullScreen: true)
+        app.terminate()
+        app.launch()
+        waitForBundledUI()
+        XCTAssertTrue(dialogTrigger("Język / Language · Polski").waitForExistence(timeout: 12))
+        edition("Język / Language · Polski", to: "English")
+        XCTAssertTrue(button("Today").waitForExistence(timeout: 12))
+    }
+
+    func test37BilingualStoreWeather() {
+        if dialogTrigger("Język / Language · Polski").exists {
+            edition("Język / Language · Polski", to: "English")
+        }
+        tap("Today")
+        englishSearch("radar", result: "Tracking radar echoes")
+        XCTAssertTrue(visibleText("Tracking radar echoes"))
+        capture("18-en-radar", fullScreen: true)
+        edition("Language / Język · English", to: "Polski")
+        XCTAssertTrue(visibleText("Ruch echa radarowego"))
+        capture("18-pl-radar", fullScreen: true)
+        edition("Język / Language · Polski", to: "English")
+        tap("Today")
+        englishSearch("gust", result: "Gusts on the water")
+        XCTAssertTrue(visibleText("Gusts on the water"))
+        capture("18-en-sail", fullScreen: true)
     }
 
     func test07IsolatedMacPhotoAndPersistence() throws {

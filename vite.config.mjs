@@ -9,7 +9,7 @@ import { clouds } from "./src/data/clouds.js";
 import { taxonomyTerms } from "./src/data/encyclopedia.js";
 import { plates } from "./src/sky-atlas/plates.js";
 import { studyPlate, studyTerm } from "./src/sky-atlas/cechy/studies.js";
-import { edition } from "./pages-nowy/edition.mjs";
+import { buildWorkshops, productionLanguages } from "./bilingual/build.mjs";
 
 const base = process.env.CHMURNIK_BASE_PATH || "/";
 const workshopDirectory = fileURLToPath(new URL("./build/weather-bundle/", import.meta.url));
@@ -78,16 +78,22 @@ export async function workshopBundleFiles(directory) {
 
 export function bundledWorkshops({ directory = process.env.CHMURNIK_WORKSHOP_BUNDLE || workshopDirectory } = {}) {
   let sourceDirectory = resolve(directory);
+  let appleMode;
   return {
     name: "chmurnik-bundled-workshops",
     configResolved(config) {
       sourceDirectory = resolve(config.root, directory);
+      if (["native", "testflight"].includes(config.mode)) {
+        appleMode = config.mode;
+        sourceDirectory = resolve(config.root, "build/apple-workshops");
+      }
       const output = resolve(config.root, config.build.outDir);
       if (sourceDirectory === output || sourceDirectory.startsWith(`${output}${sep}`)) {
         throw new Error("Workshop staging must be outside the main build output directory.");
       }
     },
     async generateBundle() {
+      if (appleMode) await buildWorkshops(appleMode, sourceDirectory);
       const files = await workshopBundleFiles(sourceDirectory);
       for (const { file, source } of files) this.emitFile({ type: "asset", fileName: `${workshopPrefix}${file}`, source });
       this.emitFile({ type: "asset", fileName: `${workshopPrefix}bundle-manifest.json`, source: JSON.stringify({
@@ -183,6 +189,26 @@ export function completeOfflineManifest() {
   };
 }
 
+const appleBuild = {
+    rollupOptions: {
+      output: {
+        assetFileNames(asset) {
+          const field = asset.originalFileNames.some(name => /pages-(nowy|species|proby\/teren)\/art\//.test(name));
+          return "assets/" + (field ? "field-" : "") + "[name]-[hash][extname]";
+        },
+        manualChunks(id) {
+          if (id.includes("node_modules/@phosphor-icons/")) return "icons";
+          if (id.includes("node_modules/react-dom/") || id.includes("node_modules/react/")) {
+            return "react-runtime";
+          }
+          if (id.includes("node_modules/")) return "platform";
+          if (id.includes("/src/data/")) return "cloud-knowledge";
+          return undefined;
+        },
+      },
+    },
+  };
+
 export default defineConfig({
   base,
   optimizeDeps: {
@@ -196,20 +222,9 @@ export default defineConfig({
       clientFiles: ["./src/main.jsx"],
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("node_modules/@phosphor-icons/")) return "icons";
-          if (id.includes("node_modules/react-dom/") || id.includes("node_modules/react/")) {
-            return "react-runtime";
-          }
-          if (id.includes("node_modules/")) return "platform";
-          if (id.includes("/src/data/")) return "cloud-knowledge";
-          return undefined;
-        },
-      },
-    },
-  },
-  plugins: [edition({ apple: true }), react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops(), completeOfflineManifest()],
+  build: appleBuild,
+  plugins: [
+    ...productionLanguages({ apple: true, art: pagesIllustrations, build: appleBuild }),
+    react(), publicInformationPages(), pagesIllustrations(), bundledWorkshops(), completeOfflineManifest(),
+  ],
 });

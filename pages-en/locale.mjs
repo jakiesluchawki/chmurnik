@@ -101,8 +101,9 @@ export function translate(code, messages) {
   return output + code.slice(offset);
 }
 
-export function englishPreview() {
+export function englishPreview({ published = false } = {}) {
   const messages = JSON.parse(readFileSync(new URL("./en.json", import.meta.url)));
+  if (published) Object.assign(messages, JSON.parse(readFileSync(new URL("../bilingual/english.json", import.meta.url))));
   return {
     name: "chmurnik-english-preview",
     enforce: "pre",
@@ -171,12 +172,13 @@ export function englishPreview() {
         'if (!["niska", "średnia", "wysoka"].includes(entry.confidence))',
         'if (entry.confidence === "average") entry={...entry,confidence:"średnia"};\n  $&');
       if (file === "pages-nowy/catalog.js") return source
+        .replace('["aparat", "zdjęcie", "biblioteka", "rozpoznaj"]', '["camera", "photo", "library", "identify", "picture", "image recognition", "photograph"]')
         .replace('["PPL", "SPL", "ATPL"]', '["PPL", "SPL", "ATPL", "glider", "gliding", "sailplane", "soaring", "flying", "aviation", "sailing", "pilot"]')
         .replace('["zorza", "zorza polarna", "aurora", "zorze", "noc"]', '["aurora", "aurora borealis", "aurora australis", "northern lights", "southern lights", "night", "noctilucent clouds", "nacreous clouds", "NLC"]')
         .replace('["wiatr boczny", "wiatr pozorny", "jacht"]', '["crosswind", "headwind", "tailwind", "apparent wind", "true wind", "yacht", "sailing"]')
         .replace('["layers/hazards", "Zagrożenia", "burze turbulencja oblodzenie"]', '["layers/hazards", "Zagrożenia", "thunderstorms turbulence aircraft icing airframe icing supercooled water wind shear low-level wind shear"]')
         .replace('["practice/metar", "Czytnik depesz", "METAR TAF wiatr"]', '["practice/metar", "Czytnik depesz", "METAR TAF wind light rain drizzle fog mist haze snow showers hail vertical visibility cloud base ceiling"]');
-      if (file === "pages-nowy/edition.css") {
+      if (file === "pages-nowy/edition.css" && !published) {
         return source + `
           @media (max-width: 355px) {
             .nw .nw-top { column-gap: 4px; }
@@ -185,7 +187,7 @@ export function englishPreview() {
           }`;
       }
       if (file === "pages-proby/Photo.jsx") return source.replaceAll("/chmurnik/#/", "/chmurnik/en/#/");
-      if (file === "pages-nowy/vault.js") return source.replace("chmurnik:nowy:", "chmurnik:en:");
+      if (!published && file === "pages-nowy/vault.js") return source.replace("chmurnik:nowy:", "chmurnik:en:");
       if (file === "pages-nowy/Navigation.jsx") return source
         .replace('"wiatr", "tęcza", "oblodzenie"', '"wind", "rainbow", "icing"');
       if (/^(src|weather-preview)\//.test(file) && /\.(m?js|jsx)$/.test(file))

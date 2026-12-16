@@ -1,5 +1,5 @@
-// Extend existing exercise routes only in the two Pages readers. Their
-// standard bookmark still applies whenever there is no explicit chapter.
+// The bilingual readers include the current chapter in exercise links.
+// The standard bookmark still applies when there is no explicit chapter.
 export function chapterLinks(file, original, once) {
   let code = original;
   const swap = (before, after) => { code = once(code, before, after); };

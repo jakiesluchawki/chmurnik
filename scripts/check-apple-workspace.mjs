@@ -275,7 +275,7 @@ try {
     await page.getByRole("link", { name: "Jak czytać Windy", exact: true }).click();
     await page.locator(".native-layer-shortcuts").waitFor();
   };
-  for (const [label,route] of [["Rozczytaj depeszę","practice/metar"],["Oblicz składowe wiatru","practice/wind"],["Zrozum warstwy mapy","practice/maps"]]) {
+  for (const [label,route] of [["Odczytaj depeszę","practice/metar"],["Oblicz składowe wiatru","practice/wind"],["Zrozum warstwy mapy","practice/maps"]]) {
     await openReader();
     await page.locator(".native-layer-shortcuts").getByRole("button", { name: new RegExp(label) }).click();
     await page.waitForURL(`**/#/${route}`);

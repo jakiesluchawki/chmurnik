@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Chmurnik uses the camera to take a sky photo. You can analyse it on this device and save it in My Sky.";
+"NSPhotoLibraryUsageDescription" = "Chmurnik analyses the photo you choose on this device to help identify a cloud. You can save the photo with your observation.";

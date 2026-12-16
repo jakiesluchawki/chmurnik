@@ -49,14 +49,14 @@ if (values.laboratory || values.atlas) {
     .map(file => readFileSync(resolve(publicDir, file), "utf8")).join("\n");
   assert.equal(info.ITSAppUsesNonExemptEncryption, false);
   assert.match(scripts(/^assets\/index-.*\.js$/), /Odczytaj pogodę na lotnisku krok po kroku/);
-  const laboratory = scripts(/^assets\/(?:Laboratory|MetarStation)-.*\.js$/);
+  const laboratory = scripts(/^assets\/(?:Laboratory|MetarStation|index)-.*\.js$/);
   assert.match(laboratory, /Ile stopni jest na lotnisku/);
   assert.match(laboratory, /Zacznij od zera/);
   assert.match(laboratory, /laboratorium\/metar\/na-probe/);
   assert.doesNotMatch(readFileSync(resolve(publicDir, "index.html"), "utf8"), /["']\/chmurnik\//);
   const folders = ["src/laboratory/art"];
   if (values.atlas || actual.some(name => name.startsWith("assets/lab-plate-"))) {
-    const atlas = scripts(/^assets\/(?:AtlasStudio|Studio|FieldBook)-.*\.js$/);
+    const atlas = scripts(/^assets\/(?:AtlasStudio|Studio|FieldBook|index)-.*\.js$/);
     for (const phrase of ["Narysuj chmurę", "Obłoki srebrzyste", "Pogoda dla pilotów", "TEMPO"]) {
       assert.ok(atlas.includes(phrase), "Missing atlas activity: " + phrase);
     }
@@ -87,7 +87,44 @@ if (values.laboratory || values.atlas) {
     for (const text of ["Szukaj w Chmurniku", "Ruszaj na wyprawę", "Stacja METAR", "Rozpocznij wyprawę"]) {
       assert.ok(field.includes(text), "Missing field activity: " + text);
     }
-    assert.ok(scripts(/^assets\/FieldBook-.*\.js$/).includes("wyprawy:v1:"));
+    const multilingual = actual.some(file => /^assets\/language-[a-f0-9]+\.js$/.test(file));
+    assert.ok(scripts(/^assets\/(?:FieldBook|index)-.*\.js$/).includes("wyprawy:v1:"));
+    if (multilingual) {
+      const index = scripts(/^assets\/index-.*\.js$/);
+      const language = scripts(/^assets\/language-.*\.js$/);
+      assert(language.includes("chmurnik:language:v1"));
+      for (const prefix of ["index", "NativeField", "Reader", "SkyTrials", "Laboratory"]) {
+        const pair = actual.filter(name => name.startsWith("assets/" + prefix + "-") && name.endsWith(".js"));
+        assert.equal(pair.length, 2, "PL/EN programme: " + prefix);
+        if (prefix === "index") for (const name of pair) assert(language.includes(name.slice(7)));
+      }
+      for (const text of ["Search Chmurnik", "Weather for pilots", "Draw a cloud"]) {
+        assert.ok(field.includes(text), "Missing English field activity: " + text);
+      }
+      for (const phrase of ["Identify from a photo", "Stratocumulus castellanus", "Save changes"]) {
+        assert.ok(index.includes(phrase), "Missing English control or species name: " + phrase);
+      }
+      for (const [source, translated] of [
+        ["To zdjęcie z atlasu, nie widok dzisiejszej pogody.", "This atlas photo is for practice."],
+        ["To wskazówka, nie potwierdzenie.", "Check this suggestion against the atlas before identifying the cloud."],
+      ]) {
+        const entries = actual.filter(name => /^assets\/index-.*\.js$/.test(name))
+          .map(name => readFileSync(resolve(publicDir, name), "utf8"));
+        assert(entries.some(text => text.includes(source) && !text.includes(translated)), "Missing Polish caption");
+        assert(entries.some(text => text.includes(translated) && !text.includes(source)), "Missing English caption");
+      }
+      const art = files(resolve(root, "pages-species/art")).filter(name => name.endsWith(".webp"));
+      assert.equal(art.length, 15);
+      for (const file of art) {
+        const digest = hash(resolve(root, "pages-species/art", file));
+        assert.equal(Object.values(assets).filter(value => value === digest).length, 1, "Shared species illustration: " + file);
+      }
+      for (const lang of ["pl", "en"]) {
+        const strings = name => JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", name], { encoding: "utf8" }));
+        const file = lang + ".lproj/InfoPlist.strings";
+        assert.deepEqual(strings(resolve(resources, file)), strings(resolve(root, "ios/App/App", file)));
+      }
+    } else assert.notEqual(info.CFBundleShortVersionString, "1.8", "Missing language selector");
     const code = scripts(/^assets\/.*\.js$/);
     for (const banned of [":nowy:", "demonstracja bez aparatu", "Wersja próbna", "VITE_QA_", '"/chmurnik/', "speechSynthesis"]) {
       assert.ok(!code.includes(banned), "Unexpected preview code: " + banned);
