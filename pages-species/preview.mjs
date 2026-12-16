@@ -16,15 +16,22 @@ export function speciesPreview(english) {
       ['"Sytuacje do przećwiczenia dla SPL, PPL i ATPL."', JSON.stringify(caption)],
     ],
     "pages-nowy/main.jsx": [
-      ['const [, view, ids, frame] = parts;', '$&\n  if (view === "trening") return <WeatherPractice id={ids}/>;\n  if (view === "gatunki") return <SpeciesPage ids={ids} frame={frame}/>;'],
+      ['const [, view, ids, frame] = parts;', '$&\n  if (view === "trening") return <WeatherPractice id={ids} assessment={frame === "sprawdz"} caseNumber={parts[4]} settings={frame === "ustaw" ? parts[4] : undefined} navigate={navigate}/>;\n  if (view === "gatunki") return <SpeciesPage ids={ids} frame={frame} caseNumber={parts[4]} navigate={navigate}/>;'],
     ],
     "pages-nowy/Navigation.jsx": [
-      ['const results = findMaterials(query);', 'const results = pairResults(query, findMaterials(query));'],
-      ['<a href="#/atlas/spis"', '<a href="#/atlas/gatunki" onClick={close}>Gatunki chmur · 29 <ArrowRight size={18}/></a>$&'],
-      ...english ? [] : [['<a href="../proby/"','<a href={"../en/" + location.hash} lang="en" hrefLang="en">English</a>$&']],
+      ['const results = findMaterials(query);', 'const {results, help} = pairResults(query, findMaterials(query));'],
+      ['<p className="tr-hint" role="status">', '{help && <div role="status">{help}</div>}$&'],
+      ['["Cirrus", "baranki", "METAR"', '["Sc cas", "Sc str pe", "VV002", "Cirrus", "baranki", "METAR"'],
+      ['maxLength={100}', 'maxLength={160}'],
+      ['<a href="#/atlas/spis"', '<a href="#/atlas/gatunki" onClick={close}>' +
+        (english ? "Genus and species · 29 pairs" : "Rodzaj i gatunek · 29 par") + ' <ArrowRight size={18}/></a>$&'],
     ],
     "pages-proby/teren/Atlas.jsx": [
       ['<div className="tr-categories"', '<SpeciesStrip query={query}/>$&'],
+      ['<button className="tr-link" disabled={!results.length}', '{!readName(query) && <>$&'],
+      ['Indeks WMO · {terms.length}</button>', '$&</>}'],
+      ['const results = !q ? plates', 'const results = readName(query) ? [] : !q ? plates'],
+      ['const terms = searchTaxonomyTerms(illustratedTerms', 'const terms = readName(query) ? [] : searchTaxonomyTerms(illustratedTerms'],
       ['!results.length && !terms.length &&', '!asksGuide(query) && !matchPairs(query).length && $&'],
     ],
     "src/App.jsx": [
@@ -33,9 +40,9 @@ export function speciesPreview(english) {
        'const selectCloud = (id, imageId, options) => {const pair=byName(id,options?.fromTerm); if(pair) location.hash=speciesLink(pair); else setSelection({id,imageId,...options});};'],
       ['setSelection({ id, fromTerm: termId });', 'selectCloud(id, undefined, {fromTerm:termId});'],
       ['{studio && <Suspense fallback={<p role="status">Rozkładam plansze…</p>}>', '{(tab==="atlas" || tab==="encyclopedia") && <SpeciesStrip/>}$&'],
-      ['{hasAtlasQuery ? (\n            <AtlasSearchResults','{hasAtlasQuery && <SpeciesStrip query={query}/>}\n          $&'],
+      ['{hasAtlasQuery ? (\n            <AtlasSearchResults','{hasAtlasQuery && <SpeciesStrip query={query}/>}\n          {hasAtlasQuery ? readName(query) ? null : (\n            <AtlasSearchResults'],
       ['const hasResults = cloudResults.length', 'const hasResults = asksGuide(query) || matchPairs(query).length > 0 || cloudResults.length'],
-      ['? `${formatPolishCount(filtered.length, "rodzaj"', '? matchPairs(query).length ? "Rodzaj i gatunek · " + matchPairs(query).length : `${formatPolishCount(filtered.length, "rodzaj"'],
+      ['? `${formatPolishCount(filtered.length, "rodzaj"', '? readName(query) ? "WMO · " + readName(query).code : matchPairs(query).length ? "Rodzaj i gatunek · " + matchPairs(query).length : `${formatPolishCount(filtered.length, "rodzaj"'],
     ],
     "src/sky-atlas/AtlasStudio.jsx": [
       ['Pogoda dla pilotów <ArrowRight', hub+' <ArrowRight'],
@@ -59,6 +66,7 @@ export function speciesPreview(english) {
         source=source.replace(needle,replacement);
       }
       return 'import { Training as WeatherPractice, TrainingMenu } from "' + path + 'Training.jsx";\n'
+        + 'import { readName } from "' + path + 'names.js";\n'
         + 'import { SpeciesPage, SpeciesStrip, pairResults, asksGuide } from "' + path + 'Species.jsx";\n'
         + 'import { byName, matchPairs, speciesLink } from "' + path + 'pairs.js";\n' + source;
     },

@@ -489,3 +489,27 @@ interactive exercises in four tracks. The tab stores only completed IDs,
 separately for each preview. The 53 Pages tests include coverage, wind,
 TAF windows and storage fallback. Use fictional data for study only.
 Await the requested field review and owner acceptance for other platforms.
+
+### 2026-12-16 · English editorial revision and shared weather corrections
+
+The owner asked to proceed with the editorial work while the field
+reviewer is unavailable. The release scope remains GitHub Pages in both
+languages. Owner acceptance and field review are pending for other
+platforms. The choice of automatic language with an optional remembered
+override is a prototype recommendation.
+
+The original 10,177-entry English dictionary received an editorial pass.
+The bilingual review adapters apply 234 matched corrections across 32
+source files, plus changes to specific activities. The Atlas supports
+compound WMO names, optional origin, visible cues and two new cases for
+each of the eight weather exercises. The reader distinguishes a reported
+base, the SERA ceiling, vertical visibility, runway visual range and
+prevailing visibility. FAA differences are explained in both languages.
+Use the case examples for learning only.
+
+The shared start address follows browser language or an explicit setting.
+The previews keep journals, scores and downloads separate. Changing
+language can retain a chapter, exercise controls or a report open in this
+tab. The new route back from each exercise identifies the exact chapter
+without copying a learner's history. Consult pages-en/README.md and the
+16 December entries in both QA records for checks and limitations.

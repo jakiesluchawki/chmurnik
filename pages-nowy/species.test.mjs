@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pairs, matchPairs, sheet, byName, speciesLink } from "../pages-species/pairs.js";
-import { details } from "../pages-species/details.js";
+import { details, speciesClues } from "../pages-species/details.js";
 
 test("WMO Table 1 covers precisely 29 genus-species pairs, with one illustrated sheet per pair", () => {
   const expected = "ci-fib ci-unc ci-spi ci-cas ci-flo cc-str cc-len cc-cas cc-flo cs-fib cs-neb ac-str ac-len ac-cas ac-flo ac-vol sc-str sc-len sc-cas sc-flo sc-vol st-neb st-fra cu-hum cu-med cu-con cu-fra cb-cal cb-cap".split(" ");
@@ -19,11 +19,14 @@ test("WMO Table 1 covers precisely 29 genus-species pairs, with one illustrated 
     if(p.plate) {assert.ok(p.plate.clues.length>=2); continue;}
     const bytes=readFileSync(new URL("../pages-species/art/"+p.number+".webp",import.meta.url));
     assert.equal(bytes.toString("ascii",8,12),"WEBP");
-    const [xy,...labels]=details[p.number];
-    assert.equal(xy.length,4);
-    assert.ok(xy.every(n=>n>0 && n<100));
-    assert.equal(labels.length,4);
-    assert.ok(labels.every(label=>label.length>20));
+    const [pl,en]=[false,true].map(english=>speciesClues(p,english));
+    assert.equal(pl.length,2);
+    for (const [i,c] of pl.entries()) {
+      assert.notEqual(c.title,en[i].title);
+      assert.notEqual(c.text,en[i].text);
+      assert.equal(c.line,en[i].line);
+      assert.ok(en[i].text.length>20 && c.text.length>20);
+    }
   }
 });
 test("dictated names, shared species, both orders and impossible combinations",()=>{

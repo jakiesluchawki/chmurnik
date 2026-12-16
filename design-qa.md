@@ -1,5 +1,29 @@
 # CHMURNIK Field Companion QA
 
+## 2026-12-16 · Polish and English review on Pages
+
+The approved 1.7 field design, pink paper, olive navigation, type,
+photograph proportions and existing artwork remain in use. The language
+control fits the compact toolbar. PL and EN can be selected without a
+first-launch dialogue. The footer provides a direct alternative.
+
+- Checked 307 local views per language at 320 px and offline at 1440 px.
+  At 390 px, followed 214 exercise routes in each edition and checked the
+  lesson links against the originating chapter. The icing workshop returned
+  to chapter 2 even when the other edition had a bookmark at chapter 7.
+- Tried every illustrated species clue. All 116 controls across both
+  editions toggled the intended contour, title and explanation. The artwork
+  and real photographs are labelled separately. Checked the alternative
+  text, credit links and the flumen observation on a narrow screen.
+- Tested the METAR and TAF examples, selected groups, quiz feedback,
+  photo trip, keyboard marker and language switch in the in-app browser.
+  With the test server stopped, a missing second edition left the original
+  report intact. With both editions saved, switching worked offline.
+- Passed 1,156 application tests, 128 Pages tests and nine lesson checks.
+  The web builds passed. No speech or native camera workflow is enabled
+  here. These browser checks do not cover assistive technology or physical
+  Apple devices. See pages-nowy/design-qa.md and pages-en/README.md.
+
 ## 2026-12-15 · English Pages preview
 
 - Retained the 1.7 illustrations, photographic proportions, navigation and

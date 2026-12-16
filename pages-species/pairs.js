@@ -19,10 +19,13 @@ export const byName = (id, term) => pairs.find(p => p.cloud.id === id && p.speci
 export const speciesLink = p => "#/atlas/gatunki" + (p ? "/" + p.number : "");
 
 // Only repair unambiguous dictated forms. Short codes must match exactly.
-export function matchPairs(query) {
-  const q = normalizeCloudSearch(query).replace(/[.·-]+/g, " ").replace(/\s+/g," ").trim()
+export function cloudWords(query) {
+  return normalizeCloudSearch(query).replace(/[.·-]+/g, " ").replace(/\s+/g," ").trim()
     .replace(/\b(?:castle lanus|castell?anus|castlelanus)\b/g, "castellanus")
     .replace(/\bstratofi(?:rmis|lbis)\b/g, "stratiformis");
+}
+export function matchPairs(query) {
+  const q = cloudWords(query);
   if (q.length < 2) return [];
   const parts = q.split(" ");
   return pairs.filter(p => {

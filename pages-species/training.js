@@ -1,4 +1,5 @@
 import { windComponents, apparentWind } from "../src/lib/wind.js";
+import { layerCanSetCeiling } from "../pages-nowy/review/sky.js";
 
 export const tracks = [
   ["spl","growth","drift"], ["ppl","layers","runway"],
@@ -19,9 +20,33 @@ export const exercises = {
 };
 export const gusts=[[9,14],[11,19],[15,27],[12,21]];
 export const covers=["FEW","SCT","BKN"];
+// All scene settings are public, fictional numbers. Keep the answer,
+// hints, session and completion records out of language links.
+export const choicesByTopic = {
+  drift: [6,12,24], layers: [2800,19000,20000],
+  runway: [10,15,20], wind: [0,90,180,270],
+};
+const defaults={drift:12,layers:2800,runway:15,wind:90};
+export function initialConditions(id, code) {
+  if (!exerciseIds.includes(id)) return null;
+  const [,,min,max,step,start]=exercises[id];
+  const fallback={setting:start, other:defaults[id]};
+  if (typeof code !== "string" || !/^\d{1,3}(?:-\d{1,5})?$/.test(code)) return fallback;
+  const [setting,other]=code.split("-").map(Number);
+  if (setting<min || setting>max || (setting-min)%step) return fallback;
+  if (choicesByTopic[id] ? !choicesByTopic[id].includes(other) : other!==undefined) return fallback;
+  return {setting,other};
+}
+export function sceneAddress(id,setting,other) {
+  const raw=String(setting)+(other===undefined?"":"-"+other);
+  const checked=initialConditions(id,raw);
+  if (!checked || checked.setting!==setting || checked.other!==other) return null;
+  return address(id)+(setting===exercises[id][5]&&other===defaults[id]?"":"/ustaw/"+raw);
+}
 export const skyFrames=["humilis","mediocris","congestus"];
 export const radarFrames=["14:00","14:05","14:10"];
-export const radarPositions=[[74,121],[142,103],[210,85]];
+// An actual NE track on the north-up sketch, including equal grid steps.
+export const radarPositions=[[92,153],[142,103],[192,53]];
 export function exerciseResult(id,v,other) {
   switch(id) {
     case "growth": return {answer:v,plate:skyFrames[v]};
@@ -29,7 +54,13 @@ export function exerciseResult(id,v,other) {
       const distance=other*v/60;
       return {distance,answer:distance<3?0:distance===3?1:2};
     }
-    case "layers": return {answer:v<2?1:0,cover:covers[v]};
+    case "layers": {
+      const cover=covers[v];
+      const upper=choicesByTopic.layers.includes(other)?other:defaults.layers;
+      const upperCode="BKN"+String(upper/100).padStart(3,"0");
+      const answer=layerCanSetCeiling(cover,1000)?0:layerCanSetCeiling("BKN",upper)?1:2;
+      return {answer,cover,upper,upperCode};
+    }
     case "runway": {
       const {headwind,crosswind}=windComponents(v,other,270);
       return {headwind,crosswind,answer:crosswind<0?0:crosswind>0?2:1};

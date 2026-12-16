@@ -21,6 +21,18 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("message", event => {
+  // Answer a same-site language switch on a dedicated reply port. Do not
+  // pass any URL, data or list of files out of this installation.
+  if (event.data?.type === "CHMURNIK_CHECK_EDITION" && event.ports?.[0]) {
+    const port = event.ports[0];
+    event.waitUntil((async () => {
+      const cache = await caches.open(version);
+      const saved = new Set((await cache.keys()).map(item => new URL(item.url).pathname));
+      const required = Object.keys(assets).filter(path => /\.(?:html|css|js)$/.test(path));
+      port.postMessage(required.length > 0 && required.every(path => saved.has(path)));
+    })().catch(() => port.postMessage(false)));
+    return;
+  }
   const download = event.data?.type === "CACHE_ATLAS";
   if (!download && event.data?.type !== "ATLAS_STATUS") return;
   event.waitUntil((async () => {

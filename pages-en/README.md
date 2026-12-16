@@ -1,39 +1,71 @@
-# English review on GitHub Pages
+# English and Polish on GitHub Pages
 
-Open /chmurnik/en/ to review the 1.7 web experience in English. Compare
-with /chmurnik/nowy/ via Polski in the footer. The link keeps the current
-main reader route. Progress, bookmarks and offline installation stay
-separate. The preview has no live translation service or native classifier.
+Use [Start](https://jakiesluchawki.github.io/chmurnik/start/) for a remembered
+language or the browser’s first supported language, defaulting to English.
+Direct [English](https://jakiesluchawki.github.io/chmurnik/en/) and
+[Polish](https://jakiesluchawki.github.io/chmurnik/nowy/) links take priority.
+The 1.6 archive at the root stays in place. These previews have no live
+translation service, speech synthesis or native image classifier.
 
-Build after the standard Pages, proby and nowy steps in deploy-pages.yml.
+## Trying the previews
 
-    node --test pages-en/*.test.mjs
+- Use PL / EN in the header to choose Automatic, Polski or English. A
+  direct switch is also available in the footer and in the workshops.
+  Start requires a connection. Use Download atlas in each edition before
+  switching offline, then open a direct link.
+- The two editions have separate journals, progress and offline packs.
+  Save notes before switching. Only the language preference is shared
+  persistently. Changing language within the aviation reader passes the
+  open report, segment and selected group once through session storage.
+  The other edition removes it on entry and rejects data over 90 seconds
+  old. No report text goes in the URL or to a translation service.
+- Reader links carry the visible chapter into an exercise and back.
+  Old links still work. Weather exercises can carry settings or the
+  number of a new case. Local attempts and saved notes stay in their
+  original edition. No automatic merging or deletion of older journals.
+- Search for Sc cas, Sc str pe, Sc cas str, Ns asmut, aircraft icing,
+  VV002 and R33/0800U. View the two details on a species illustration
+  and try the evidence questions before revealing an explanation.
+- In the aviation reader compare FEW010 BKN028, VV002, VV///, BKN200
+  and OVC250. Try the three visibility readings in the fog example.
+  Changing language never changes the ceiling definition. The separate
+  [SERA](https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-standardised-european?erules-id=ERULES-1963177438-9812)
+  and [FAA](https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-c.html)
+  explanations refer to the same groups. The reader is for study only.
+- Follow the same lesson in each language and return via the weather
+  workshop. Complete a photo comparison, reload the page and check the
+  Notebook. Review the sources, captions, warnings and answer choices.
+
+## Building and editing
+
+After the standard archive and proby steps in deploy-pages.yml run
+
+    node --test pages-en/*.test.mjs pages-nowy/*.test.mjs pages-proby/*.test.mjs
+    node pages-nowy/build.mjs
     node pages-nowy/build.mjs --english
 
-The English build translates exact string literals and template fragments
-before browser execution. This lets the search index use the translated
-titles. The original source strings are keys in en.json. When changing a
-Polish sentence, update the corresponding key. A missing key will fall
-back to the original. Check short fragments in context, including units
-and interpolated numbers. Preserve identifiers, routes, attribution,
-raw reports, deliberately incorrect choices and the names of WMO terms.
-Check both the main reader and pogoda.html after editing shared text.
+The second build also adds /start/. Both builds check the shared artwork
+and create separate offline inventories. The English build translates
+exact literals and template fragments at build time. Keep the original
+keys in en.json in sync with their Polish sources. If a translation is
+missing, the source text remains. Check short fragments within full
+sentences, including variants with decimals and units. Routes, storage
+keys, authors, raw weather groups and WMO names must keep their meaning.
 
-## Review checklist
+The Pages-only adapters in pages-nowy/review apply shared scientific
+corrections and language controls before the final English text pass.
+edits.mjs contains the matched pairs of revised teaching text. A changed
+source must pass the exact match checks. Run the tests on both languages
+and inspect the main reader and pogoda.html in a browser. Do not copy
+an adapter into an Apple or production build.
 
-1. Open Mountain pass, complete a comparison, reload the page and check
-   the result in Notebook. Check images and attribution at narrow widths.
-2. Search by cloud abbreviation and plain English. Try Cu, mackerel sky,
-   wind, icing and rainbow. Follow a lesson into its interactive workshop.
-3. At METAR station inspect each of the six groups. Compare the raw report
-   with the wind, visibility, ceiling and pressure explanations.
-4. Open Sources, select International Cloud Atlas and check the WMO link.
-   Use Polski to compare the original wording.
-5. Check translated prompts, feedback, warnings and answer choices together
-   before extending the work to any other platform.
+## Status on 16 December 2026
 
-The draft combines local machine translation with manual edits. Automated
-checks cover selected terminology, scientific values, codes, sunlight
-warnings and isolation. They do not establish the accuracy or fluency of
-every sentence. Full editorial and meteorological review is still open.
-Wait for owner acceptance before any production or Apple rollout.
+The original draft used machine translation. The editorial pass covered
+all 10,177 entries of the previous dictionary and included bilingual
+review of aviation examples, WMO terminology, quiz feedback and search.
+Tests exercise the compiled texts, calculations, controls and saved data.
+They cannot establish the quality of every possible sentence or replace
+field review. Before extending the work to any other platform, obtain
+the requested independent review and owner acceptance, plan a shared
+data model and check native permissions, localisation and upgrades.

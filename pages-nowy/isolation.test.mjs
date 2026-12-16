@@ -159,8 +159,25 @@ async function install() {
   const get = (path, method = "GET", mode = "navigate") => fire("fetch", {
     request: { url: new URL(path, location).href, method, mode },
   });
-  return { root, photo, saved, send, get, cache };
+  async function available() {
+    const answers = [];
+    await fire("message", { data:{ type:"CHMURNIK_CHECK_EDITION" }, ports:[{postMessage:value=>answers.push(value)}] });
+    assert.equal(answers.length,1);
+    return answers[0];
+  }
+  return { root, photo, saved, send, get, cache, available };
 }
+
+test("the language switch only learns if the worker has its entry documents and code", async () => {
+  const {root, photo, saved, available, cache} = await install();
+  assert.equal(await available(),true);
+  saved.delete(photo);
+  assert.equal(await available(),true);
+  saved.delete(root+"pogoda.html");
+  assert.equal(await available(),false);
+  cache.keys=async()=>{throw new Error("storage denied");};
+  assert.equal(await available(),false);
+});
 
 test("the opt-in cache restores both documents without intercepting sibling sites or user files", async () => {
   const { root, photo, get } = await install();

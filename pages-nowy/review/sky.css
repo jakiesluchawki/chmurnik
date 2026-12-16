@@ -1,0 +1,20 @@
+/* Keep the reading beside its label, also when the adjacent value wraps. */
+.nw .field-metar-summary > div {
+  align-content:start;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.nw .field-metar-summary > div span {font-size:.83rem;line-height:1.28;}
+.nw .field-metar-summary .nw-sky-compare {
+  grid-column:1 / -1;
+  border-inline-start:3px solid #5621ab;
+  color:#504829;
+  padding-inline-start:12px;
+  font-size:.915rem;
+  line-height:1.4;
+  max-width:67ch;
+}
+.nw .field-metar-result .field-disclosure summary {min-height:44px;display:list-item;padding-block:10px 6px;}
+.nw .field-metar-result .field-disclosure {padding-block:5px 10px;}
+.nw .field-metar-result .sp-points strong:focus-visible {outline:2px solid #5621ab;outline-offset:3px;}
+.nw .field-metar-result .sp-points :disabled {opacity:.72;}

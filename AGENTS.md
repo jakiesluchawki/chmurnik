@@ -26,6 +26,11 @@ Writing production code without an active Lore task is forbidden.
 
 ## Product Guardrails
 
+- The owner asked for the English editorial pass and the bilingual
+  weather corrections to proceed on Pages while the field reviewer is
+  unavailable. This does not authorise a release on other platforms.
+  Keep the language choice independent of units and aviation rules.
+
 - On 15 December 2026 the owner requested practical comparisons where
   features overlap. Keep the primary name short and make the origin
   optional. Include hands-on weather exercises for SPL, PPL, ATPL and

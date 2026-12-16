@@ -1,5 +1,37 @@
 # Chmurnik: the full Pages field edition
 
+## 2026-12-16 · Two languages, one review
+
+- The [shared entry](https://jakiesluchawki.github.io/chmurnik/start/)
+  offers a remembered language. The direct links retain their language.
+  At 320 px the main navigation, dialog and deep links remained usable.
+  When neither browser language is supported, the shared entry uses EN.
+  The choice, direct routes, blocked storage and offline fallback have tests.
+- Checked the visible chapter and reverse link for 83 weather workshops,
+  67 laboratory links, 45 maps and 19 atlas links per language, including
+  all 52 chapters. Checked the lesson → map → Windy explanation → lesson
+  path, plus pilot cases and the icing workshop with a language switch.
+- Compared both atlases, all 29 genus and species pairs and the explanation
+  of species, varieties and origins. Tried mixed abbreviations, incompatible
+  names, 58 illustrated details per language and a two-photo field trip.
+  A flumen note preserves context offline. NSSL case and usage links were
+  accessible via web lookup but returned HTTP 410 from one network.
+  Retained the original credit and the WMO source.
+- Checked 11 report choices in all 110 ordered changes per language.
+  The visibility comparison separates a runway distance in metres,
+  prevailing visibility in metres and vertical visibility in feet.
+  The user can distinguish a missed case from one solved with help.
+  The first try remains recorded separately.
+- With both downloads saved and the local server stopped, all 614
+  routes opened at desktop width. The same routes opened at 320 px
+  online. No page-level horizontal overflow, broken headings or
+  unintended cross-language links were observed in the final checks.
+  Independent journals and progress can produce different suggestions.
+  Each offline package contains 259 files and is about 45 MB.
+
+The review is confined to the Pages previews. A physical-device audit,
+native data migration and independent meteorological review remain open.
+
 ## 2026-12-14: chmurnik.cloud
 
 The approved field edition now runs at the domain root. The Pages

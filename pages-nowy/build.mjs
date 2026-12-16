@@ -3,9 +3,12 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { build } from "vite";
+import { build as bundle } from "esbuild";
+import { parseAst } from "rollup/parseAst";
 import react from "@vitejs/plugin-react";
 import { pagesIllustrations } from "../vite.config.mjs";
 import { speciesPreview } from "../pages-species/preview.mjs";
+import { bilingualReview } from "./review/preview.mjs";
 import { edition } from "./edition.mjs";
 
 const english = process.argv.includes("--english");
@@ -21,7 +24,7 @@ const { output } = await build({
   base,
   mode: "nowy",
   define: { __SPECIES_EN__: JSON.stringify(english) },
-  plugins: [speciesPreview(english), edition(), pagesIllustrations(), react(), locale],
+  plugins: [speciesPreview(english), bilingualReview(english), edition(), pagesIllustrations(), react(), locale],
   resolve: { alias: {
     "@capacitor/core": resolve("pages-nowy/web.js"),
     "@capacitor/camera": resolve("pages-nowy/web.js"),
@@ -54,6 +57,22 @@ const { output } = await build({
   },
 });
 
+// Minification can move a getter before a comma or a semicolon. Count
+// actual references, without counting the privacy notice's plain text.
+function storageReferences(code) {
+  const found = [];
+  const storage = /^(localStorage|sessionStorage|indexedDB)$/;
+  function visit(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "Identifier" && storage.test(node.name)) found.push(node.name);
+    if (node.type === "MemberExpression" && node.computed && node.property.type === "Literal"
+      && storage.test(node.property.value)) found.push(node.property.value);
+    for (const child of Object.values(node)) if (typeof child === "object") visit(child);
+  }
+  if (/localStorage|sessionStorage|indexedDB/.test(code)) visit(parseAst(code));
+  return found;
+}
+
 const additions = new Map(), common = new Set(), storage = [];
 for (const part of output) {
   const name = part.fileName.replace(/^pages-nowy\//, folder + "/");
@@ -63,7 +82,7 @@ for (const part of output) {
       assert(!/getUserMedia|\bcaches\.|\.serviceWorker\.register\(/.test(part.code), name);
       assert(!part.code.includes("pogoda-preview/index.html"), name);
       assert(!/\bpreview(?:Local|Session|Changes|DB)\b/.test(part.code), "Unbound storage in " + name);
-      const accesses = part.code.match(/\b(?:localStorage|sessionStorage|indexedDB)\b(?=[.\[)])/g) || [];
+      const accesses = storageReferences(part.code);
       if (accesses.length) {
         assert(Object.hasOwn(part.modules, resolve("pages-nowy/vault.js")), "Storage outside the vault: " + name);
         storage.push(...accesses);
@@ -131,3 +150,21 @@ for (const [file, body] of additions) {
 }
 assert(total < 10_000_000, "Keep margin for the complete Pages site.");
 console.log("Added", additions.size, "files under /chmurnik/" + folder + "/ only:", total, "bytes.");
+
+// Optional entry address for people who want a remembered language. The
+// archive at /chmurnik/ and both direct links retain their original meaning.
+if (english) {
+  const { outputFiles } = await bundle({
+    entryPoints: ["pages-nowy/review/start.js"], write: false, minify: true,
+    format: "iife", bundle: true, target: "es2020",
+  });
+  const script = outputFiles[0].text;
+  assert(script.includes("chmurnik:pages:language:v1") && !/reader-once|sessionStorage|fetch\(|indexedDB/.test(script));
+  const name = "language-" + createHash("sha256").update(script).digest("hex").slice(0,12) + ".js";
+  const html = (await readFile("pages-nowy/review/start.html", "utf8")).replace("__START__", name);
+  const path = resolve(dist, "start");
+  await mkdir(path, { recursive: true });
+  await writeFile(resolve(path, name), script);
+  await writeFile(resolve(path, "index.html"), html);
+  console.log("Added the optional language entry at /chmurnik/start/.");
+}

@@ -45,3 +45,8 @@
 .wx-menu .wx-languages {display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .nw .wx-menu .wx-languages a {border:0;}
 .wx-follow {border-top:1px dashed #bb9d99;padding-top:10px;}
+.nw .wx-lab .wx-mode {justify-content:flex-start;display:inline-flex;gap:0;border:1.5px solid #5621ab;border-radius:26px;margin:6px 0;}
+.nw .wx-mode a {display:flex;align-items:center;padding:8px 18px;font:600 1rem/1.2 var(--ui);color:#5621ab;text-decoration:none;min-height:44px;border-radius:26px;}
+.nw .wx-mode a[aria-current] {background:#5621ab;color:white;}
+.nw .wx-references {display:flex;flex-direction:column;align-items:flex-start;}
+.nw .wx-references a {font-size:.94rem;}
